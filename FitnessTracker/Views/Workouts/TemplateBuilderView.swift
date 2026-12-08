@@ -5,6 +5,7 @@ import SwiftData
 struct TemplateBuilderView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var sourceTemplate: WorkoutTemplate?
 
@@ -13,8 +14,6 @@ struct TemplateBuilderView: View {
     @State private var name: String = ""
     @State private var draftExercises: [DraftExercise] = []
     @State private var showExercisePicker = false
-    @State private var searchText = ""
-    @State private var muscleFilter: MuscleGroup?
     @State private var editingExistingID: UUID?
 
     private var isEditingCustom: Bool {
@@ -34,23 +33,25 @@ struct TemplateBuilderView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(draft.exerciseName)
                             .font(.headline)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                         Text(draft.muscleGroup)
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
 
                         if draft.isCardio {
                             Text("Duration is entered during the workout.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         } else {
-                            HStack(spacing: 16) {
-                                stepperField("Sets", value: $draft.targetSets, range: 1...10)
-                                stepperField("Min reps", value: $draft.targetRepsMin, range: 1...30)
-                                stepperField("Max reps", value: $draft.targetRepsMax, range: 1...30)
-                            }
+                            setRepControls($draft)
                         }
                     }
                     .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .listRowBackground(GymTheme.card)
                 }
                 .onMove { indices, destination in
@@ -65,110 +66,124 @@ struct TemplateBuilderView: View {
                 } label: {
                     Label("Add Exercise", systemImage: "plus.circle.fill")
                         .foregroundStyle(GymTheme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel("Add Exercise")
                 .listRowBackground(GymTheme.card)
             }
         }
-        .environment(\.editMode, .constant(.active))
         .scrollContentBackground(.hidden)
+        .gymVerticalScroll()
         .background(GymTheme.background.ignoresSafeArea())
         .navigationTitle(isEditingCustom ? "Edit Workout" : "New Workout")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+            ToolbarItemGroup(placement: .confirmationAction) {
+                if !draftExercises.isEmpty {
+                    EditButton()
+                }
                 Button("Save") { save() }
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draftExercises.isEmpty)
                     .fontWeight(.semibold)
+                    .accessibilityLabel("Save")
             }
         }
         .sheet(isPresented: $showExercisePicker) {
-            exercisePicker
+            ExercisePickerSheet(title: "Add Exercise") { exercise in
+                draftExercises.append(
+                    DraftExercise(
+                        exerciseID: exercise.id,
+                        exerciseName: exercise.name,
+                        muscleGroup: exercise.muscleGroup,
+                        isCardio: exercise.isCardio,
+                        targetSets: exercise.isCardio ? 1 : 3,
+                        targetRepsMin: exercise.isCardio ? 0 : 8,
+                        targetRepsMax: exercise.isCardio ? 0 : 12
+                    )
+                )
+            }
         }
         .onAppear {
             bootstrapFromSource()
         }
     }
 
+    @ViewBuilder
+    private func setRepControls(_ draft: Binding<DraftExercise>) -> some View {
+        if horizontalSizeClass == .regular {
+            HStack(alignment: .top, spacing: 16) {
+                stepperField("Sets", value: draft.targetSets, range: 1...10)
+                stepperField("Min reps", value: draft.targetRepsMin, range: 1...30)
+                stepperField("Max reps", value: draft.targetRepsMax, range: 1...30)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                stepperField("Sets", value: draft.targetSets, range: 1...10)
+                stepperField("Min reps", value: draft.targetRepsMin, range: 1...30)
+                stepperField("Max reps", value: draft.targetRepsMax, range: 1...30)
+            }
+        }
+    }
+
+    private func stepperLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+            .minimumScaleFactor(0.85)
+            .multilineTextAlignment(.leading)
+    }
+
+    private func stepperControls(_ title: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
+        HStack(spacing: 0) {
+            Button {
+                value.wrappedValue = max(range.lowerBound, value.wrappedValue - 1)
+            } label: {
+                Image(systemName: "minus.circle.fill")
+                    .font(.body)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Decrease \(title)")
+            .accessibilityValue("\(value.wrappedValue)")
+
+            Text("\(value.wrappedValue)")
+                .font(.subheadline.monospacedDigit().weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(minWidth: 24)
+                .accessibilityHidden(true)
+
+            Button {
+                value.wrappedValue = min(range.upperBound, value.wrappedValue + 1)
+            } label: {
+                Image(systemName: "plus.circle.fill")
+                    .font(.body)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Increase \(title)")
+            .accessibilityValue("\(value.wrappedValue)")
+        }
+    }
+
+    @ViewBuilder
     private func stepperField(_ title: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 6) {
-                Button {
-                    value.wrappedValue = max(range.lowerBound, value.wrappedValue - 1)
-                } label: {
-                    Image(systemName: "minus.circle.fill")
-                }
-                .buttonStyle(.plain)
-                Text("\(value.wrappedValue)")
-                    .font(.subheadline.monospacedDigit().weight(.semibold))
-                    .frame(minWidth: 20)
-                Button {
-                    value.wrappedValue = min(range.upperBound, value.wrappedValue + 1)
-                } label: {
-                    Image(systemName: "plus.circle.fill")
-                }
-                .buttonStyle(.plain)
+        if horizontalSizeClass == .regular {
+            VStack(alignment: .leading, spacing: 4) {
+                stepperLabel(title)
+                stepperControls(title, value: value, range: range)
             }
-        }
-    }
-
-    private var exercisePicker: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Picker("Muscle", selection: $muscleFilter) {
-                        Text("All").tag(Optional<MuscleGroup>.none)
-                        ForEach(MuscleGroup.allCases) { group in
-                            Text(group.rawValue).tag(Optional(group))
-                        }
-                    }
-                }
-                ForEach(filteredExercises, id: \.id) { exercise in
-                    Button {
-                        draftExercises.append(
-                            DraftExercise(
-                                exerciseID: exercise.id,
-                                exerciseName: exercise.name,
-                                muscleGroup: exercise.muscleGroup,
-                                isCardio: exercise.isCardio,
-                                targetSets: exercise.isCardio ? 1 : 3,
-                                targetRepsMin: exercise.isCardio ? 0 : 8,
-                                targetRepsMax: exercise.isCardio ? 0 : 12
-                            )
-                        )
-                        showExercisePicker = false
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(exercise.name)
-                                .foregroundStyle(.primary)
-                            Text("\(exercise.muscleGroup) · \(exercise.equipment)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
+        } else {
+            HStack(alignment: .center, spacing: 8) {
+                stepperLabel(title)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                stepperControls(title, value: value, range: range)
             }
-            .searchable(text: $searchText, prompt: "Search exercises")
-            .navigationTitle("Add Exercise")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { showExercisePicker = false }
-                }
-            }
-        }
-    }
-
-    private var filteredExercises: [Exercise] {
-        allExercises.filter { exercise in
-            if let muscleFilter, exercise.muscleGroup != muscleFilter.rawValue {
-                return false
-            }
-            if searchText.isEmpty { return true }
-            let q = searchText.lowercased()
-            if exercise.name.lowercased().contains(q) { return true }
-            return exercise.aliases.contains { $0.lowercased().contains(q) }
+            .frame(minHeight: 44)
         }
     }
 

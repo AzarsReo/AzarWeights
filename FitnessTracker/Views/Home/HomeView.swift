@@ -4,6 +4,7 @@ import SwiftData
 /// Today's workout, streak, and Start / Resume session.
 struct HomeView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(filter: #Predicate<WorkoutSplit> { $0.isActive == true })
     private var activeSplits: [WorkoutSplit]
     @Query(sort: \WorkoutSession.checkedInAt, order: .reverse)
@@ -16,6 +17,7 @@ struct HomeView: View {
     @State private var navigateToSession = false
     @State private var sessionVM = SessionViewModel()
     @State private var showingTemplatePicker = false
+    @State private var cardsVisible = false
 
     private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
     private var activeSplit: WorkoutSplit? { activeSplits.first }
@@ -69,17 +71,24 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 16) {
                     statsRow
                     todayCard
                     if let inProgress = inProgressSession {
                         resumeBanner(inProgress)
                     }
                 }
-                .padding(20)
+                .padding(16)
             }
+            .gymVerticalScroll()
             .background(GymTheme.background.ignoresSafeArea())
             .navigationTitle("Home")
+            .onAppear {
+                guard !cardsVisible else { return }
+                withAnimation(reduceMotion ? .linear(duration: 0) : .spring(response: 0.45, dampingFraction: 0.78).delay(0.08)) {
+                    cardsVisible = true
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -95,9 +104,15 @@ struct HomeView: View {
                     SettingsView()
                 }
                 .azarArcWatermark()
+                .presentationDetents([.medium, .large])
+                .gymScrollingSheet()
+                .presentationCornerRadius(24)
             }
             .sheet(isPresented: $showingTemplatePicker) {
                 templatePicker
+                    .presentationDetents([.medium, .large])
+                    .gymScrollingSheet()
+                    .presentationCornerRadius(24)
             }
             .navigationDestination(isPresented: $navigateToSession) {
                 if let session = sessionVM.session {
@@ -108,14 +123,26 @@ struct HomeView: View {
     }
 
     private var statsRow: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             statCard(title: "Streak", value: "\(streak)", subtitle: "days")
+                .opacity(cardsVisible ? 1 : 0)
+                .offset(y: cardsVisible ? 0 : 18)
+                .animation(
+                    reduceMotion ? .linear(duration: 0) : .spring(response: 0.42, dampingFraction: 0.75).delay(0.05),
+                    value: cardsVisible
+                )
             statCard(title: "This Week", value: "\(completedThisWeek)", subtitle: "workouts")
+                .opacity(cardsVisible ? 1 : 0)
+                .offset(y: cardsVisible ? 0 : 18)
+                .animation(
+                    reduceMotion ? .linear(duration: 0) : .spring(response: 0.42, dampingFraction: 0.75).delay(0.12),
+                    value: cardsVisible
+                )
         }
     }
 
     private func statCard(title: String, value: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -154,8 +181,9 @@ struct HomeView: View {
                     )
                     .font(.headline)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 18)
+                    .padding(.vertical, 16)
                 }
+                .buttonStyle(BounceButtonStyle())
                 .buttonStyle(.borderedProminent)
                 .tint(GymTheme.accent)
                 .disabled(inProgressSession != nil)
@@ -172,15 +200,22 @@ struct HomeView: View {
                     Label("Choose a Workout", systemImage: "list.bullet")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
+                        .padding(.vertical, 16)
                 }
+                .buttonStyle(BounceButtonStyle())
                 .buttonStyle(.borderedProminent)
                 .tint(GymTheme.accent)
             }
         }
-        .padding(20)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 20))
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .opacity(cardsVisible ? 1 : 0)
+        .offset(y: cardsVisible ? 0 : 18)
+        .animation(
+            reduceMotion ? .linear(duration: 0) : .spring(response: 0.42, dampingFraction: 0.75).delay(0.20),
+            value: cardsVisible
+        )
     }
 
     private func resumeBanner(_ session: WorkoutSession) -> some View {
@@ -189,7 +224,7 @@ struct HomeView: View {
             navigateToSession = true
         } label: {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("Workout in progress")
                         .font(.headline)
                     Text(session.template?.name ?? "Session")
@@ -203,10 +238,16 @@ struct HomeView: View {
                 Image(systemName: "chevron.right")
                     .foregroundStyle(.secondary)
             }
-            .padding(18)
+            .padding(16)
             .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 16))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BounceButtonStyle())
+        .opacity(cardsVisible ? 1 : 0)
+        .offset(y: cardsVisible ? 0 : 18)
+        .animation(
+            reduceMotion ? .linear(duration: 0) : .spring(response: 0.42, dampingFraction: 0.75).delay(0.28),
+            value: cardsVisible
+        )
     }
 
     private var templatePicker: some View {
@@ -233,6 +274,7 @@ struct HomeView: View {
                     }
                 }
             }
+            .gymVerticalScroll()
             .navigationTitle("Start Workout")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

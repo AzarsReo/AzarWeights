@@ -4,6 +4,7 @@ import Foundation
 enum WorkoutDataChange {
     static let notification = Notification.Name("WorkoutDataDidChange")
 
+    @MainActor
     static func notify() {
         NotificationCenter.default.post(name: notification, object: nil)
     }

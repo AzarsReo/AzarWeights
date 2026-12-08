@@ -6,9 +6,9 @@ struct RepRangeChart: View {
     var metrics: [ProgressCalculator.SessionMetrics] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Rep Range Distribution")
-                .font(.subheadline.weight(.semibold))
+                .font(.title3.bold())
             if metrics.isEmpty {
                 emptyState
             } else {
@@ -44,16 +44,27 @@ struct RepRangeChart: View {
     }
 
     private var emptyState: some View {
-        Text("No set distribution yet.")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, minHeight: 120, alignment: .center)
-            .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 12))
+        VStack(spacing: 8) {
+            Image(systemName: "chart.bar.xaxis")
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("No rep data yet")
+                .font(.headline)
+            Text("Log a workout to see how your sets split across rep ranges.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 120)
     }
 }
 
 #Preview {
     RepRangeChart()
+        .padding(16)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
         .padding()
+        .background(GymTheme.background)
         .preferredColorScheme(.dark)
 }

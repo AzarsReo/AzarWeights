@@ -4,15 +4,42 @@ import SwiftData
 /// First-launch flow: pick a split, preview days, assign weekdays, land on Home.
 struct OnboardingView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \WorkoutSplit.name) private var splits: [WorkoutSplit]
     @AppStorage(SettingsKeys.hasCompletedOnboarding) private var hasCompletedOnboarding = false
 
     @State private var step = 0
+    @State private var direction: Int = 1  // 1 = forward, -1 = backward
     @State private var selectedSplit: WorkoutSplit?
     /// templateID → weekday (1…7)
     @State private var weekdayAssignments: [UUID: Int] = [:]
 
     private let weekdaySymbols = Calendar.current.veryShortWeekdaySymbols
+
+    /// Navigates to a step. Insertion eases out, removal eases in, both at or under 300ms.
+    /// Reduce Motion keeps direction but uses an instant opacity change with no offset.
+    private func go(to newStep: Int) {
+        direction = newStep > step ? 1 : -1
+        withAnimation(reduceMotion ? GymMotion.reduced : GymMotion.travel) {
+            step = newStep
+        }
+    }
+
+    private var stepTransition: AnyTransition {
+        if reduceMotion {
+            return .opacity.animation(GymMotion.reduced)
+        }
+        let insertionEdge: Edge = direction > 0 ? .trailing : .leading
+        let removalEdge: Edge = direction > 0 ? .leading : .trailing
+        return .asymmetric(
+            insertion: .move(edge: insertionEdge)
+                .combined(with: .opacity)
+                .animation(GymMotion.entrance),
+            removal: .move(edge: removalEdge)
+                .combined(with: .opacity)
+                .animation(GymMotion.exit)
+        )
+    }
 
     var body: some View {
         NavigationStack {
@@ -26,11 +53,15 @@ struct OnboardingView: View {
                     dayAssignmentStep
                 }
             }
+            .id(step)
+            .transition(stepTransition)
             .background(GymTheme.background.ignoresSafeArea())
         }
     }
 
     private var welcomeStep: some View {
+        GeometryReader { geo in
+        ScrollView {
         VStack(spacing: 28) {
             Spacer()
             Image(systemName: "figure.strengthtraining.traditional")
@@ -45,17 +76,22 @@ struct OnboardingView: View {
                 .padding(.horizontal, 32)
             Spacer()
             Button {
-                withAnimation { step = 1 }
+                go(to: 1)
             } label: {
                 Text("Get Started")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
             }
+            .buttonStyle(BounceButtonStyle())
             .buttonStyle(.borderedProminent)
             .tint(GymTheme.accent)
             .padding(.horizontal, 24)
             .padding(.bottom, 40)
+        }
+        .frame(minHeight: geo.size.height)
+        }
+        .gymVerticalScroll()
         }
     }
 
@@ -79,7 +115,7 @@ struct OnboardingView: View {
                 Button {
                     selectedSplit = split
                     seedDefaultAssignments(for: split)
-                    withAnimation { step = 2 }
+                    go(to: 2)
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(split.name)
@@ -98,10 +134,11 @@ struct OnboardingView: View {
                 .listRowBackground(GymTheme.card)
             }
             .scrollContentBackground(.hidden)
+            .gymVerticalScroll()
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Back") { withAnimation { step = 0 } }
+                Button("Back") { go(to: 0) }
             }
         }
     }
@@ -153,6 +190,7 @@ struct OnboardingView: View {
                     }
                 }
                 .scrollContentBackground(.hidden)
+                .gymVerticalScroll()
 
                 Button {
                     finish(split: split)
@@ -162,6 +200,7 @@ struct OnboardingView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                 }
+                .buttonStyle(BounceButtonStyle())
                 .buttonStyle(.borderedProminent)
                 .tint(GymTheme.accent)
                 .padding(20)
@@ -169,7 +208,7 @@ struct OnboardingView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Back") { withAnimation { step = 1 } }
+                Button("Back") { go(to: 1) }
             }
         }
     }

@@ -6,7 +6,7 @@ struct FitnessTrackerApp: App {
     let container: ModelContainer
 
     init() {
-        let schema = Schema(FitnessTrackerSchema.allTypes)
+        let schema  = Schema(FitnessTrackerSchema.allTypes)
         let configuration = ModelConfiguration(
             "FitnessTracker",
             schema: schema,
@@ -17,13 +17,17 @@ struct FitnessTrackerApp: App {
         } catch {
             fatalError("Failed to initialize SwiftData: \(error)")
         }
-        SeedDataService.seedIfNeeded(in: container)
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .preferredColorScheme(.dark)
+                .task {
+                    await MainActor.run {
+                        SeedDataService.seedIfNeeded(in: container)
+                    }
+                }
         }
         .modelContainer(container)
     }
@@ -31,17 +35,20 @@ struct FitnessTrackerApp: App {
 
 private struct RootView: View {
     @AppStorage(SettingsKeys.hasCompletedOnboarding) private var hasCompletedOnboarding = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
             if hasCompletedOnboarding {
                 MainTabView()
                     .azarArcWatermark(aboveTabBar: true)
+                    .transition(.opacity)
             } else {
                 OnboardingView()
                     .azarArcWatermark()
+                    .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: hasCompletedOnboarding)
+        .animation(reduceMotion ? nil : GymMotion.entrance, value: hasCompletedOnboarding)
     }
 }

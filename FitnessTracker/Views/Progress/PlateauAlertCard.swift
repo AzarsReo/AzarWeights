@@ -7,32 +7,49 @@ struct PlateauAlertCard: View {
     var suggestion: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 Image(systemName: iconName)
+                    .font(suggestion.isEmpty ? .headline : .subheadline.weight(.semibold))
                     .foregroundStyle(GymTheme.statusColor(status))
+                    .accessibilityHidden(true)
                 Text(status.displayName)
-                    .font(.headline)
-                Spacer()
+                    .font(suggestion.isEmpty ? .headline : .subheadline.weight(.semibold))
+                Spacer(minLength: 0)
             }
-            Text(message)
-                .font(.subheadline)
+
             if !suggestion.isEmpty {
                 Text(suggestion)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: 16)
                 .fill(GymTheme.card)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14)
+                    RoundedRectangle(cornerRadius: 16)
                         .strokeBorder(GymTheme.statusColor(status).opacity(0.45), lineWidth: 1)
                 )
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenSummary)
+    }
+
+    /// Status words first, then the single next action, then the evidence.
+    private var spokenSummary: String {
+        if suggestion.isEmpty {
+            return "\(status.displayName). \(message)"
+        }
+        return "\(status.displayName). \(suggestion) \(message)"
     }
 
     private var iconName: String {

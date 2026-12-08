@@ -16,11 +16,11 @@ struct MuscleHeatmapView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Muscle Heatmap")
-                .font(.headline)
+                .font(.title3.bold())
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
                 ForEach(primaryGroups, id: \.self) { group in
                     Button {
                         onSelect?(group)
@@ -39,12 +39,12 @@ struct MuscleHeatmapView: View {
                                 .fill(color(for: group))
                                 .frame(width: 14, height: 14)
                         }
-                        .padding(12)
+                        .padding(16)
                         .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(GymTheme.cardElevated)
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(GymTheme.card)
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
+                                    RoundedRectangle(cornerRadius: 16)
                                         .fill(color(for: group).opacity(intensity(for: group) * 0.35))
                                 )
                         )
@@ -81,6 +81,7 @@ struct MuscleHeatmapView: View {
         volumes: [.chest: 12000, .back: 8000],
         statuses: [.chest: .gettingStronger, .back: .plateauing]
     )
-    .padding()
+    .padding(20)
+    .background(GymTheme.background)
     .preferredColorScheme(.dark)
 }

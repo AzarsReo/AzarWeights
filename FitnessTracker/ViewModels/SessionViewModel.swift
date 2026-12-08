@@ -7,6 +7,7 @@ import UIKit
 
 /// Owns an in-progress `WorkoutSession` (check-in, set logging, check-out).
 @Observable
+@MainActor
 final class SessionViewModel {
     var session: WorkoutSession?
     var showSummary = false

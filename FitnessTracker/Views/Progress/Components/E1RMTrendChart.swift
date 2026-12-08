@@ -8,9 +8,9 @@ struct E1RMTrendChart: View {
     var unitAbbreviation: String = "lbs"
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Estimated 1RM")
-                .font(.subheadline.weight(.semibold))
+                .font(.title3.bold())
             if metrics.isEmpty {
                 emptyState
             } else {
@@ -44,16 +44,27 @@ struct E1RMTrendChart: View {
     }
 
     private var emptyState: some View {
-        Text("Log a few sessions to see e1RM trend.")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, minHeight: 120, alignment: .center)
-            .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 12))
+        VStack(spacing: 8) {
+            Image(systemName: "chart.line.uptrend.xyaxis")
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("No strength trend yet")
+                .font(.headline)
+            Text("Log a workout to see your estimated 1RM over time.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 120)
     }
 }
 
 #Preview {
     E1RMTrendChart()
+        .padding(16)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
         .padding()
+        .background(GymTheme.background)
         .preferredColorScheme(.dark)
 }

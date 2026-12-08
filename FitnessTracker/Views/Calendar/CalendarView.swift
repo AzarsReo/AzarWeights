@@ -10,48 +10,83 @@ struct CalendarView: View {
     private var customTemplates: [WorkoutTemplate]
     @Query(filter: #Predicate<WorkoutSplit> { $0.isActive == true })
     private var activeSplits: [WorkoutSplit]
+    @Query(sort: \ProgressPhoto.capturedOn, order: .reverse)
+    private var progressPhotos: [ProgressPhoto]
 
     @State private var visibleMonth: Date = .now
     @State private var selectedDay: Date?
     @State private var showingDayDetail = false
+    @State private var fullScreenDay: Date?
+    @State private var openFullScreenAfterSheet = false
 
     private let calendar = Calendar.current
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 7)
+    private let dayModuleHeight: CGFloat = 48
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                monthHeader
-                weekdayHeader
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(daysInMonth, id: \.self) { day in
-                        if let day {
-                            dayCell(day)
-                        } else {
-                            Color.clear.frame(height: 48)
+            ScrollView {
+                VStack(spacing: 16) {
+                    monthHeader
+                    weekdayHeader
+                    LazyVGrid(columns: columns, spacing: 8) {
+                        ForEach(daysInMonth, id: \.self) { day in
+                            if let day {
+                                dayCell(day)
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity, minHeight: dayModuleHeight)
+                            }
                         }
                     }
                 }
-                .padding(.horizontal, 16)
-
-                Spacer()
+                .padding(16)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.top, 8)
+            .gymVerticalScroll()
             .background(GymTheme.background.ignoresSafeArea())
             .navigationTitle("Calendar")
-            .sheet(isPresented: $showingDayDetail) {
+            .sheet(isPresented: $showingDayDetail, onDismiss: {
+                guard openFullScreenAfterSheet, let selectedDay else { return }
+                openFullScreenAfterSheet = false
+                fullScreenDay = selectedDay
+            }) {
                 if let selectedDay {
                     NavigationStack {
-                        DayDetailView(
-                            date: selectedDay,
-                            customTemplates: customTemplates,
-                            splitTemplates: activeSplits.first?.orderedTemplates ?? []
-                        )
+                        dayDetail(for: selectedDay, isFullScreen: false)
                     }
                     .presentationDetents([.medium, .large])
+                    .gymScrollingSheet()
+                }
+            }
+            .fullScreenCover(isPresented: fullScreenPresented) {
+                if let fullScreenDay {
+                    NavigationStack {
+                        dayDetail(for: fullScreenDay, isFullScreen: true)
+                    }
+                    .background(GymTheme.background.ignoresSafeArea())
                 }
             }
         }
+    }
+
+    private func dayDetail(for date: Date, isFullScreen: Bool) -> some View {
+        DayDetailView(
+            date: date,
+            customTemplates: customTemplates,
+            splitTemplates: activeSplits.first?.orderedTemplates ?? [],
+            isFullScreen: isFullScreen,
+            onRequestFullScreen: {
+                openFullScreenAfterSheet = true
+                showingDayDetail = false
+            }
+        )
+    }
+
+    private var fullScreenPresented: Binding<Bool> {
+        Binding(
+            get: { fullScreenDay != nil },
+            set: { if !$0 { fullScreenDay = nil } }
+        )
     }
 
     private var monthHeader: some View {
@@ -73,19 +108,17 @@ struct CalendarView: View {
                     .frame(width: 44, height: 44)
             }
         }
-        .padding(.horizontal, 12)
     }
 
     private var weekdayHeader: some View {
-        HStack {
-            ForEach(calendar.veryShortWeekdaySymbols, id: \.self) { symbol in
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(Array(calendar.veryShortWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                 Text(symbol)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
         }
-        .padding(.horizontal, 16)
     }
 
     private var daysInMonth: [Date?] {
@@ -104,35 +137,62 @@ struct CalendarView: View {
 
     private func dayCell(_ day: Date) -> some View {
         let sessions = sessionsOn(day)
+        let hasPhoto = hasProgressPhoto(on: day)
         let isToday = calendar.isDateInToday(day)
         return Button {
             selectedDay = day
             showingDayDetail = true
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 8) {
                 Text("\(calendar.component(.day, from: day))")
                     .font(.subheadline.weight(isToday ? .bold : .regular))
                     .foregroundStyle(isToday ? GymTheme.accent : .primary)
-                HStack(spacing: 3) {
+                HStack(spacing: 8) {
+                    if hasPhoto {
+                        Image(systemName: "camera.fill")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 8, height: 8)
+                            .foregroundStyle(GymTheme.accent)
+                            .accessibilityHidden(true)
+                    }
                     ForEach(sessions.prefix(3), id: \.id) { session in
                         Circle()
                             .fill(GymTheme.sessionMarker(session.status))
-                            .frame(width: 6, height: 6)
+                            .frame(width: 8, height: 8)
                     }
                 }
                 .frame(height: 8)
             }
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: dayModuleHeight)
             .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(sessions.isEmpty ? Color.clear : GymTheme.card)
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(sessions.isEmpty && !hasPhoto ? Color.clear : GymTheme.card)
             )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(dayAccessibilityLabel(day, sessions: sessions, hasPhoto: hasPhoto))
     }
 
     private func sessionsOn(_ day: Date) -> [WorkoutSession] {
         sessions.filter { calendar.isDate($0.checkedInAt, inSameDayAs: day) }
+    }
+
+    private func hasProgressPhoto(on day: Date) -> Bool {
+        progressPhotos.contains { calendar.isDate($0.capturedOn, inSameDayAs: day) }
+    }
+
+    private func dayAccessibilityLabel(_ day: Date, sessions: [WorkoutSession], hasPhoto: Bool) -> String {
+        var parts = [day.formatted(date: .abbreviated, time: .omitted)]
+        if sessions.isEmpty {
+            parts.append("No workout")
+        } else {
+            parts.append(sessions.count == 1 ? "1 workout" : "\(sessions.count) workouts")
+        }
+        if hasPhoto {
+            parts.append("Progress photo")
+        }
+        return parts.joined(separator: ", ")
     }
 }
 

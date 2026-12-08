@@ -109,6 +109,7 @@ struct ActiveSessionView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .gymVerticalScroll()
     }
 
     private func exerciseSection(_ sessionExercise: SessionExercise) -> some View {
@@ -215,6 +216,7 @@ struct ActiveSessionView: View {
                 if set.completedAt != nil {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(GymTheme.accent)
+                        .emphasizeOnAppear()
                 }
             }
 
@@ -307,6 +309,7 @@ struct ActiveSessionView: View {
                 if set.completedAt != nil {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(GymTheme.accent)
+                        .emphasizeOnAppear()
                 }
             }
 
@@ -383,11 +386,14 @@ struct ActiveSessionView: View {
     }
 
     private var summaryView: some View {
+        GeometryReader { geo in
+        ScrollView {
         VStack(spacing: 24) {
             Spacer()
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(GymTheme.accent)
+                .emphasizeOnAppear()
             Text("Workout Complete")
                 .font(.largeTitle.bold())
 
@@ -446,6 +452,10 @@ struct ActiveSessionView: View {
             .buttonStyle(.borderedProminent)
             .tint(GymTheme.accent)
             .padding(24)
+        }
+        .frame(maxWidth: .infinity, minHeight: geo.size.height)
+        }
+        .gymVerticalScroll()
         }
         .alert("Save Workout", isPresented: $showSaveWorkoutAlert) {
             TextField("Workout name", text: $saveWorkoutName)

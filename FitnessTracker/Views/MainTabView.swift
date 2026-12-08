@@ -30,7 +30,7 @@ struct MainTabView: View {
                 .tabItem { Label("Progress", systemImage: "chart.line.uptrend.xyaxis") }
                 .tag(AppTab.progress)
         }
-        .tint(Color.accentColor)
+        .tint(Color.brandAccent)
     }
 }
 

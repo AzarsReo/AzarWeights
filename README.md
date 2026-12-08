@@ -9,8 +9,7 @@ Local-first iOS workout app — SwiftUI + SwiftData. Track sessions, manage spli
 | UI | SwiftUI (iOS 17+) |
 | Persistence | SwiftData |
 | Charts | Swift Charts |
-| Auth | Sign in with Apple + Google Sign-In |
-| Identity | Keychain + UserDefaults |
+| Preferences | `@AppStorage` / UserDefaults |
 | Presets | `PresetData.json` via `SeedDataService` |
 
 **Pattern:** MVVM-ish — Views + 2 ViewModels + stateless Services. No repository layer yet.
@@ -21,7 +20,7 @@ Local-first iOS workout app — SwiftUI + SwiftData. Track sessions, manage spli
 Launch → SeedDataService → RootView
   ├─ Onboarding (first run: pick split, assign days)
   └─ MainTabView (4 tabs)
-       ├─ Home     → SignIn gate → Dashboard → Active Session
+       ├─ Home     → Dashboard → Active Session (Settings via toolbar)
        ├─ Workouts → Templates, split picker, builder
        ├─ Calendar → Month view → Day detail
        └─ Progress → Lift trends, heatmap, plateaus
@@ -47,7 +46,7 @@ WorkoutSession (one gym visit)
 |---|---|
 | `Models/` | SwiftData `@Model` types, domain enums |
 | `ViewModels/` | `SessionViewModel`, `ProgressViewModel` |
-| `Services/` | `ProgressCalculator`, `PlateauDetectionService`, `SeedDataService`, `AuthService` |
+| `Services/` | `ProgressCalculator`, `PlateauDetectionService`, `SeedDataService`, `WorkoutDataChange` |
 | `Views/` | Feature folders: Home, Workouts, Calendar, Progress, Onboarding, Settings |
 
 ## Core Loops
@@ -58,10 +57,14 @@ WorkoutSession (one gym visit)
 
 **Analytics:** `ProgressViewModel.refresh()` → `ProgressCalculator` + `PlateauDetectionService` → charts & alerts
 
-## Auth (current)
+## Auth (deferred)
 
-- Home tab gates on sign-in (`SignInView` / `AuthService`)
-- Account stored in Keychain — **workout data is still local-only, not user-scoped in SwiftData**
+Sign-in has been **removed for now** (rolled back in v1.1). The app has no accounts — all workout data lives locally in SwiftData on the device.
+
+Planned to return later:
+- Sign in with Apple (+ possibly Google Sign-In)
+- Account identity in Keychain
+- `ownerId` on models to scope data per user, then cloud sync
 
 ## Direction
 
@@ -69,7 +72,7 @@ WorkoutSession (one gym visit)
 |---|---|
 | Local SwiftData persistence | Cloud sync per user |
 | Template → session → set model | `ownerId` on models |
-| Auth gate on Home | Multi-device account model |
+| No accounts (auth deferred) | Re-introduce sign-in + multi-device accounts |
 | Direct `@Query` / `ModelContext` access | Repository layer |
 | Session UX (RPE, swap, save) | Fix session edge-case bugs |
 
