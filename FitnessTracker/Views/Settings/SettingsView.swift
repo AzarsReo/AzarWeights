@@ -15,19 +15,20 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.inline)
             } header: {
-                Text("Units")
+                Text("Log new sets in")
             } footer: {
-                Text("New sets are stored in the selected unit. Charts convert historical logs using each set’s saved unit.")
+                Text("Pounds are the default; a new set is stored in the unit you pick, older sets keep the unit they were logged in, and charts only convert those for display.")
             }
 
             Section {
                 Toggle("Plateau Alerts", isOn: $plateauNotificationsEnabled)
             } header: {
-                Text("Notifications")
+                Text("When a notification can appear")
             } footer: {
-                Text("Confirmed plateaus (6+ flat sessions) can send a local notification. In-app badges always show on Progress.")
+                Text("Only a confirmed plateau of 6 or more flat sessions can send a notification on this phone, and badges on Progress always show either way.")
             }
         }
+        .gymVerticalScroll()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
     }

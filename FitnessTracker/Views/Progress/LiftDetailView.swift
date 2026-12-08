@@ -46,6 +46,7 @@ struct LiftDetailView: View {
             }
             .padding(20)
         }
+        .gymVerticalScroll()
         .background(GymTheme.background.ignoresSafeArea())
         .navigationTitle(exercise?.name ?? "Lift")
         .navigationBarTitleDisplayMode(.inline)
@@ -73,7 +74,7 @@ struct LiftDetailView: View {
         let lastWeek = average(in: weekOffset(-1))
         let fourWeek = average(in: fourWeekRange())
 
-        return HStack(spacing: 10) {
+        return HStack(alignment: .center, spacing: 12) {
             compareCard("This Week", thisWeek)
             compareCard("Last Week", lastWeek)
             compareCard("4-Wk Avg", fourWeek)
@@ -81,32 +82,39 @@ struct LiftDetailView: View {
     }
 
     private func compareCard(_ title: String, _ value: Double?) -> some View {
-        VStack(spacing: 6) {
+        VStack(alignment: .center, spacing: 4) {
             Text(title)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text(value.map { String(format: "%.0f", $0) } ?? "—")
                 .font(.headline.monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text("e1RM")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 12))
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
+        .padding(16)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var prTimeline: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("PR Timeline")
-                .font(.headline)
+                .font(.title3.bold())
             if prEvents.isEmpty {
-                Text("No PRs yet — keep logging.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                emptyCard(
+                    symbol: "trophy",
+                    title: "No personal records yet",
+                    message: "Log a workout and beat a previous best to start your PR timeline."
+                )
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         ForEach(prEvents.reversed()) { event in
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(event.kind.displayName)
@@ -118,8 +126,8 @@ struct LiftDetailView: View {
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                             }
-                            .padding(12)
-                            .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 12))
+                            .padding(16)
+                            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
                         }
                     }
                 }
@@ -128,9 +136,16 @@ struct LiftDetailView: View {
     }
 
     private var sessionLog: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Session Log")
-                .font(.headline)
+                .font(.title3.bold())
+            if sessionExercises.isEmpty {
+                emptyCard(
+                    symbol: "list.bullet.clipboard",
+                    title: "No sessions yet",
+                    message: "Log a workout with this lift to see each session here."
+                )
+            }
             ForEach(sessionExercises.reversed(), id: \.id) { se in
                 DisclosureGroup(
                     isExpanded: Binding(
@@ -160,15 +175,34 @@ struct LiftDetailView: View {
                         }
                     }
                 }
-                .padding(12)
-                .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 12))
+                .padding(16)
+                .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
             }
         }
     }
 
+    private func emptyCard(symbol: String, title: String, message: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.headline)
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+    }
+
     private func chartCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
-            .padding(14)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
     }
 

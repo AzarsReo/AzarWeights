@@ -4,6 +4,7 @@ import SwiftData
 /// Custom workouts (primary) + collapsible Starter Templates drawer (secondary).
 struct WorkoutsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(filter: #Predicate<WorkoutSplit> { $0.isActive == true })
     private var activeSplits: [WorkoutSplit]
     @Query(filter: #Predicate<WorkoutTemplate> { $0.isCustom == true }, sort: \WorkoutTemplate.createdAt, order: .reverse)
@@ -18,23 +19,30 @@ struct WorkoutsView: View {
     @State private var startersExpanded = false
     @State private var sessionVM = SessionViewModel()
     @State private var navigateToSession = false
+    @State private var workoutsViewportHeight: CGFloat = 0
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
 
     private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
     private var activeSplit: WorkoutSplit? { activeSplits.first }
 
+    private var workoutColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: 16),
+            GridItem(.flexible(), spacing: 16)
+        ]
+    }
+
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .bottom) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        activeSplitCard
-                        myWorkoutsSection
-                        Color.clear.frame(height: startersExpanded ? 280 : 72)
-                    }
-                    .padding(20)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    activeSplitCard
+                    myWorkoutsSection
                 }
-
+                .padding(20)
+            }
+            .gymVerticalScroll()
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 StarterTemplatesDrawer(
                     templates: starterTemplates,
                     isExpanded: $startersExpanded,
@@ -44,10 +52,20 @@ struct WorkoutsView: View {
                     },
                     onCreateSplit: {
                         showSplitBuilder = true
-                    }
+                    },
+                    viewportHeight: workoutsViewportHeight
                 )
             }
             .background(GymTheme.background.ignoresSafeArea())
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: ViewportHeightKey.self, value: proxy.size.height)
+                }
+            }
+            .onPreferenceChange(ViewportHeightKey.self) { newHeight in
+                guard abs(newHeight - workoutsViewportHeight) > 0.5 else { return }
+                workoutsViewportHeight = newHeight
+            }
             .navigationTitle("Workouts")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -57,6 +75,7 @@ struct WorkoutsView: View {
                     } label: {
                         Label("New Workout", systemImage: "plus")
                     }
+                    .accessibilityLabel("New Workout")
                 }
             }
             .navigationDestination(isPresented: $showSplitPicker) {
@@ -64,6 +83,8 @@ struct WorkoutsView: View {
             }
             .sheet(isPresented: $showSplitBuilder) {
                 SplitBuilderView()
+                    .gymScrollingSheet()
+                    .presentationCornerRadius(28)
             }
             .navigationDestination(isPresented: $showBuilder) {
                 TemplateBuilderView(sourceTemplate: builderSource)
@@ -80,7 +101,7 @@ struct WorkoutsView: View {
         Button {
             showSplitPicker = true
         } label: {
-            HStack {
+            HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Active Split")
                         .font(.caption.weight(.semibold))
@@ -89,52 +110,84 @@ struct WorkoutsView: View {
                     Text(activeSplit?.name ?? "None selected")
                         .font(.title3.bold())
                         .foregroundStyle(.primary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                     if let split = activeSplit {
                         Text("\(split.daysPerWeek) days · tap to change")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                     }
                 }
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
+
                 Image(systemName: "chevron.right")
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
             .padding(18)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+            .contentShape(RoundedRectangle(cornerRadius: 16))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BounceButtonStyle())
+        .accessibilityLabel(activeSplitAccessibilityLabel)
+    }
+
+    private var activeSplitAccessibilityLabel: String {
+        if let split = activeSplit {
+            return "Active Split, \(split.name), \(split.daysPerWeek) days, tap to change"
+        }
+        return "Active Split, None selected"
     }
 
     private var myWorkoutsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(alignment: .center, spacing: 12) {
                 Text("My Workouts")
                     .font(.title3.bold())
-                Spacer()
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button {
                     builderSource = nil
                     showBuilder = true
                 } label: {
                     Label("New", systemImage: "plus.circle.fill")
                         .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .foregroundStyle(GymTheme.accent)
+                .accessibilityLabel("New Workout")
             }
 
             if customTemplates.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("No custom workouts yet")
                         .font(.headline)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                     Text("Create one from scratch or pull a starter template from the drawer below.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+            } else if horizontalSizeClass == .regular {
+                LazyVGrid(columns: workoutColumns, spacing: 16) {
+                    ForEach(customTemplates, id: \.id) { template in
+                        workoutRow(template)
+                    }
+                }
             } else {
-                ForEach(customTemplates, id: \.id) { template in
-                    workoutRow(template)
+                VStack(spacing: 12) {
+                    ForEach(customTemplates, id: \.id) { template in
+                        workoutRow(template)
+                    }
                 }
             }
         }
@@ -142,30 +195,38 @@ struct WorkoutsView: View {
 
     private func workoutRow(_ template: WorkoutTemplate) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(template.name)
                         .font(.headline)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                     Text("\(template.orderedExercises.count) exercises")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(2)
                 }
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
+
                 Button {
                     sessionVM.checkIn(template: template, context: modelContext, weightUnit: weightUnit)
                     navigateToSession = true
                 } label: {
                     Text("Start")
                         .font(.subheadline.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
+                        .frame(minHeight: 44)
                         .background(GymTheme.accent, in: RoundedRectangle(cornerRadius: 10))
                         .foregroundStyle(.black)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BounceButtonStyle())
+                .accessibilityLabel("Start \(template.name)")
             }
         }
         .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
         .contextMenu {
             Button {
@@ -181,6 +242,13 @@ struct WorkoutsView: View {
                 Label("Delete", systemImage: "trash")
             }
         }
+    }
+}
+
+private struct ViewportHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 

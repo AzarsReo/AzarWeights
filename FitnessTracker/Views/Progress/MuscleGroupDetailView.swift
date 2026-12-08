@@ -16,7 +16,7 @@ struct MuscleGroupDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 20) {
                 summaryHeader
 
                 if groupPlateau {
@@ -28,10 +28,10 @@ struct MuscleGroupDetailView: View {
                 }
 
                 if lifts.isEmpty {
-                    ContentUnavailableView(
-                        "No lifts yet",
-                        systemImage: "dumbbell",
-                        description: Text("Train \(muscleGroup.rawValue.lowercased()) exercises to see progress here.")
+                    emptyCard(
+                        symbol: "dumbbell",
+                        title: "No \(muscleGroup.rawValue.lowercased()) lifts yet",
+                        message: "Log a workout that trains \(muscleGroup.rawValue.lowercased()) to see progress here."
                     )
                 } else {
                     ForEach(lifts) { row in
@@ -50,8 +50,8 @@ struct MuscleGroupDetailView: View {
                                 Spacer()
                                 ProgressStatusBadge(status: row.status)
                             }
-                            .padding(14)
-                            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 14))
+                            .padding(16)
+                            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
                         }
                         .buttonStyle(.plain)
                     }
@@ -59,6 +59,7 @@ struct MuscleGroupDetailView: View {
             }
             .padding(20)
         }
+        .gymVerticalScroll()
         .background(GymTheme.background.ignoresSafeArea())
         .navigationTitle(muscleGroup.rawValue)
     }
@@ -76,6 +77,24 @@ struct MuscleGroupDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func emptyCard(symbol: String, title: String, message: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.headline)
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
     }
 }

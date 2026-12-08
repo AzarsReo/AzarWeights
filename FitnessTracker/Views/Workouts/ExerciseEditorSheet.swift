@@ -23,39 +23,60 @@ struct ExerciseEditorSheet: View {
             Form {
                 Section("Name") {
                     TextField("Exercise name", text: $name)
+                        .font(.body)
                 }
 
                 Section {
-                    Picker("Muscle Group", selection: $muscleGroup) {
+                    Picker(selection: $muscleGroup) {
                         ForEach(MuscleGroup.allCases) { group in
-                            Text(group.rawValue).tag(group)
+                            Text(group.rawValue)
+                                .lineLimit(2)
+                                .tag(group)
                         }
+                    } label: {
+                        Text("Muscle Group")
+                            .lineLimit(2)
                     }
-                    Picker("Equipment", selection: $equipment) {
+                    Picker(selection: $equipment) {
                         ForEach(EquipmentType.allCases) { type in
-                            Text(type.rawValue).tag(type)
+                            Text(type.rawValue)
+                                .lineLimit(2)
+                                .tag(type)
                         }
+                    } label: {
+                        Text("Equipment")
+                            .lineLimit(2)
                     }
-                    Picker("Movement", selection: $movementPattern) {
+                    Picker(selection: $movementPattern) {
                         ForEach(MovementPattern.allCases) { pattern in
-                            Text(pattern.displayName).tag(pattern)
+                            Text(pattern.displayName)
+                                .lineLimit(2)
+                                .tag(pattern)
                         }
+                    } label: {
+                        Text("Movement")
+                            .lineLimit(2)
                     }
                 } header: {
                     Text("Details")
                 } footer: {
                     Text("Cardio movements are logged by duration instead of weight and reps.")
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .gymVerticalScroll()
             .navigationTitle("New Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .accessibilityLabel("Cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
                         .disabled(trimmedName.isEmpty)
+                        .accessibilityLabel("Save")
                 }
             }
             .azarArcWatermark()

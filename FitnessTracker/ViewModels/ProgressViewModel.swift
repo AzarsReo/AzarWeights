@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Feeds the Progress tab: per-lift metrics, muscle heatmap, and plateau alerts.
 @Observable
+@MainActor
 final class ProgressViewModel {
     struct LiftRow: Identifiable, Hashable {
         let id: UUID

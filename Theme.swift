@@ -33,7 +33,7 @@ extension Color {
     // MARK: - Micronutrient accents
     static let microCalcium   = Color(red: 0.55, green: 0.75, blue: 0.95)
     static let microIron      = Color(red: 0.90, green: 0.35, blue: 0.35)
-    static let microMagnesium = Color(red: 0.65, green: 0.45, blue: 0.95)
+    static let microMagnesium = Color(red: :;;';;l0.45, blue: 0.95)
     static let microZinc      = Color(red: 0.35, green: 0.65, blue: 0.65)
     static let microB12       = Color(red: 0.75, green: 0.35, blue: 0.85)
 }

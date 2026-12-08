@@ -2,32 +2,54 @@ import SwiftUI
 
 /// Shared dark gym-friendly tokens used across MVP screens.
 /// Mapped onto the shared brand palette in `Theme.swift`
-/// (black background, grey cards, purple accent).
+/// (black background, grey cards, light-blue accent).
 enum GymTheme {
-    static let background = Color.appBackground
-    static let card = Color.cardDarkGrey
-    static let cardElevated = Color.midGrey
-    static let accent = Color.brandPurple
-    static let warning = Color.statusGold
-    static let danger = Color.statusRed
-    static let info = Color.macroProtein
+    static let background    = Color.appBackground
+    static let card          = Color.cardDarkGrey
+    static let cardElevated  = Color.surfaceElevated
+    static let accent        = Color.brandAccent      // fill behind white labels
+    static let warning       = Color.statusGold
+    static let danger        = Color.statusRed
+    static let info          = Color.macroProtein
 
+    // MARK: - Gradient helpers
+    /// Primary interactive gradient used on buttons, pill badges, and highlights.
+    static let accentGradient = LinearGradient(
+        colors: [
+            Color(red: 0.25, green: 0.72, blue: 0.98),   // brandAccent
+            Color(red: 0.18, green: 0.55, blue: 0.88)    // deeper sky-blue
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    /// Subtle card shimmer for elevated surfaces.
+    static let cardGradient = LinearGradient(
+        colors: [
+            Color(red: 0.15, green: 0.15, blue: 0.18),
+            Color(red: 0.11, green: 0.11, blue: 0.13)
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+
+    // MARK: - Semantic status
     static func statusColor(_ status: ProgressStatus) -> Color {
         switch status {
-        case .gettingStronger: return accent
+        case .gettingStronger:  return accent
         case .buildingCapacity: return info
-        case .plateauing: return warning
+        case .plateauing:       return warning
         case .confirmedPlateau: return warning
-        case .takingADip: return danger
+        case .takingADip:       return danger
         case .insufficientData: return .secondary
         }
     }
 
     static func sessionMarker(_ status: SessionStatus) -> Color {
         switch status {
-        case .completed: return accent
+        case .completed:  return accent
         case .inProgress: return info
-        case .skipped: return .secondary
+        case .skipped:    return .secondary
         }
     }
 }
@@ -89,6 +111,27 @@ enum DurationFormat {
     }
 }
 
+// MARK: - BounceButtonStyle
+/// Press feedback for a control state change: 100ms ease-out, scale 0.97, no overshoot.
+/// Apply with `.buttonStyle(BounceButtonStyle())` on any button.
+/// Reduce Motion skips the scale.
+struct BounceButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PressedLabel(configuration: configuration)
+    }
+
+    private struct PressedLabel: View {
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        let configuration: ButtonStyleConfiguration
+
+        var body: some View {
+            configuration.label
+                .scaleEffect(reduceMotion || !configuration.isPressed ? 1 : GymMotion.pressScale)
+                .animation(reduceMotion ? nil : GymMotion.press, value: configuration.isPressed)
+        }
+    }
+}
+
 /// Subtle Azar Arc trademark watermark shown on app screens.
 struct AzarArcWatermark: View {
     var body: some View {
@@ -122,5 +165,65 @@ extension View {
     /// Overlays a small Azar Arc™ watermark in the bottom-trailing corner.
     func azarArcWatermark(aboveTabBar: Bool = false) -> some View {
         modifier(AzarArcWatermarkModifier(aboveTabBar: aboveTabBar))
+    }
+
+    /// Keeps the vertical scroll indicator visible on lists and scroll views.
+    func gymVerticalScroll() -> some View {
+        scrollIndicators(.visible, axes: .vertical)
+    }
+
+    /// Scrolls sheet content before the sheet resizes, and shows the drag handle.
+    func gymScrollingSheet() -> some View {
+        presentationContentInteraction(.scrolls)
+            .presentationDragIndicator(.visible)
+    }
+}
+
+// MARK: - Motion
+
+/// Purposeful timings. Entrances ease out, exits ease in, travel eases in-out.
+/// None of these overshoot, and none of them loop.
+enum GymMotion {
+    static let pressScale: CGFloat = 0.97
+    static let emphasisScale: CGFloat = 0.96
+
+    /// Button press. Micro interaction, 100ms.
+    static let press = Animation.easeOut(duration: 0.1)
+    /// Set logged or session finished. 200ms.
+    static let emphasis = Animation.easeOut(duration: 0.2)
+    /// Onboarding step insertion and the root handoff. 250ms.
+    static let entrance = Animation.easeOut(duration: 0.25)
+    /// Onboarding step removal. 200ms, under the 300ms step budget.
+    static let exit = Animation.easeIn(duration: 0.2)
+    /// Moving between onboarding steps. 250ms.
+    static let travel = Animation.easeInOut(duration: 0.25)
+    /// Reduce Motion: no offset, no duration.
+    static let reduced = Animation.linear(duration: 0)
+}
+
+/// One-shot emphasis when a view appears because state changed.
+/// Opacity and a small scale share one ease-out. Reduce Motion shows the final state immediately.
+private struct AppearEmphasis: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var emphasized = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(reduceMotion || emphasized ? 1 : GymMotion.emphasisScale)
+            .opacity(reduceMotion || emphasized ? 1 : 0)
+            .animation(reduceMotion ? nil : GymMotion.emphasis, value: emphasized)
+            .task {
+                guard !reduceMotion, !emphasized else { return }
+                // Let the resting state paint, then ease into the logged/finished state once.
+                await Task.yield()
+                emphasized = true
+            }
+    }
+}
+
+extension View {
+    /// Short ease-out emphasis for a state change such as a logged set or a finished session.
+    func emphasizeOnAppear() -> some View {
+        modifier(AppearEmphasis())
     }
 }

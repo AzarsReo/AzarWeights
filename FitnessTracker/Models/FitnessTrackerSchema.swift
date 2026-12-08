@@ -9,6 +9,7 @@ enum FitnessTrackerSchema {
         TemplateExercise.self,
         WorkoutSession.self,
         SessionExercise.self,
-        SetLog.self
+        SetLog.self,
+        ProgressPhoto.self
     ]
 }

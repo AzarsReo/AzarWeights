@@ -22,9 +22,9 @@ struct ProgressOverviewView: View {
                     weeklySummaryStrip
 
                     if !viewModel.alerts.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 16) {
                             Text("Alerts")
-                                .font(.headline)
+                                .font(.title3.bold())
                             ForEach(viewModel.alerts.prefix(5)) { alert in
                                 Button {
                                     if let id = alert.exerciseID {
@@ -55,6 +55,7 @@ struct ProgressOverviewView: View {
                 }
                 .padding(20)
             }
+            .gymVerticalScroll()
             .background(GymTheme.background.ignoresSafeArea())
             .navigationTitle("Progress")
             .navigationDestination(for: ProgressRoute.self) { route in
@@ -63,7 +64,11 @@ struct ProgressOverviewView: View {
                     if let exercise = viewModel.liftRows.first(where: { $0.id == id })?.exercise {
                         LiftDetailView(exercise: exercise)
                     } else {
-                        ContentUnavailableView("Lift not found", systemImage: "questionmark")
+                        ContentUnavailableView(
+                            "Lift not found",
+                            systemImage: "questionmark",
+                            description: Text("This lift is not in your progress list. Go back and open a lift from a workout you have logged.")
+                        )
                     }
                 case .muscle(let group):
                     MuscleGroupDetailView(muscleGroup: group, viewModel: viewModel)
@@ -72,22 +77,22 @@ struct ProgressOverviewView: View {
             .onAppear { refresh() }
             .onChange(of: weightUnitRaw) { _, _ in refresh() }
             .onReceive(NotificationCenter.default.publisher(for: WorkoutDataChange.notification)) { _ in
-                refresh()
+                Task { @MainActor in refresh() }
             }
         }
     }
 
     private var weeklySummaryStrip: some View {
         let s = viewModel.weeklySummary
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 16) {
             Text("This Week")
-                .font(.headline)
-            HStack(spacing: 10) {
+                .font(.title3.bold())
+            HStack(alignment: .center, spacing: 12) {
                 summaryChip("Volume", String(format: "%.0f", s.totalVolume))
                 summaryChip("Workouts", "\(s.workoutCount)")
                 summaryChip("PRs", "\(s.prCount)")
             }
-            HStack(spacing: 10) {
+            HStack(alignment: .center, spacing: 12) {
                 summaryChip("Up", "\(s.trendingUp)", color: GymTheme.accent)
                 summaryChip("Flat", "\(s.trendingFlat)", color: GymTheme.warning)
                 summaryChip("Down", "\(s.trendingDown)", color: GymTheme.danger)
@@ -98,30 +103,33 @@ struct ProgressOverviewView: View {
     }
 
     private func summaryChip(_ title: String, _ value: String, color: Color = .primary) -> some View {
-        VStack(spacing: 4) {
+        VStack(alignment: .center, spacing: 4) {
             Text(value)
                 .font(.headline.monospacedDigit())
                 .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text(title)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
-        .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 10))
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
+        .padding(.vertical, 16)
+        .padding(.horizontal, 8)
+        .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var liftsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Lifts")
-                .font(.headline)
+                .font(.title3.bold())
             if viewModel.liftRows.isEmpty {
-                Text("Complete a workout to unlock progress tracking.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 14))
+                emptyCard(
+                    symbol: "dumbbell",
+                    title: "No workouts yet",
+                    message: "Log a workout to unlock progress tracking."
+                )
             } else {
                 ForEach(viewModel.liftRows) { row in
                     Button {
@@ -139,13 +147,31 @@ struct ProgressOverviewView: View {
                             Spacer()
                             ProgressStatusBadge(status: row.status)
                         }
-                        .padding(14)
-                        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 14))
+                        .padding(16)
+                        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
+    }
+
+    private func emptyCard(symbol: String, title: String, message: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.headline)
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func refresh() {

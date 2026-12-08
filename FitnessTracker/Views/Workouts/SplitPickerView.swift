@@ -12,6 +12,7 @@ struct SplitPickerView: View {
     @State private var showingSplitBuilder = false
 
     private let weekdaySymbols = Calendar.current.veryShortWeekdaySymbols
+    private let weekdayNames = Calendar.current.weekdaySymbols
 
     var body: some View {
         List {
@@ -23,25 +24,35 @@ struct SplitPickerView: View {
                             seedDefaults(for: split)
                         }
                     } label: {
-                        HStack {
+                        HStack(alignment: .center, spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(split.name)
                                     .font(.headline)
                                     .foregroundStyle(.primary)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
                                 Text(split.splitDescription)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Text("\(split.daysPerWeek) days / week")
                                     .font(.caption)
                                     .foregroundStyle(GymTheme.accent)
+                                    .lineLimit(2)
                             }
-                            Spacer()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
                             if split.isActive || selected?.id == split.id {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundStyle(GymTheme.accent)
+                                    .accessibilityHidden(true)
                             }
                         }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
+                    .accessibilityLabel("\(split.name), \(split.splitDescription), \(split.daysPerWeek) days / week")
+                    .accessibilityAddTraits((split.isActive || selected?.id == split.id) ? .isSelected : AccessibilityTraits())
                     .listRowBackground(GymTheme.card)
 
                     if selected?.id == split.id || (selected == nil && split.isActive) {
@@ -49,14 +60,17 @@ struct SplitPickerView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(template.name)
                                     .font(.subheadline.weight(.semibold))
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
                                 ScrollView(.horizontal, showsIndicators: false) {
                                     HStack(spacing: 8) {
-                                        dayChip("—", selected: weekdayAssignments[template.id] == nil) {
+                                        dayChip("—", accessibilityLabel: "No weekday", selected: weekdayAssignments[template.id] == nil) {
                                             weekdayAssignments[template.id] = nil
                                         }
                                         ForEach(1...7, id: \.self) { day in
                                             dayChip(
                                                 weekdaySymbols[day - 1],
+                                                accessibilityLabel: weekdayNames[day - 1],
                                                 selected: weekdayAssignments[template.id] == day
                                             ) {
                                                 weekdayAssignments[template.id] = day
@@ -64,8 +78,10 @@ struct SplitPickerView: View {
                                         }
                                     }
                                 }
+                                .frame(minHeight: 44)
                             }
                             .padding(.vertical, 4)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .listRowBackground(GymTheme.cardElevated)
                             .onAppear {
                                 if weekdayAssignments[template.id] == nil,
@@ -79,6 +95,7 @@ struct SplitPickerView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .gymVerticalScroll()
         .background(GymTheme.background.ignoresSafeArea())
         .navigationTitle("Workout Split")
         .toolbar {
@@ -88,6 +105,7 @@ struct SplitPickerView: View {
                 } label: {
                     Label("New Split", systemImage: "plus")
                 }
+                .accessibilityLabel("New Split")
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
@@ -96,10 +114,12 @@ struct SplitPickerView: View {
                 }
                 .disabled(selected == nil && activeSplit == nil)
                 .fontWeight(.semibold)
+                .accessibilityLabel("Save")
             }
         }
         .sheet(isPresented: $showingSplitBuilder) {
             SplitBuilderView()
+                .gymScrollingSheet()
         }
         .onAppear {
             selected = splits.first(where: \.isActive)
@@ -111,15 +131,19 @@ struct SplitPickerView: View {
 
     private var activeSplit: WorkoutSplit? { splits.first(where: \.isActive) }
 
-    private func dayChip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func dayChip(_ title: String, accessibilityLabel: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.caption.weight(.semibold))
-                .frame(minWidth: 36, minHeight: 36)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(minWidth: 44, minHeight: 44)
                 .background(selected ? GymTheme.accent : GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
                 .foregroundStyle(selected ? .black : .primary)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(selected ? .isSelected : AccessibilityTraits())
     }
 
     private func seedDefaults(for split: WorkoutSplit, preferExisting: Bool = false) {
