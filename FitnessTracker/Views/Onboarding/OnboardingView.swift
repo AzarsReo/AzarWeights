@@ -13,6 +13,7 @@ struct OnboardingView: View {
     @State private var selectedSplit: WorkoutSplit?
     /// templateID → weekday (1…7)
     @State private var weekdayAssignments: [UUID: Int] = [:]
+    @State private var saveError: String?
 
     private let weekdaySymbols = Calendar.current.veryShortWeekdaySymbols
 
@@ -56,6 +57,7 @@ struct OnboardingView: View {
             .id(step)
             .transition(stepTransition)
             .background(GymTheme.background.ignoresSafeArea())
+            .saveFailureAlert($saveError)
         }
     }
 
@@ -255,7 +257,10 @@ struct OnboardingView: View {
                 template.assignedWeekdays = []
             }
         }
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            saveError = ModelSave.failureMessage
+            return
+        }
         hasCompletedOnboarding = true
     }
 }

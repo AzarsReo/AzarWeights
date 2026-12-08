@@ -94,6 +94,10 @@ struct WorkoutsView: View {
                     ActiveSessionView(session: session, viewModel: sessionVM)
                 }
             }
+            .saveFailureAlert(Binding(
+                get: { sessionVM.saveError },
+                set: { sessionVM.saveError = $0 }
+            ))
         }
     }
 
@@ -209,7 +213,7 @@ struct WorkoutsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button {
-                    sessionVM.checkIn(template: template, context: modelContext, weightUnit: weightUnit)
+                    guard sessionVM.checkIn(template: template, context: modelContext, weightUnit: weightUnit) else { return }
                     navigateToSession = true
                 } label: {
                     Text("Start")
@@ -237,7 +241,9 @@ struct WorkoutsView: View {
             }
             Button(role: .destructive) {
                 modelContext.delete(template)
-                try? modelContext.save()
+                if !ModelSave.persist(modelContext) {
+                    sessionVM.saveError = ModelSave.failureMessage
+                }
             } label: {
                 Label("Delete", systemImage: "trash")
             }

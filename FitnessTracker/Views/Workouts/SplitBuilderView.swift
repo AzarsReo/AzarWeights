@@ -13,6 +13,7 @@ struct SplitBuilderView: View {
     @State private var name = ""
     @State private var splitDescription = ""
     @State private var days: [DraftDay] = []
+    @State private var saveError: String?
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -79,6 +80,7 @@ struct SplitBuilderView: View {
             }
             .scrollContentBackground(.hidden)
             .gymVerticalScroll()
+            .saveFailureAlert($saveError)
             .background(GymTheme.background.ignoresSafeArea())
             .navigationTitle("New Split")
             .navigationBarTitleDisplayMode(.inline)
@@ -140,7 +142,10 @@ struct SplitBuilderView: View {
             }
         }
 
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            saveError = ModelSave.failureMessage
+            return
+        }
         dismiss()
     }
 }

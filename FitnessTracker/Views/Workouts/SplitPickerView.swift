@@ -10,6 +10,7 @@ struct SplitPickerView: View {
     @State private var selected: WorkoutSplit?
     @State private var weekdayAssignments: [UUID: Int] = [:]
     @State private var showingSplitBuilder = false
+    @State private var saveError: String?
 
     private let weekdaySymbols = Calendar.current.veryShortWeekdaySymbols
     private let weekdayNames = Calendar.current.weekdaySymbols
@@ -109,7 +110,7 @@ struct SplitPickerView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    applySelection()
+                    guard applySelection() else { return }
                     dismiss()
                 }
                 .disabled(selected == nil && activeSplit == nil)
@@ -121,6 +122,7 @@ struct SplitPickerView: View {
             SplitBuilderView()
                 .gymScrollingSheet()
         }
+        .saveFailureAlert($saveError)
         .onAppear {
             selected = splits.first(where: \.isActive)
             if let selected {
@@ -157,9 +159,10 @@ struct SplitPickerView: View {
         }
     }
 
-    private func applySelection() {
+    @discardableResult
+    private func applySelection() -> Bool {
         let target = selected ?? activeSplit
-        guard let target else { return }
+        guard let target else { return false }
         for split in splits {
             split.isActive = (split.id == target.id)
         }
@@ -170,7 +173,11 @@ struct SplitPickerView: View {
                 template.assignedWeekdays = []
             }
         }
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            saveError = ModelSave.failureMessage
+            return false
+        }
+        return true
     }
 }
 

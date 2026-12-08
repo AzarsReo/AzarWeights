@@ -28,6 +28,10 @@ enum SeedDataService {
             existingDescriptor.fetchLimit = 1
             let existing = try context.fetch(existingDescriptor)
             if !existing.isEmpty {
+                if storedVersion < currentSeedVersion {
+                    try migrate(fromVersion: storedVersion, context: context)
+                    try context.save()
+                }
                 defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
                 defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
                 return
@@ -46,7 +50,13 @@ enum SeedDataService {
         guard fromVersion < 2 else { return }
         let file = try loadPresetFile()
         let existing = try context.fetch(FetchDescriptor<Exercise>())
-        var byName = Dictionary(uniqueKeysWithValues: existing.map { ($0.name.lowercased(), $0) })
+        var byName: [String: Exercise] = [:]
+        for exercise in existing {
+            let key = exercise.name.lowercased()
+            if byName[key] == nil {
+                byName[key] = exercise
+            }
+        }
 
         for dto in file.exercises where dto.movementPattern == MovementPattern.cardio.rawValue {
             let key = dto.name.lowercased()

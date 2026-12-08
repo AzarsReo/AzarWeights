@@ -60,13 +60,17 @@ struct ActiveSessionView: View {
             titleVisibility: .visible
         ) {
             Button("Discard Workout", role: .destructive) {
-                viewModel.deleteSession(context: modelContext)
+                guard viewModel.deleteSession(context: modelContext) else { return }
                 dismiss()
             }
             Button("Keep Working", role: .cancel) {}
         } message: {
             Text("All logged sets for this session will be permanently deleted.")
         }
+        .saveFailureAlert(Binding(
+            get: { viewModel.saveError },
+            set: { viewModel.saveError = $0 }
+        ))
         .sheet(item: $swapTarget) { target in
             ExercisePickerSheet(
                 title: "Replace \(target.exercise?.name ?? "Exercise")",

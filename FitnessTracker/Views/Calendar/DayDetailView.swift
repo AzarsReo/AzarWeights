@@ -27,6 +27,9 @@ struct DayDetailView: View {
     @State private var photoError: String?
     @State private var viewingPhoto: ProgressPhoto?
     @State private var photoPendingDelete: ProgressPhoto?
+    @State private var sessionVM = SessionViewModel()
+    @State private var navigateToSession = false
+    @State private var saveError: String?
 
     private let calendar = Calendar.current
     private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
@@ -75,8 +78,11 @@ struct DayDetailView: View {
             Button("Delete Workout", role: .destructive) {
                 if let sessionToDelete {
                     modelContext.delete(sessionToDelete)
-                    try? modelContext.save()
-                    WorkoutDataChange.notify()
+                    if ModelSave.persist(modelContext) {
+                        WorkoutDataChange.notify()
+                    } else {
+                        saveError = ModelSave.failureMessage
+                    }
                 }
                 sessionToDelete = nil
             }
@@ -122,9 +128,12 @@ struct DayDetailView: View {
         }
         .sheet(item: $viewingPhoto) { photo in
             ProgressPhotoViewer(photo: photo) {
-                modelContext.delete(photo)
-                try? modelContext.save()
+                let target = photo
                 viewingPhoto = nil
+                modelContext.delete(target)
+                if !ModelSave.persist(modelContext) {
+                    saveError = ModelSave.failureMessage
+                }
             }
         }
         .confirmationDialog(
@@ -138,7 +147,9 @@ struct DayDetailView: View {
             Button("Delete Photo", role: .destructive) {
                 if let photoPendingDelete {
                     modelContext.delete(photoPendingDelete)
-                    try? modelContext.save()
+                    if !ModelSave.persist(modelContext) {
+                        saveError = ModelSave.failureMessage
+                    }
                 }
                 photoPendingDelete = nil
             }
@@ -152,6 +163,12 @@ struct DayDetailView: View {
             guard let item else { return }
             Task { await importPickerItem(item) }
         }
+        .navigationDestination(isPresented: $navigateToSession) {
+            if let session = sessionVM.session {
+                ActiveSessionView(session: session, viewModel: sessionVM)
+            }
+        }
+        .saveFailureAlert($saveError)
     }
 
     private var emptyDay: some View {
@@ -375,7 +392,10 @@ struct DayDetailView: View {
             return false
         }
         photoError = nil
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            photoError = ModelSave.failureMessage
+            return false
+        }
         return true
     }
 
@@ -407,36 +427,29 @@ struct DayDetailView: View {
             notes: "Rest day"
         )
         modelContext.insert(session)
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            modelContext.delete(session)
+            saveError = ModelSave.failureMessage
+            return
+        }
         WorkoutDataChange.notify()
         dismiss()
     }
 
+    /// Opens the real logger for this calendar day. The day is not marked complete until a set is logged.
     private func logPast(template: WorkoutTemplate) {
         showStartPicker = false
-        let session = WorkoutSession(
-            checkedInAt: date,
-            checkedOutAt: date.addingTimeInterval(3600),
-            status: .completed,
-            template: template
-        )
-        modelContext.insert(session)
-
-        for templateExercise in template.orderedExercises {
-            let sessionExercise = SessionExercise(
-                order: templateExercise.order,
-                plannedSets: templateExercise.targetSets,
-                plannedRepsMin: templateExercise.targetRepsMin,
-                plannedRepsMax: templateExercise.targetRepsMax,
-                session: session,
-                exercise: templateExercise.exercise
-            )
-            modelContext.insert(sessionExercise)
+        let start = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) ?? date
+        guard sessionVM.checkIn(
+            template: template,
+            context: modelContext,
+            weightUnit: weightUnit,
+            now: start
+        ) else {
+            saveError = sessionVM.saveError ?? ModelSave.failureMessage
+            return
         }
-
-        try? modelContext.save()
-        WorkoutDataChange.notify()
-        dismiss()
+        navigateToSession = true
     }
 }
 

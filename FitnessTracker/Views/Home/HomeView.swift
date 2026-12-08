@@ -119,6 +119,10 @@ struct HomeView: View {
                     ActiveSessionView(session: session, viewModel: sessionVM)
                 }
             }
+            .saveFailureAlert(Binding(
+                get: { sessionVM.saveError },
+                set: { sessionVM.saveError = $0 }
+            ))
         }
     }
 
@@ -294,7 +298,7 @@ struct HomeView: View {
     }
 
     private func start(template: WorkoutTemplate) {
-        sessionVM.checkIn(template: template, context: modelContext, weightUnit: weightUnit)
+        guard sessionVM.checkIn(template: template, context: modelContext, weightUnit: weightUnit) else { return }
         navigateToSession = true
     }
 }

@@ -36,6 +36,13 @@ final class WorkoutSession {
         ProgressCalculator.sessionVolume(self, in: unit)
     }
 
+    /// At least one set was logged. Empty check-ins are not finished workouts.
+    var hasLoggedWork: Bool {
+        exercises.contains { exercise in
+            exercise.sets.contains { $0.completedAt != nil }
+        }
+    }
+
     var totalCardioSeconds: Int {
         exercises.reduce(0) { $0 + $1.totalCardioSeconds }
     }

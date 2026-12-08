@@ -1,9 +1,13 @@
 import SwiftUI
+import SwiftData
 
-/// Minimal settings: weight unit (default lbs) and plateau notification toggle.
+/// Minimal settings: weight unit (default lbs), plateau toggle, and erase history.
 struct SettingsView: View {
+    @Environment(\.modelContext) private var modelContext
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
     @AppStorage(SettingsKeys.plateauNotificationsEnabled) private var plateauNotificationsEnabled = true
+    @State private var confirmErase = false
+    @State private var saveError: String?
 
     var body: some View {
         Form {
@@ -27,10 +31,51 @@ struct SettingsView: View {
             } footer: {
                 Text("Only a confirmed plateau of 6 or more flat sessions can send a notification on this phone, and badges on Progress always show either way.")
             }
+
+            Section {
+                Button("Erase Workouts and Photos", role: .destructive) {
+                    confirmErase = true
+                }
+            } header: {
+                Text("On this phone")
+            } footer: {
+                Text("Deletes every logged workout and progress photo stored here. Splits and custom workouts stay. Nothing is synced.")
+            }
         }
         .gymVerticalScroll()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(
+            "Erase workouts and photos?",
+            isPresented: $confirmErase,
+            titleVisibility: .visible
+        ) {
+            Button("Erase", role: .destructive) { eraseHistory() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes logged sessions, sets, and progress photos from this phone.")
+        }
+        .saveFailureAlert($saveError)
+    }
+
+    private func eraseHistory() {
+        do {
+            let sessions = try modelContext.fetch(FetchDescriptor<WorkoutSession>())
+            let photos = try modelContext.fetch(FetchDescriptor<ProgressPhoto>())
+            for session in sessions {
+                modelContext.delete(session)
+            }
+            for photo in photos {
+                modelContext.delete(photo)
+            }
+            guard ModelSave.persist(modelContext) else {
+                saveError = ModelSave.failureMessage
+                return
+            }
+            WorkoutDataChange.notify()
+        } catch {
+            saveError = ModelSave.failureMessage
+        }
     }
 }
 
