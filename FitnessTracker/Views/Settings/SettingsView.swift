@@ -7,7 +7,11 @@ struct SettingsView: View {
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
     @AppStorage(SettingsKeys.plateauNotificationsEnabled) private var plateauNotificationsEnabled = true
     @State private var confirmErase = false
+    @State private var confirmSample = false
     @State private var saveError: String?
+    @State private var sampleMessage: String?
+
+    private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
 
     var body: some View {
         Form {
@@ -34,13 +38,16 @@ struct SettingsView: View {
             }
 
             Section {
+                Button("Generate 100 Sample Workouts") {
+                    confirmSample = true
+                }
                 Button("Erase Workouts and Photos", role: .destructive) {
                     confirmErase = true
                 }
             } header: {
                 Text("On this phone")
             } footer: {
-                Text("Deletes every logged workout and progress photo stored on this phone. They are not synced and are left out of backups. Splits and custom workouts stay.")
+                Text("Sample workouts use your active split (for example Upper / Lower) and fill Progress with fake history. Erase removes every logged workout and progress photo; splits and custom workouts stay. Nothing is synced.")
             }
         }
         .gymVerticalScroll()
@@ -56,7 +63,38 @@ struct SettingsView: View {
         } message: {
             Text("This removes logged sessions, sets, and progress photos from this phone.")
         }
+        .confirmationDialog(
+            "Add 100 sample workouts?",
+            isPresented: $confirmSample,
+            titleVisibility: .visible
+        ) {
+            Button("Generate") { generateSampleHistory() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Creates about 100 completed sessions from your active split so Progress charts have data. Your real logs stay; this only adds sample days.")
+        }
+        .alert("Sample workouts", isPresented: Binding(
+            get: { sampleMessage != nil },
+            set: { if !$0 { sampleMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(sampleMessage ?? "")
+        }
         .saveFailureAlert($saveError)
+    }
+
+    private func generateSampleHistory() {
+        let result = SampleHistoryService.generate(
+            count: SampleHistoryService.defaultCount,
+            in: modelContext,
+            weightUnit: weightUnit
+        )
+        if let message = result.message {
+            sampleMessage = message
+        } else {
+            sampleMessage = "Added \(result.created) sample workouts from your active split. Open Progress to explore the charts."
+        }
     }
 
     private func eraseHistory() {
