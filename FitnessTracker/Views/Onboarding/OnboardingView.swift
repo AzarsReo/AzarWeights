@@ -13,6 +13,7 @@ struct OnboardingView: View {
     @State private var selectedSplit: WorkoutSplit?
     /// templateID → weekday (1…7)
     @State private var weekdayAssignments: [UUID: Int] = [:]
+    @State private var saveError: String?
 
     private let weekdaySymbols = Calendar.current.veryShortWeekdaySymbols
 
@@ -56,6 +57,7 @@ struct OnboardingView: View {
             .id(step)
             .transition(stepTransition)
             .background(GymTheme.background.ignoresSafeArea())
+            .saveFailureAlert($saveError)
         }
     }
 
@@ -69,7 +71,7 @@ struct OnboardingView: View {
                 .foregroundStyle(GymTheme.accent)
             Text("Fitness Tracker")
                 .font(.largeTitle.bold())
-            Text("Pick a split, log sets at the gym, and track progress — all offline.")
+            Text("Pick a split, log sets at the gym, and track progress. Workouts stay on this phone and are left out of backups.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -179,6 +181,9 @@ struct OnboardingView: View {
                                             title: weekdaySymbols[weekday - 1],
                                             selected: weekdayAssignments[template.id] == weekday
                                         ) {
+                                            for key in weekdayAssignments.keys where weekdayAssignments[key] == weekday {
+                                                weekdayAssignments[key] = nil
+                                            }
                                             weekdayAssignments[template.id] = weekday
                                         }
                                     }
@@ -255,7 +260,10 @@ struct OnboardingView: View {
                 template.assignedWeekdays = []
             }
         }
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            saveError = ModelSave.failureMessage
+            return
+        }
         hasCompletedOnboarding = true
     }
 }

@@ -18,6 +18,8 @@ final class SessionViewModel {
     var shouldOfferSaveWorkout = false
     var workoutSaveCompleted = false
     var suggestedWorkoutName = "My Workout"
+    /// Shown when a save or finish is refused. Nil after the user dismisses it.
+    var saveError: String?
 
     private var startedFromCustomTemplate = false
     private var sessionStructureModified = false
@@ -26,15 +28,26 @@ final class SessionViewModel {
         self.session = session
     }
 
+    /// Starts a workout, or resumes the one already in progress.
+    /// Returns false when the new session could not be saved.
+    @discardableResult
     func checkIn(
         template: WorkoutTemplate,
         context: ModelContext,
         weightUnit: WeightUnit = .lbs,
         now: Date = .now
-    ) {
+    ) -> Bool {
+        if let open = openSession(in: context) {
+            resume(open)
+            saveError = nil
+            return true
+        }
+        saveError = nil
+
         let newSession = WorkoutSession(
             checkedInAt: now,
             status: .inProgress,
+            templateName: template.name,
             template: template
         )
         context.insert(newSession)
@@ -63,12 +76,20 @@ final class SessionViewModel {
             }
         }
 
-        try? context.save()
+        guard ModelSave.persist(context) else {
+            context.delete(newSession)
+            saveError = ModelSave.failureMessage
+            return false
+        }
         session = newSession
         showSummary = false
+        return true
     }
 
     func resume(_ existing: WorkoutSession) {
+        if existing.templateName.isEmpty {
+            existing.templateName = existing.template?.name ?? ""
+        }
         session = existing
         showSummary = false
         startedFromCustomTemplate = existing.template?.isCustom ?? false
@@ -76,12 +97,55 @@ final class SessionViewModel {
         workoutSaveCompleted = false
     }
 
-    func checkOut(context: ModelContext, weightUnit: WeightUnit = .lbs, now: Date = .now) {
-        guard let session else { return }
-        session.checkedOutAt = now
+    /// Drops a session another screen already deleted, so later reads do not touch a dead model.
+    func releaseIfDeleted() {
+        guard let session, session.isDeleted else { return }
+        self.session = nil
+        showSummary = false
+    }
+
+    /// Finishes or removes in-progress sessions that have been open longer than the duration cap.
+    func closeAbandonedSessions(in context: ModelContext, now: Date = .now) {
+        let descriptor = FetchDescriptor<WorkoutSession>(
+            predicate: #Predicate { $0.statusRaw == "inProgress" }
+        )
+        guard let open = try? context.fetch(descriptor) else { return }
+        var changed = false
+        for item in open where now.timeIntervalSince(item.checkedInAt) > Self.maximumDuration {
+            if item.hasLoggedWork {
+                item.checkedOutAt = Self.checkoutDate(for: item, now: now)
+                item.status = .completed
+            } else {
+                if session?.id == item.id {
+                    session = nil
+                }
+                context.delete(item)
+            }
+            changed = true
+        }
+        guard changed else { return }
+        guard ModelSave.persist(context) else {
+            context.rollback()
+            saveError = ModelSave.failureMessage
+            return
+        }
+        saveError = nil
+        WorkoutDataChange.notify()
+    }
+
+    @discardableResult
+    func checkOut(context: ModelContext, weightUnit: WeightUnit = .lbs, now: Date = .now) -> Bool {
+        guard let session else { return false }
+        guard session.hasLoggedWork else {
+            saveError = "Log at least one set before finishing."
+            return false
+        }
+
+        let end = Self.checkoutDate(for: session, now: now)
+        session.checkedOutAt = end
         session.status = .completed
 
-        summaryDuration = now.timeIntervalSince(session.checkedInAt)
+        summaryDuration = end.timeIntervalSince(session.checkedInAt)
         summaryVolume = session.totalVolume(in: weightUnit)
         summaryPRCount = countNewPRs(session: session, context: context, displayUnit: weightUnit)
         shouldOfferSaveWorkout = !startedFromCustomTemplate || sessionStructureModified
@@ -91,9 +155,34 @@ final class SessionViewModel {
             suggestedWorkoutName = session.template?.name ?? "My Workout"
         }
 
-        try? context.save()
+        guard ModelSave.persist(context) else {
+            session.checkedOutAt = nil
+            session.status = .inProgress
+            saveError = ModelSave.failureMessage
+            return false
+        }
+        saveError = nil
         WorkoutDataChange.notify()
         showSummary = true
+        return true
+    }
+
+    /// A finished workout is never stored as longer than this, even if the phone was left checked in overnight.
+    nonisolated static let maximumDuration: TimeInterval = 5 * 60 * 60
+
+    nonisolated static func elapsed(since start: Date, now: Date) -> TimeInterval {
+        max(0, min(now.timeIntervalSince(start), maximumDuration))
+    }
+
+    /// Ends the session at the last logged set, and never longer than five hours after check-in.
+    nonisolated static func checkoutDate(for session: WorkoutSession, now: Date) -> Date {
+        let latestLog = session.exercises
+            .flatMap(\.sets)
+            .compactMap(\.completedAt)
+            .max()
+        let naturalEnd = latestLog.map { min(max($0, session.checkedInAt), now) } ?? now
+        let cap = session.checkedInAt.addingTimeInterval(maximumDuration)
+        return min(naturalEnd, cap)
     }
 
     /// Saves the completed session structure as a new custom workout template.
@@ -137,7 +226,12 @@ final class SessionViewModel {
             context.insert(row)
         }
 
-        try? context.save()
+        guard ModelSave.persist(context) else {
+            context.delete(template)
+            saveError = ModelSave.failureMessage
+            return false
+        }
+        saveError = nil
         workoutSaveCompleted = true
         return true
     }
@@ -157,26 +251,44 @@ final class SessionViewModel {
             sessionExercise: sessionExercise
         )
         context.insert(set)
-        sessionExercise.sets.append(set)
+        guard ModelSave.persist(context) else {
+            context.delete(set)
+            saveError = ModelSave.failureMessage
+            return
+        }
+        saveError = nil
     }
 
     func removeSet(_ set: SetLog, from sessionExercise: SessionExercise, context: ModelContext) {
         guard sessionExercise.sets.count > 1 else { return }
-        sessionExercise.sets.removeAll { $0.id == set.id }
+        let removedID = set.id
         context.delete(set)
-        for (index, remaining) in sessionExercise.orderedSets.enumerated() {
-            remaining.setNumber = index + 1
+        let remaining = sessionExercise.orderedSets.filter { $0.id != removedID }
+        for (index, item) in remaining.enumerated() {
+            item.setNumber = index + 1
         }
+        guard ModelSave.persist(context) else {
+            context.rollback()
+            saveError = ModelSave.failureMessage
+            return
+        }
+        saveError = nil
     }
 
     /// Permanently removes the current session and all logged sets.
-    func deleteSession(context: ModelContext) {
-        guard let session else { return }
+    @discardableResult
+    func deleteSession(context: ModelContext) -> Bool {
+        guard let session else { return false }
         context.delete(session)
-        try? context.save()
+        guard ModelSave.persist(context) else {
+            saveError = ModelSave.failureMessage
+            return false
+        }
+        saveError = nil
         WorkoutDataChange.notify()
         self.session = nil
         showSummary = false
+        return true
     }
 
     /// Replaces an exercise mid-session and re-seeds its sets from history or defaults.
@@ -188,10 +300,9 @@ final class SessionViewModel {
     ) {
         guard sessionExercise.exercise?.id != newExercise.id else { return }
 
-        for set in sessionExercise.sets {
+        for set in Array(sessionExercise.sets) {
             context.delete(set)
         }
-        sessionExercise.sets.removeAll()
         sessionExercise.exercise = newExercise
 
         if newExercise.isCardio {
@@ -207,7 +318,12 @@ final class SessionViewModel {
             weightUnit: weightUnit
         )
         sessionStructureModified = true
-        try? context.save()
+        guard ModelSave.persist(context) else {
+            context.rollback()
+            saveError = ModelSave.failureMessage
+            return
+        }
+        saveError = nil
     }
 
     private func seedSets(
@@ -251,10 +367,17 @@ final class SessionViewModel {
     func markSetComplete(
         _ set: SetLog,
         for sessionExercise: SessionExercise,
+        context: ModelContext,
         now: Date = .now
     ) -> Bool {
         guard set.isValidToLog(isCardio: sessionExercise.isCardio) else { return false }
         set.completedAt = now
+        guard ModelSave.persist(context) else {
+            set.completedAt = nil
+            saveError = ModelSave.failureMessage
+            return false
+        }
+        saveError = nil
         #if canImport(UIKit)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         #endif
@@ -286,7 +409,7 @@ final class SessionViewModel {
             guard let last = sets.first(where: { $0.hasLoggedDuration }) else { return nil }
             return "Last: \(CardioFormat.minutesLabel(last.durationSeconds ?? 0))"
         }
-        guard let best = sets.max(by: { $0.weight < $1.weight }) ?? sets.first else { return nil }
+        guard let best = SetLog.heaviest(sets, in: unit) else { return nil }
         let weight = best.unit.convert(best.weight, to: unit)
         return String(format: "Last: %.0f %@ × %d", weight, unit.abbreviation, best.reps)
     }
@@ -307,11 +430,20 @@ final class SessionViewModel {
             let priorE1RM = priorMetrics.map(\.estimatedOneRepMax).max() ?? 0
             let currentPeak = ProgressCalculator.peakLoad(for: se, displayUnit: displayUnit)
             let currentE1RM = ProgressCalculator.bestEstimatedOneRepMax(for: se, displayUnit: displayUnit)
-            if currentPeak > priorBest && priorBest > 0 { count += 1 }
-            else if priorBest == 0 && currentPeak > 0 { count += 1 }
-            if currentE1RM > priorE1RM && priorE1RM > 0 { count += 1 }
+            let peakIsPR = (priorBest > 0 && currentPeak > priorBest) || (priorBest == 0 && currentPeak > 0)
+            let estimatedMaxIsPR = priorE1RM > 0 && currentE1RM > priorE1RM
+            if peakIsPR || estimatedMaxIsPR { count += 1 }
         }
         return count
+    }
+
+    private func openSession(in context: ModelContext) -> WorkoutSession? {
+        var descriptor = FetchDescriptor<WorkoutSession>(
+            predicate: #Predicate { $0.statusRaw == "inProgress" },
+            sortBy: [SortDescriptor(\.checkedInAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first
     }
 
     private func fetchCompleted(context: ModelContext) -> [WorkoutSession] {

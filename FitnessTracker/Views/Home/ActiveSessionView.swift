@@ -13,6 +13,8 @@ struct ActiveSessionView: View {
     @State private var swapTarget: SessionExercise?
     @State private var showSaveWorkoutAlert = false
     @State private var saveWorkoutName = ""
+    /// Last logged sets, loaded once per exercise so the logging screen does not re-fetch history on every redraw.
+    @State private var ghostSetsByExercise: [UUID: [SetLog]] = [:]
 
     private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
 
@@ -34,7 +36,7 @@ struct ActiveSessionView: View {
             }
         }
         .background(GymTheme.background.ignoresSafeArea())
-        .navigationTitle(viewModel.session?.template?.name ?? "Workout")
+        .navigationTitle(viewModel.session?.displayName ?? "Workout")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(viewModel.showSummary)
         .toolbar {
@@ -60,12 +62,26 @@ struct ActiveSessionView: View {
             titleVisibility: .visible
         ) {
             Button("Discard Workout", role: .destructive) {
-                viewModel.deleteSession(context: modelContext)
+                guard viewModel.deleteSession(context: modelContext) else { return }
                 dismiss()
             }
             Button("Keep Working", role: .cancel) {}
         } message: {
             Text("All logged sets for this session will be permanently deleted.")
+        }
+        .saveFailureAlert(Binding(
+            get: { viewModel.saveError },
+            set: { viewModel.saveError = $0 }
+        ))
+        .onAppear { reloadGhosts() }
+        .onChange(of: viewModel.session?.id) { _, _ in
+            reloadGhosts()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: WorkoutDataChange.notification)) { _ in
+            if viewModel.session?.isDeleted == true {
+                viewModel.releaseIfDeleted()
+                dismiss()
+            }
         }
         .sheet(item: $swapTarget) { target in
             ExercisePickerSheet(
@@ -79,18 +95,47 @@ struct ActiveSessionView: View {
                     context: modelContext,
                     weightUnit: weightUnit
                 )
+                reloadGhosts()
             }
         }
+    }
+
+    private func ghosts(for sessionExercise: SessionExercise) -> [SetLog] {
+        guard let id = sessionExercise.exercise?.id else { return [] }
+        return ghostSetsByExercise[id] ?? []
+    }
+
+    private func ghostCaption(for sessionExercise: SessionExercise) -> String? {
+        let sets = ghosts(for: sessionExercise)
+        guard let exercise = sessionExercise.exercise else { return nil }
+        if exercise.isCardio {
+            guard let last = sets.first(where: { $0.hasLoggedDuration }) else { return nil }
+            return "Last: \(CardioFormat.minutesLabel(last.durationSeconds ?? 0))"
+        }
+        guard let best = SetLog.heaviest(sets, in: weightUnit) else { return nil }
+        let weight = best.unit.convert(best.weight, to: weightUnit)
+        return String(format: "Last: %.0f %@ × %d", weight, weightUnit.abbreviation, best.reps)
+    }
+
+    private func reloadGhosts() {
+        var map: [UUID: [SetLog]] = [:]
+        for sessionExercise in viewModel.session?.orderedExercises ?? [] {
+            guard let id = sessionExercise.exercise?.id, map[id] == nil else { continue }
+            map[id] = viewModel.previousWorkingSets(for: sessionExercise.exercise, context: modelContext)
+        }
+        ghostSetsByExercise = map
     }
 
     private func sessionContent(_ session: WorkoutSession) -> some View {
         List {
             Section {
                 HStack {
-                    Label(
-                        DurationFormat.string(from: Date().timeIntervalSince(session.checkedInAt)),
-                        systemImage: "timer"
-                    )
+                    TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                        Label(
+                            DurationFormat.string(from: SessionViewModel.elapsed(since: session.checkedInAt, now: timeline.date)),
+                            systemImage: "timer"
+                        )
+                    }
                     Spacer()
                     if session.totalVolume(in: weightUnit) > 0 {
                         Text(String(format: "%.0f %@", session.totalVolume(in: weightUnit), weightUnit.abbreviation))
@@ -115,11 +160,7 @@ struct ActiveSessionView: View {
     private func exerciseSection(_ sessionExercise: SessionExercise) -> some View {
         let isExpanded = expandedExerciseID == sessionExercise.id
         let isCardio = sessionExercise.isCardio
-        let ghost = viewModel.previousGhostText(
-            for: sessionExercise.exercise,
-            context: modelContext,
-            unit: weightUnit
-        )
+        let ghost = ghostCaption(for: sessionExercise)
 
         return Section {
             HStack(spacing: 8) {
@@ -244,7 +285,7 @@ struct ActiveSessionView: View {
                 Spacer()
 
                 Button {
-                    viewModel.markSetComplete(set, for: sessionExercise)
+                    viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
                 } label: {
                     Text(set.completedAt == nil ? "Log" : "Done")
                         .font(.subheadline.weight(.bold))
@@ -265,7 +306,7 @@ struct ActiveSessionView: View {
 
     @ViewBuilder
     private func strengthSetRowBackground(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
-        let ghostSets = viewModel.previousWorkingSets(for: sessionExercise.exercise, context: modelContext)
+        let ghostSets = ghosts(for: sessionExercise)
         let ghost = ghostSets.first { $0.setNumber == set.setNumber }
         let previousInSession = sessionExercise.previousLoggedWorkingSet(before: set)
         let regressed = set.completedAt != nil
@@ -291,7 +332,7 @@ struct ActiveSessionView: View {
 
     private func strengthSetRow(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
         @Bindable var set = set
-        let previous = viewModel.previousWorkingSets(for: sessionExercise.exercise, context: modelContext)
+        let previous = ghosts(for: sessionExercise)
         let ghost = previous.first { $0.setNumber == set.setNumber }
 
         return VStack(alignment: .leading, spacing: 10) {
@@ -331,23 +372,40 @@ struct ActiveSessionView: View {
                     Text("Weight (\(weightUnit.abbreviation))")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                    TextField("0", value: $set.weight, format: .number)
+                    TextField(
+                        "0",
+                        value: Binding(
+                            get: { set.unit.convert(set.weight, to: weightUnit) },
+                            set: { newDisplay in
+                                let shown = set.unit.convert(set.weight, to: weightUnit)
+                                guard abs(newDisplay - shown) >= 0.5 else { return }
+                                let clamped = min(max(newDisplay, 0), SetLog.maxWeight)
+                                set.weight = clamped
+                                set.weightUnit = weightUnit.rawValue
+                            }
+                        ),
+                        format: .number
+                    )
                         .keyboardType(.decimalPad)
                         .font(.title3.monospacedDigit().weight(.semibold))
                         .multilineTextAlignment(.center)
                         .frame(width: 72)
                         .padding(.vertical, 8)
                         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
-                        .onChange(of: set.weight) { _, _ in
-                            set.weightUnit = weightUnit.rawValue
-                        }
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Reps")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                    TextField("0", value: $set.reps, format: .number)
+                    TextField(
+                        "0",
+                        value: Binding(
+                            get: { set.reps },
+                            set: { set.reps = min(max($0, 0), SetLog.maxReps) }
+                        ),
+                        format: .number
+                    )
                         .keyboardType(.numberPad)
                         .font(.title3.monospacedDigit().weight(.semibold))
                         .multilineTextAlignment(.center)
@@ -359,7 +417,7 @@ struct ActiveSessionView: View {
                 rpeField(for: set)
 
                 Button {
-                    viewModel.markSetComplete(set, for: sessionExercise)
+                    viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
                 } label: {
                     Text(set.completedAt == nil ? "Log" : "Done")
                         .font(.subheadline.weight(.bold))

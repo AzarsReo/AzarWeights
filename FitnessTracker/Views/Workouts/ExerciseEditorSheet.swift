@@ -13,6 +13,7 @@ struct ExerciseEditorSheet: View {
     @State private var muscleGroup: MuscleGroup = .chest
     @State private var equipment: EquipmentType = .barbell
     @State private var movementPattern: MovementPattern = .push
+    @State private var saveError: String?
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -80,6 +81,7 @@ struct ExerciseEditorSheet: View {
                 }
             }
             .azarArcWatermark()
+            .saveFailureAlert($saveError)
         }
     }
 
@@ -92,7 +94,11 @@ struct ExerciseEditorSheet: View {
             isCustom: true
         )
         modelContext.insert(exercise)
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            modelContext.delete(exercise)
+            saveError = ModelSave.failureMessage
+            return
+        }
         onCreate?(exercise)
         dismiss()
     }

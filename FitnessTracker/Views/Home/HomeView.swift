@@ -21,21 +21,15 @@ struct HomeView: View {
 
     private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
     private var activeSplit: WorkoutSplit? { activeSplits.first }
-    private var inProgressSession: WorkoutSession? {
-        sessions.first { $0.status == .inProgress }
+    private var inProgressSessions: [WorkoutSession] {
+        sessions.filter { $0.status == .inProgress && !$0.isDeleted }
     }
 
-    private var todaysTemplate: WorkoutTemplate? {
-        guard let split = activeSplit else { return nil }
+    /// Templates explicitly assigned to today's weekday. Unassigned days stay rest days.
+    private var todaysTemplates: [WorkoutTemplate] {
+        guard let split = activeSplit else { return [] }
         let weekday = Calendar.current.component(.weekday, from: .now)
-        if let assigned = split.orderedTemplates.first(where: { $0.assignedWeekdays.contains(weekday) }) {
-            return assigned
-        }
-        // Fallback: rotate by day-of-year when no weekday assignments.
-        let templates = split.orderedTemplates
-        guard !templates.isEmpty else { return nil }
-        let dayIndex = Calendar.current.ordinality(of: .day, in: .year, for: .now) ?? 1
-        return templates[(dayIndex - 1) % templates.count]
+        return split.orderedTemplates.filter { $0.assignedWeekdays.contains(weekday) }
     }
 
     private var completedThisWeek: Int {
@@ -47,25 +41,15 @@ struct HomeView: View {
         }.count
     }
 
-    private var streak: Int {
+    private var streak: TrainingStreak.Result {
         let calendar = Calendar.current
         let completedDays = Set(
             sessions
-                .filter { $0.status == .completed }
+                .filter { $0.status == .completed && $0.hasLoggedWork }
                 .map { calendar.startOfDay(for: $0.checkedInAt) }
         )
-        var count = 0
-        var day = calendar.startOfDay(for: .now)
-        // If nothing today, start from yesterday so mid-day streak still counts.
-        if !completedDays.contains(day) {
-            day = calendar.date(byAdding: .day, value: -1, to: day) ?? day
-        }
-        while completedDays.contains(day) {
-            count += 1
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
-            day = previous
-        }
-        return count
+        let assigned = Set(activeSplit?.orderedTemplates.flatMap(\.assignedWeekdays) ?? [])
+        return TrainingStreak.count(completedDays: completedDays, assignedWeekdays: assigned, today: .now, calendar: calendar)
     }
 
     var body: some View {
@@ -74,7 +58,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     statsRow
                     todayCard
-                    if let inProgress = inProgressSession {
+                    ForEach(inProgressSessions, id: \.id) { inProgress in
                         resumeBanner(inProgress)
                     }
                 }
@@ -84,10 +68,15 @@ struct HomeView: View {
             .background(GymTheme.background.ignoresSafeArea())
             .navigationTitle("Home")
             .onAppear {
+                sessionVM.releaseIfDeleted()
+                sessionVM.closeAbandonedSessions(in: modelContext)
                 guard !cardsVisible else { return }
                 withAnimation(reduceMotion ? .linear(duration: 0) : .spring(response: 0.45, dampingFraction: 0.78).delay(0.08)) {
                     cardsVisible = true
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: WorkoutDataChange.notification)) { _ in
+                sessionVM.releaseIfDeleted()
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -119,12 +108,16 @@ struct HomeView: View {
                     ActiveSessionView(session: session, viewModel: sessionVM)
                 }
             }
+            .saveFailureAlert(Binding(
+                get: { sessionVM.saveError },
+                set: { sessionVM.saveError = $0 }
+            ))
         }
     }
 
     private var statsRow: some View {
         HStack(spacing: 8) {
-            statCard(title: "Streak", value: "\(streak)", subtitle: "days")
+            statCard(title: "Streak", value: "\(streak.count)", subtitle: streak.unit)
                 .opacity(cardsVisible ? 1 : 0)
                 .offset(y: cardsVisible ? 0 : 18)
                 .animation(
@@ -165,28 +158,27 @@ struct HomeView: View {
                 .foregroundStyle(GymTheme.accent)
                 .textCase(.uppercase)
 
-            if let template = todaysTemplate {
-                Text(template.name)
-                    .font(.title.bold())
-                Text(exerciseList(template))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            if !todaysTemplates.isEmpty {
+                ForEach(todaysTemplates, id: \.id) { template in
+                    Text(template.name)
+                        .font(.title.bold())
+                    Text(exerciseList(template))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
 
-                Button {
-                    start(template: template)
-                } label: {
-                    Label(
-                        inProgressSession != nil ? "Start New Workout" : "Start Workout",
-                        systemImage: "play.fill"
-                    )
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
+                    Button {
+                        start(template: template)
+                    } label: {
+                        Label("Start Workout", systemImage: "play.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                    }
+                    .buttonStyle(BounceButtonStyle())
+                    .buttonStyle(.borderedProminent)
+                    .tint(GymTheme.accent)
+                    .disabled(!inProgressSessions.isEmpty)
                 }
-                .buttonStyle(BounceButtonStyle())
-                .buttonStyle(.borderedProminent)
-                .tint(GymTheme.accent)
-                .disabled(inProgressSession != nil)
             } else {
                 Text("Rest Day")
                     .font(.title.bold())
@@ -227,12 +219,14 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Workout in progress")
                         .font(.headline)
-                    Text(session.template?.name ?? "Session")
+                    Text(session.displayName)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    Text(DurationFormat.string(from: Date().timeIntervalSince(session.checkedInAt)) + " elapsed")
-                        .font(.caption)
-                        .foregroundStyle(GymTheme.info)
+                    TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                        Text(DurationFormat.string(from: SessionViewModel.elapsed(since: session.checkedInAt, now: timeline.date)) + " elapsed")
+                            .font(.caption)
+                            .foregroundStyle(GymTheme.info)
+                    }
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -294,8 +288,73 @@ struct HomeView: View {
     }
 
     private func start(template: WorkoutTemplate) {
-        sessionVM.checkIn(template: template, context: modelContext, weightUnit: weightUnit)
+        guard sessionVM.checkIn(template: template, context: modelContext, weightUnit: weightUnit) else { return }
         navigateToSession = true
+    }
+}
+
+/// Streak that skips planned rest days, or counts consecutive weeks when no weekdays are assigned.
+enum TrainingStreak {
+    struct Result: Equatable {
+        var count: Int
+        var unit: String
+    }
+
+    static func count(
+        completedDays: Set<Date>,
+        assignedWeekdays: Set<Int>,
+        today: Date,
+        calendar: Calendar = .current
+    ) -> Result {
+        let days = Set(completedDays.map { calendar.startOfDay(for: $0) })
+        if assignedWeekdays.isEmpty {
+            return Result(count: consecutiveWeeks(completedDays: days, today: today, calendar: calendar), unit: "weeks")
+        }
+        return Result(
+            count: plannedDays(completedDays: days, assignedWeekdays: assignedWeekdays, today: today, calendar: calendar),
+            unit: "days"
+        )
+    }
+
+    private static func plannedDays(
+        completedDays: Set<Date>,
+        assignedWeekdays: Set<Int>,
+        today: Date,
+        calendar: Calendar
+    ) -> Int {
+        var count = 0
+        var day = calendar.startOfDay(for: today)
+        for _ in 0..<370 {
+            let weekday = calendar.component(.weekday, from: day)
+            if assignedWeekdays.contains(weekday) {
+                if completedDays.contains(day) {
+                    count += 1
+                } else if !calendar.isDate(day, inSameDayAs: today) {
+                    break
+                }
+            }
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
+            day = previous
+        }
+        return count
+    }
+
+    private static func consecutiveWeeks(completedDays: Set<Date>, today: Date, calendar: Calendar) -> Int {
+        guard !completedDays.isEmpty else { return 0 }
+        var count = 0
+        var weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? calendar.startOfDay(for: today)
+        for _ in 0..<104 {
+            let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
+            let hit = completedDays.contains { $0 >= weekStart && $0 < weekEnd }
+            if hit {
+                count += 1
+            } else if !calendar.isDate(weekStart, equalTo: today, toGranularity: .weekOfYear) {
+                break
+            }
+            guard let previous = calendar.date(byAdding: .weekOfYear, value: -1, to: weekStart) else { break }
+            weekStart = previous
+        }
+        return count
     }
 }
 

@@ -15,6 +15,7 @@ struct TemplateBuilderView: View {
     @State private var draftExercises: [DraftExercise] = []
     @State private var showExercisePicker = false
     @State private var editingExistingID: UUID?
+    @State private var saveError: String?
 
     private var isEditingCustom: Bool {
         sourceTemplate?.isCustom == true
@@ -75,6 +76,7 @@ struct TemplateBuilderView: View {
         }
         .scrollContentBackground(.hidden)
         .gymVerticalScroll()
+        .saveFailureAlert($saveError)
         .background(GymTheme.background.ignoresSafeArea())
         .navigationTitle(isEditingCustom ? "Edit Workout" : "New Workout")
         .navigationBarTitleDisplayMode(.inline)
@@ -220,10 +222,9 @@ struct TemplateBuilderView: View {
            existing.isCustom {
             template = existing
             template.name = trimmed
-            for old in template.exercises {
+            for old in Array(template.exercises) {
                 modelContext.delete(old)
             }
-            template.exercises = []
         } else {
             template = WorkoutTemplate(
                 name: trimmed,
@@ -251,7 +252,11 @@ struct TemplateBuilderView: View {
             modelContext.insert(te)
         }
 
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            modelContext.rollback()
+            saveError = ModelSave.failureMessage
+            return
+        }
         dismiss()
     }
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import PhotosUI
+import LocalAuthentication
 
 /// Sheet for a single calendar day.
 struct DayDetailView: View {
@@ -27,6 +28,11 @@ struct DayDetailView: View {
     @State private var photoError: String?
     @State private var viewingPhoto: ProgressPhoto?
     @State private var photoPendingDelete: ProgressPhoto?
+    @State private var photoQueuedForDelete: ProgressPhoto?
+    @State private var photosUnlocked = false
+    @State private var sessionVM = SessionViewModel()
+    @State private var navigateToSession = false
+    @State private var saveError: String?
 
     private let calendar = Calendar.current
     private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
@@ -74,9 +80,18 @@ struct DayDetailView: View {
         ) {
             Button("Delete Workout", role: .destructive) {
                 if let sessionToDelete {
+                    let targetID = sessionToDelete.id
+                    if sessionVM.session?.id == targetID {
+                        sessionVM.session = nil
+                        navigateToSession = false
+                    }
                     modelContext.delete(sessionToDelete)
-                    try? modelContext.save()
-                    WorkoutDataChange.notify()
+                    if ModelSave.persist(modelContext) {
+                        WorkoutDataChange.notify()
+                    } else {
+                        modelContext.rollback()
+                        saveError = ModelSave.failureMessage
+                    }
                 }
                 sessionToDelete = nil
             }
@@ -122,9 +137,17 @@ struct DayDetailView: View {
         }
         .sheet(item: $viewingPhoto) { photo in
             ProgressPhotoViewer(photo: photo) {
-                modelContext.delete(photo)
-                try? modelContext.save()
+                photoQueuedForDelete = photo
                 viewingPhoto = nil
+            }
+        }
+        .onChange(of: viewingPhoto?.id) { _, newID in
+            guard newID == nil, let target = photoQueuedForDelete else { return }
+            photoQueuedForDelete = nil
+            modelContext.delete(target)
+            if !ModelSave.persist(modelContext) {
+                modelContext.rollback()
+                saveError = ModelSave.failureMessage
             }
         }
         .confirmationDialog(
@@ -138,7 +161,9 @@ struct DayDetailView: View {
             Button("Delete Photo", role: .destructive) {
                 if let photoPendingDelete {
                     modelContext.delete(photoPendingDelete)
-                    try? modelContext.save()
+                    if !ModelSave.persist(modelContext) {
+                        saveError = ModelSave.failureMessage
+                    }
                 }
                 photoPendingDelete = nil
             }
@@ -152,6 +177,12 @@ struct DayDetailView: View {
             guard let item else { return }
             Task { await importPickerItem(item) }
         }
+        .navigationDestination(isPresented: $navigateToSession) {
+            if let session = sessionVM.session {
+                ActiveSessionView(session: session, viewModel: sessionVM)
+            }
+        }
+        .saveFailureAlert($saveError)
     }
 
     private var emptyDay: some View {
@@ -196,6 +227,15 @@ struct DayDetailView: View {
                 ForEach(sessions, id: \.id) { session in
                     sessionCard(session)
                 }
+                Button {
+                    showStartPicker = true
+                } label: {
+                    Label("Log a Workout", systemImage: "plus.circle.fill")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(GymTheme.accent)
             }
             .padding(16)
             .padding(.bottom, 24)
@@ -206,7 +246,7 @@ struct DayDetailView: View {
     private func sessionCard(_ session: WorkoutSession) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(session.template?.name ?? "Workout")
+                Text(session.displayName)
                     .font(.headline)
                 Spacer()
                 Text(session.status.displayName)
@@ -217,6 +257,15 @@ struct DayDetailView: View {
                 labeled("Duration", DurationFormat.string(from: duration))
             } else if session.status == .inProgress {
                 labeled("Started", session.checkedInAt.formatted(date: .omitted, time: .shortened))
+                Button {
+                    sessionVM.resume(session)
+                    navigateToSession = true
+                } label: {
+                    Label("Resume", systemImage: "play.fill")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(GymTheme.accent)
             }
             if session.totalVolume(in: weightUnit) > 0 {
                 labeled(
@@ -264,7 +313,19 @@ struct DayDetailView: View {
             Text(dayPhotos.count > 1 ? "Progress Photos" : "Progress Photo")
                 .font(.title3.bold())
 
-            if dayPhotos.isEmpty {
+            if !dayPhotos.isEmpty && !photosUnlocked {
+                Button {
+                    unlockPhotos()
+                } label: {
+                    Label("Show progress photos", systemImage: "lock.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                }
+                .buttonStyle(.bordered)
+                .tint(GymTheme.accent)
+                .privacySensitive()
+            } else if dayPhotos.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: isDropTargeted ? "photo.badge.plus.fill" : "photo.badge.plus")
                         .font(.title2)
@@ -273,7 +334,7 @@ struct DayDetailView: View {
                     Text("Drop a photo on this day")
                         .font(.headline)
                         .multilineTextAlignment(.center)
-                    Text("Or choose one from your library. The photo stays on this phone.")
+                    Text("Or choose one from your library. The photo stays on this phone and is left out of backups.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -297,6 +358,7 @@ struct DayDetailView: View {
                             } label: {
                                 photoThumbnail(photo)
                             }
+                            .privacySensitive()
                             .buttonStyle(.plain)
                             .contextMenu {
                                 Button("Delete Photo", role: .destructive) {
@@ -375,8 +437,31 @@ struct DayDetailView: View {
             return false
         }
         photoError = nil
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            photoError = ModelSave.failureMessage
+            return false
+        }
+        StoreProtection.protectCurrentStore()
+        photosUnlocked = false
         return true
+    }
+
+    private func unlockPhotos() {
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+            photosUnlocked = true
+            return
+        }
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Show your progress photos") { success, _ in
+            Task { @MainActor in
+                if success {
+                    photosUnlocked = true
+                } else {
+                    photoError = "Unlock this phone to view progress photos."
+                }
+            }
+        }
     }
 
     private func importPickerItem(_ item: PhotosPickerItem) async {
@@ -407,36 +492,29 @@ struct DayDetailView: View {
             notes: "Rest day"
         )
         modelContext.insert(session)
-        try? modelContext.save()
+        guard ModelSave.persist(modelContext) else {
+            modelContext.delete(session)
+            saveError = ModelSave.failureMessage
+            return
+        }
         WorkoutDataChange.notify()
         dismiss()
     }
 
+    /// Opens the real logger for this calendar day. The day is not marked complete until a set is logged.
     private func logPast(template: WorkoutTemplate) {
         showStartPicker = false
-        let session = WorkoutSession(
-            checkedInAt: date,
-            checkedOutAt: date.addingTimeInterval(3600),
-            status: .completed,
-            template: template
-        )
-        modelContext.insert(session)
-
-        for templateExercise in template.orderedExercises {
-            let sessionExercise = SessionExercise(
-                order: templateExercise.order,
-                plannedSets: templateExercise.targetSets,
-                plannedRepsMin: templateExercise.targetRepsMin,
-                plannedRepsMax: templateExercise.targetRepsMax,
-                session: session,
-                exercise: templateExercise.exercise
-            )
-            modelContext.insert(sessionExercise)
+        let start = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) ?? date
+        guard sessionVM.checkIn(
+            template: template,
+            context: modelContext,
+            weightUnit: weightUnit,
+            now: start
+        ) else {
+            saveError = sessionVM.saveError ?? ModelSave.failureMessage
+            return
         }
-
-        try? modelContext.save()
-        WorkoutDataChange.notify()
-        dismiss()
+        navigateToSession = true
     }
 }
 
@@ -488,6 +566,7 @@ private struct ProgressPhotoViewer: View {
                 Text("This removes the photo from this day on this phone.")
             }
         }
+        .privacySensitive()
         .presentationDetents([.large])
         .gymScrollingSheet()
         .preferredColorScheme(.dark)

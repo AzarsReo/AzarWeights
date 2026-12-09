@@ -177,6 +177,21 @@ extension View {
         presentationContentInteraction(.scrolls)
             .presentationDragIndicator(.visible)
     }
+
+    /// Explains a failed `ModelContext.save()` and clears the message when dismissed.
+    func saveFailureAlert(_ message: Binding<String?>) -> some View {
+        alert(
+            "Couldn't save",
+            isPresented: Binding(
+                get: { message.wrappedValue != nil },
+                set: { if !$0 { message.wrappedValue = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(message.wrappedValue ?? ModelSave.failureMessage)
+        }
+    }
 }
 
 // MARK: - Motion

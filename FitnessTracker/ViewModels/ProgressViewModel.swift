@@ -30,6 +30,8 @@ final class ProgressViewModel {
     var muscleStatuses: [MuscleGroup: ProgressStatus] = [:]
     var weeklySummary = WeeklySummary()
     var displayUnit: WeightUnit = .lbs
+    /// True when completed history is cardio only, so Progress can say so instead of "No workouts yet".
+    var hasCardioHistory = false
 
     func refresh(context: ModelContext, displayUnit: WeightUnit = .lbs) {
         self.displayUnit = displayUnit
@@ -50,6 +52,9 @@ final class ProgressViewModel {
             completed.flatMap(\.exercises).compactMap { $0.exercise?.id }
         )
         let trained = exercises.filter { trainedIDs.contains($0.id) && !$0.isCardio }
+        hasCardioHistory = completed.contains { session in
+            session.exercises.contains { $0.isCardio && !$0.loggedWorkingSets.isEmpty }
+        }
 
         alerts = PlateauDetectionService.alerts(
             exercises: trained,

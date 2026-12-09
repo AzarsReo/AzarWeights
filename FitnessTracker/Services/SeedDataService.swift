@@ -5,7 +5,9 @@ import SwiftData
 enum SeedDataService {
     static let currentSeedVersion = 2
 
-    static func seedIfNeeded(in container: ModelContainer) {
+    /// Returns a message when presets could not be loaded. The seed version advances only after a successful save.
+    @discardableResult
+    static func seedIfNeeded(in container: ModelContainer) -> String? {
         let defaults = UserDefaults.standard
         let context = ModelContext(container)
         let storedVersion = defaults.integer(forKey: SettingsKeys.seedVersion)
@@ -17,10 +19,10 @@ enum SeedDataService {
                     try context.save()
                     defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
                 } catch {
-                    assertionFailure("Preset migration failed: \(error)")
+                    return "The exercise library couldn't be updated. Workouts already on this phone were left as they are."
                 }
             }
-            return
+            return nil
         }
 
         do {
@@ -28,9 +30,13 @@ enum SeedDataService {
             existingDescriptor.fetchLimit = 1
             let existing = try context.fetch(existingDescriptor)
             if !existing.isEmpty {
+                if storedVersion < currentSeedVersion {
+                    try migrate(fromVersion: storedVersion, context: context)
+                    try context.save()
+                }
                 defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
                 defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
-                return
+                return nil
             }
 
             try seed(context: context)
@@ -38,15 +44,22 @@ enum SeedDataService {
             defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
             defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
         } catch {
-            assertionFailure("Preset seeding failed: \(error)")
+            return "The exercise library couldn't be loaded. Try opening the app again."
         }
+        return nil
     }
 
     private static func migrate(fromVersion: Int, context: ModelContext) throws {
         guard fromVersion < 2 else { return }
         let file = try loadPresetFile()
         let existing = try context.fetch(FetchDescriptor<Exercise>())
-        var byName = Dictionary(uniqueKeysWithValues: existing.map { ($0.name.lowercased(), $0) })
+        var byName: [String: Exercise] = [:]
+        for exercise in existing {
+            let key = exercise.name.lowercased()
+            if byName[key] == nil {
+                byName[key] = exercise
+            }
+        }
 
         for dto in file.exercises where dto.movementPattern == MovementPattern.cardio.rawValue {
             let key = dto.name.lowercased()

@@ -12,6 +12,7 @@ struct ProgressOverviewView: View {
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
     @State private var viewModel = ProgressViewModel()
     @State private var path = NavigationPath()
+    @AppStorage(SettingsKeys.plateauNotificationsEnabled) private var plateauAlertsEnabled = true
 
     private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
 
@@ -21,7 +22,7 @@ struct ProgressOverviewView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     weeklySummaryStrip
 
-                    if !viewModel.alerts.isEmpty {
+                    if plateauAlertsEnabled && !viewModel.alerts.isEmpty {
                         VStack(alignment: .leading, spacing: 16) {
                             Text("Alerts")
                                 .font(.title3.bold())
@@ -126,9 +127,11 @@ struct ProgressOverviewView: View {
                 .font(.title3.bold())
             if viewModel.liftRows.isEmpty {
                 emptyCard(
-                    symbol: "dumbbell",
-                    title: "No workouts yet",
-                    message: "Log a workout to unlock progress tracking."
+                    symbol: viewModel.hasCardioHistory ? "figure.run" : "dumbbell",
+                    title: viewModel.hasCardioHistory ? "Cardio is logged" : "No workouts yet",
+                    message: viewModel.hasCardioHistory
+                        ? "Strength charts appear after a workout with weight and reps."
+                        : "Log a workout to unlock progress tracking."
                 )
             } else {
                 ForEach(viewModel.liftRows) { row in

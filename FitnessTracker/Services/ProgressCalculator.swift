@@ -101,8 +101,8 @@ enum ProgressCalculator {
     ) -> [SessionExercise] {
         sessions
             .filter { $0.status == .completed }
-            .compactMap { session -> SessionExercise? in
-                session.orderedExercises.first { $0.exercise?.id == exercise.id }
+            .flatMap { session in
+                session.orderedExercises.filter { $0.exercise?.id == exercise.id }
             }
             .sorted {
                 ($0.session?.checkedInAt ?? .distantPast) < ($1.session?.checkedInAt ?? .distantPast)
