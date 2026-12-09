@@ -157,10 +157,23 @@ struct HomeView: View {
 
     private var todayCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(activeSplit?.name ?? "No active split")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(GymTheme.accent)
-                .textCase(.uppercase)
+            Button {
+                showingSplitPicker = true
+            } label: {
+                HStack(spacing: 6) {
+                    Text(activeSplit?.name ?? "No active split")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(GymTheme.accent)
+                        .textCase(.uppercase)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(GymTheme.accent.opacity(0.8))
+                    Spacer(minLength: 0)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(activeSplit == nil ? "Choose a split" : "Change split, \(activeSplit?.name ?? "")")
+            .accessibilityHint("Opens your training plan and weekday assignments")
 
             if !todaysTemplates.isEmpty {
                 ForEach(todaysTemplates, id: \.id) { template in
@@ -183,6 +196,15 @@ struct HomeView: View {
                     .tint(GymTheme.accent)
                     .disabled(!inProgressSessions.isEmpty)
                 }
+
+                Button {
+                    showingSplitPicker = true
+                } label: {
+                    Text("Wrong day? Change plan or weekdays")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GymTheme.accent)
+                }
+                .buttonStyle(.plain)
             } else if activeSplit == nil {
                 Text("No training plan")
                     .font(.title.bold())
@@ -204,7 +226,7 @@ struct HomeView: View {
             } else {
                 Text("Rest Day")
                     .font(.title.bold())
-                Text("No workout scheduled for today. Pick a custom workout, or open Workouts to change your plan.")
+                Text("No workout scheduled for today. Pick a custom workout, or change which days this plan uses.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
@@ -219,6 +241,15 @@ struct HomeView: View {
                 .buttonStyle(BounceButtonStyle())
                 .buttonStyle(.borderedProminent)
                 .tint(GymTheme.accent)
+
+                Button {
+                    showingSplitPicker = true
+                } label: {
+                    Text("Change plan or weekdays")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GymTheme.accent)
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(16)
