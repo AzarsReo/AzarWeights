@@ -25,9 +25,16 @@ final class SetLog {
 
     var volume: Double { weight * Double(reps) }
 
+    static let maxCardioMinutes = 300
+    static let maxReps = 100
+    static let maxWeight = 2000.0
+
     var durationMinutes: Int {
         get { max(0, (durationSeconds ?? 0) / 60) }
-        set { durationSeconds = newValue > 0 ? newValue * 60 : nil }
+        set {
+            let minutes = min(max(newValue, 0), Self.maxCardioMinutes)
+            durationSeconds = minutes > 0 ? minutes * 60 : nil
+        }
     }
 
     var hasLoggedDuration: Bool { (durationSeconds ?? 0) > 0 }
@@ -45,8 +52,18 @@ final class SetLog {
     }
 
     func isValidToLog(isCardio: Bool) -> Bool {
-        if isCardio { return hasLoggedDuration }
-        return reps > 0 && weight >= 0
+        if isCardio {
+            let minutes = durationMinutes
+            return minutes >= 1 && minutes <= Self.maxCardioMinutes
+        }
+        return reps > 0 && reps <= Self.maxReps && weight >= 0 && weight <= Self.maxWeight
+    }
+
+    /// Heavier set after converting both into `unit`. Raw stored numbers are not comparable across lbs and kg.
+    static func heaviest(_ sets: [SetLog], in unit: WeightUnit) -> SetLog? {
+        sets.max { lhs, rhs in
+            lhs.unit.convert(lhs.weight, to: unit) < rhs.unit.convert(rhs.weight, to: unit)
+        }
     }
 
     /// True when this completed working set dropped load or matched weight with fewer reps vs baseline.

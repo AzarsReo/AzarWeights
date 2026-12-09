@@ -71,7 +71,7 @@ struct OnboardingView: View {
                 .foregroundStyle(GymTheme.accent)
             Text("Fitness Tracker")
                 .font(.largeTitle.bold())
-            Text("Pick a split, log sets at the gym, and track progress — all offline.")
+            Text("Pick a split, log sets at the gym, and track progress. Workouts stay on this phone and are left out of backups.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -181,6 +181,9 @@ struct OnboardingView: View {
                                             title: weekdaySymbols[weekday - 1],
                                             selected: weekdayAssignments[template.id] == weekday
                                         ) {
+                                            for key in weekdayAssignments.keys where weekdayAssignments[key] == weekday {
+                                                weekdayAssignments[key] = nil
+                                            }
                                             weekdayAssignments[template.id] = weekday
                                         }
                                     }

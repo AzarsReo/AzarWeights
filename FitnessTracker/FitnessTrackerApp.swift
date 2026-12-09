@@ -18,6 +18,8 @@ struct FitnessTrackerApp: App {
         if let opened = try? ModelContainer(for: schema, configurations: onDisk) {
             container = opened
             storeFailed = false
+            StoreProtection.remember(onDisk.url)
+            StoreProtection.protectCurrentStore()
             return
         }
 
@@ -38,14 +40,8 @@ struct FitnessTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(storeFailed: storeFailed)
+            RootView(storeFailed: storeFailed, container: container)
                 .preferredColorScheme(.dark)
-                .task {
-                    guard !storeFailed else { return }
-                    await MainActor.run {
-                        SeedDataService.seedIfNeeded(in: container)
-                    }
-                }
         }
         .modelContainer(container)
     }
@@ -53,9 +49,11 @@ struct FitnessTrackerApp: App {
 
 private struct RootView: View {
     var storeFailed: Bool
+    var container: ModelContainer
     @AppStorage(SettingsKeys.hasCompletedOnboarding) private var hasCompletedOnboarding = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showStoreFailure = false
+    @State private var seedFailure: String?
 
     var body: some View {
         Group {
@@ -71,10 +69,76 @@ private struct RootView: View {
         }
         .animation(reduceMotion ? nil : GymMotion.entrance, value: hasCompletedOnboarding)
         .onAppear { showStoreFailure = storeFailed }
+        .task {
+            guard !storeFailed else { return }
+            if let message = SeedDataService.seedIfNeeded(in: container) {
+                seedFailure = message
+            }
+            StoreProtection.protectCurrentStore()
+            SessionViewModel().closeAbandonedSessions(in: container.mainContext)
+        }
         .alert("Workouts couldn't be opened", isPresented: $showStoreFailure) {
             Button("OK", role: .cancel) {}
         } message: {
             Text("The saved workouts on this phone couldn't be opened. You can look around, but nothing you do now will be kept.")
+        }
+        .alert("Exercise library", isPresented: Binding(
+            get: { seedFailure != nil },
+            set: { if !$0 { seedFailure = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(seedFailure ?? "")
+        }
+    }
+}
+
+/// Keeps the SwiftData store on this phone: out of backups, and unreadable while the phone is locked
+/// unless the app already has the file open.
+enum StoreProtection {
+    private static var storeURL: URL?
+
+    static func remember(_ url: URL) {
+        storeURL = url
+    }
+
+    static func protectCurrentStore() {
+        guard let storeURL else { return }
+        let fileManager = FileManager.default
+        let parent = storeURL.deletingLastPathComponent()
+        let prefix = storeURL.lastPathComponent
+        let urls: [URL]
+        if let items = try? fileManager.contentsOfDirectory(
+            at: parent,
+            includingPropertiesForKeys: [.isDirectoryKey]
+        ) {
+            urls = items.filter { $0.lastPathComponent.hasPrefix(prefix) }
+        } else {
+            urls = [storeURL]
+        }
+        for url in urls {
+            protect(url, fileManager: fileManager)
+        }
+    }
+
+    private static func protect(_ url: URL, fileManager: FileManager) {
+        var mutable = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? mutable.setResourceValues(values)
+        try? fileManager.setAttributes(
+            [.protectionKey: FileProtectionType.completeUnlessOpen],
+            ofItemAtPath: url.path
+        )
+        let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+        guard isDirectory,
+              let children = try? fileManager.contentsOfDirectory(
+                at: url,
+                includingPropertiesForKeys: [.isDirectoryKey]
+              )
+        else { return }
+        for child in children {
+            protect(child, fileManager: fileManager)
         }
     }
 }

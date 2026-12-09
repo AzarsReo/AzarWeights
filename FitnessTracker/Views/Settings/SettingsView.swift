@@ -27,9 +27,9 @@ struct SettingsView: View {
             Section {
                 Toggle("Plateau Alerts", isOn: $plateauNotificationsEnabled)
             } header: {
-                Text("When a notification can appear")
+                Text("On the Progress tab")
             } footer: {
-                Text("Only a confirmed plateau of 6 or more flat sessions can send a notification on this phone, and badges on Progress always show either way.")
+                Text("Shows a plateau card on Progress after a lift stays flat. This does not send a notification.")
             }
 
             Section {
@@ -39,7 +39,7 @@ struct SettingsView: View {
             } header: {
                 Text("On this phone")
             } footer: {
-                Text("Deletes every logged workout and progress photo stored here. Splits and custom workouts stay. Nothing is synced.")
+                Text("Deletes every logged workout and progress photo stored on this phone. They are not synced and are left out of backups. Splits and custom workouts stay.")
             }
         }
         .gymVerticalScroll()
@@ -69,9 +69,11 @@ struct SettingsView: View {
                 modelContext.delete(photo)
             }
             guard ModelSave.persist(modelContext) else {
+                modelContext.rollback()
                 saveError = ModelSave.failureMessage
                 return
             }
+            StoreProtection.protectCurrentStore()
             WorkoutDataChange.notify()
         } catch {
             saveError = ModelSave.failureMessage

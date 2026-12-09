@@ -10,6 +10,8 @@ final class WorkoutSession {
     /// `SessionStatus.rawValue`: `inProgress`, `completed`, `skipped`.
     var statusRaw: String
     var notes: String
+    /// Name copied from the template so deleting that workout does not blank this day.
+    var templateName: String
     var createdAt: Date
 
     var template: WorkoutTemplate?
@@ -36,6 +38,13 @@ final class WorkoutSession {
         ProgressCalculator.sessionVolume(self, in: unit)
     }
 
+    /// Title shown in history. Prefers the live template, then the name copied at check-in.
+    var displayName: String {
+        if let name = template?.name, !name.isEmpty { return name }
+        if !templateName.isEmpty { return templateName }
+        return "Workout"
+    }
+
     /// At least one set was logged. Empty check-ins are not finished workouts.
     var hasLoggedWork: Bool {
         exercises.contains { exercise in
@@ -53,6 +62,7 @@ final class WorkoutSession {
         checkedOutAt: Date? = nil,
         status: SessionStatus = .inProgress,
         notes: String = "",
+        templateName: String = "",
         createdAt: Date = .now,
         template: WorkoutTemplate? = nil
     ) {
@@ -61,6 +71,7 @@ final class WorkoutSession {
         self.checkedOutAt = checkedOutAt
         self.statusRaw = status.rawValue
         self.notes = notes
+        self.templateName = templateName
         self.createdAt = createdAt
         self.template = template
         self.exercises = []

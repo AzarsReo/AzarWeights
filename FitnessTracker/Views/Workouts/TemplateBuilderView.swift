@@ -253,6 +253,7 @@ struct TemplateBuilderView: View {
         }
 
         guard ModelSave.persist(modelContext) else {
+            modelContext.rollback()
             saveError = ModelSave.failureMessage
             return
         }

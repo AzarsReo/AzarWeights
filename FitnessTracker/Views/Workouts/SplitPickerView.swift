@@ -74,6 +74,9 @@ struct SplitPickerView: View {
                                                 accessibilityLabel: weekdayNames[day - 1],
                                                 selected: weekdayAssignments[template.id] == day
                                             ) {
+                                                for key in weekdayAssignments.keys where weekdayAssignments[key] == day {
+                                                    weekdayAssignments[key] = nil
+                                                }
                                                 weekdayAssignments[template.id] = day
                                             }
                                         }

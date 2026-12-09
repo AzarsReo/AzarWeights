@@ -19,6 +19,7 @@ struct WorkoutsView: View {
     @State private var startersExpanded = false
     @State private var sessionVM = SessionViewModel()
     @State private var navigateToSession = false
+    @State private var templatePendingDelete: WorkoutTemplate?
     @State private var workoutsViewportHeight: CGFloat = 0
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
 
@@ -98,6 +99,23 @@ struct WorkoutsView: View {
                 get: { sessionVM.saveError },
                 set: { sessionVM.saveError = $0 }
             ))
+            .onAppear { sessionVM.releaseIfDeleted() }
+            .onReceive(NotificationCenter.default.publisher(for: WorkoutDataChange.notification)) { _ in
+                sessionVM.releaseIfDeleted()
+            }
+            .confirmationDialog(
+                "Delete this workout?",
+                isPresented: Binding(
+                    get: { templatePendingDelete != nil },
+                    set: { if !$0 { templatePendingDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Delete Workout", role: .destructive) { deletePendingTemplate() }
+                Button("Cancel", role: .cancel) { templatePendingDelete = nil }
+            } message: {
+                Text("Past sessions keep the workout name. The routine itself is removed from My Workouts.")
+            }
         }
     }
 
@@ -240,13 +258,27 @@ struct WorkoutsView: View {
                 Label("Edit", systemImage: "pencil")
             }
             Button(role: .destructive) {
-                modelContext.delete(template)
-                if !ModelSave.persist(modelContext) {
-                    sessionVM.saveError = ModelSave.failureMessage
-                }
+                templatePendingDelete = template
             } label: {
                 Label("Delete", systemImage: "trash")
             }
+        }
+    }
+
+    private func deletePendingTemplate() {
+        guard let template = templatePendingDelete else { return }
+        let name = template.name
+        let templateID = template.id
+        templatePendingDelete = nil
+        if let sessions = try? modelContext.fetch(FetchDescriptor<WorkoutSession>()) {
+            for session in sessions where session.template?.id == templateID && session.templateName.isEmpty {
+                session.templateName = name
+            }
+        }
+        modelContext.delete(template)
+        if !ModelSave.persist(modelContext) {
+            modelContext.rollback()
+            sessionVM.saveError = ModelSave.failureMessage
         }
     }
 }

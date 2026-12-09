@@ -5,7 +5,9 @@ import SwiftData
 enum SeedDataService {
     static let currentSeedVersion = 2
 
-    static func seedIfNeeded(in container: ModelContainer) {
+    /// Returns a message when presets could not be loaded. The seed version advances only after a successful save.
+    @discardableResult
+    static func seedIfNeeded(in container: ModelContainer) -> String? {
         let defaults = UserDefaults.standard
         let context = ModelContext(container)
         let storedVersion = defaults.integer(forKey: SettingsKeys.seedVersion)
@@ -17,10 +19,10 @@ enum SeedDataService {
                     try context.save()
                     defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
                 } catch {
-                    assertionFailure("Preset migration failed: \(error)")
+                    return "The exercise library couldn't be updated. Workouts already on this phone were left as they are."
                 }
             }
-            return
+            return nil
         }
 
         do {
@@ -34,7 +36,7 @@ enum SeedDataService {
                 }
                 defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
                 defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
-                return
+                return nil
             }
 
             try seed(context: context)
@@ -42,8 +44,9 @@ enum SeedDataService {
             defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
             defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
         } catch {
-            assertionFailure("Preset seeding failed: \(error)")
+            return "The exercise library couldn't be loaded. Try opening the app again."
         }
+        return nil
     }
 
     private static func migrate(fromVersion: Int, context: ModelContext) throws {
