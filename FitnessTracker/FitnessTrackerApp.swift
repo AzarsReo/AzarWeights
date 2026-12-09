@@ -70,10 +70,11 @@ private struct RootView: View {
         .animation(reduceMotion ? nil : GymMotion.entrance, value: hasCompletedOnboarding)
         .onAppear { showStoreFailure = storeFailed }
         .task {
-            guard !storeFailed else { return }
+            // Always try to load presets, including recovery (in-memory) so Active Split is not empty.
             if let message = SeedDataService.seedIfNeeded(in: container) {
                 seedFailure = message
             }
+            guard !storeFailed else { return }
             StoreProtection.protectCurrentStore()
             SessionViewModel().closeAbandonedSessions(in: container.mainContext)
         }
@@ -126,8 +127,9 @@ enum StoreProtection {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? mutable.setResourceValues(values)
+        // Keep the store readable after first unlock so cold launch does not fall back to a blank memory store.
         try? fileManager.setAttributes(
-            [.protectionKey: FileProtectionType.completeUnlessOpen],
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
             ofItemAtPath: url.path
         )
         let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false

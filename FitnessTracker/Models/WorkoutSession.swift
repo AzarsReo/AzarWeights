@@ -11,7 +11,8 @@ final class WorkoutSession {
     var statusRaw: String
     var notes: String
     /// Name copied from the template so deleting that workout does not blank this day.
-    var templateName: String
+    /// Default keeps older on-disk stores open after this property was added.
+    var templateName: String = ""
     var createdAt: Date
 
     var template: WorkoutTemplate?

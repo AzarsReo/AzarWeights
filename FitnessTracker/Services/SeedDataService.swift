@@ -12,24 +12,34 @@ enum SeedDataService {
         let context = ModelContext(container)
         let storedVersion = defaults.integer(forKey: SettingsKeys.seedVersion)
 
-        if defaults.bool(forKey: SettingsKeys.hasSeededPresetData) {
-            if storedVersion < currentSeedVersion {
-                do {
+        do {
+            var exerciseProbe = FetchDescriptor<Exercise>()
+            exerciseProbe.fetchLimit = 1
+            var splitProbe = FetchDescriptor<WorkoutSplit>()
+            splitProbe.fetchLimit = 1
+            let hasExercises = !(try context.fetch(exerciseProbe)).isEmpty
+            let hasSplits = !(try context.fetch(splitProbe)).isEmpty
+
+            // UserDefaults can say "already seeded" after a store reset or failed migration.
+            // If the library is empty, load presets again so Workouts → Active Split has choices.
+            if defaults.bool(forKey: SettingsKeys.hasSeededPresetData), hasExercises, hasSplits {
+                if storedVersion < currentSeedVersion {
                     try migrate(fromVersion: storedVersion, context: context)
                     try context.save()
                     defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
-                } catch {
-                    return "The exercise library couldn't be updated. Workouts already on this phone were left as they are."
                 }
+                return nil
             }
-            return nil
-        }
 
-        do {
-            var existingDescriptor = FetchDescriptor<Exercise>()
-            existingDescriptor.fetchLimit = 1
-            let existing = try context.fetch(existingDescriptor)
-            if !existing.isEmpty {
+            if hasExercises, !hasSplits {
+                try seedProgramUsingExistingExercises(context: context)
+                try context.save()
+                defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
+                defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
+                return nil
+            }
+
+            if hasExercises {
                 if storedVersion < currentSeedVersion {
                     try migrate(fromVersion: storedVersion, context: context)
                     try context.save()
@@ -39,6 +49,7 @@ enum SeedDataService {
                 return nil
             }
 
+            // Empty store (often after a migration reset) — ignore the old seed flag and load presets.
             try seed(context: context)
             try context.save()
             defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
@@ -90,6 +101,26 @@ enum SeedDataService {
         let exercisesByName = insertExercises(file.exercises, context: context)
         insertSplits(file.splits, exercisesByName: exercisesByName, context: context)
         insertStarterTemplates(file.starterTemplates, exercisesByName: exercisesByName, context: context)
+    }
+
+    /// Rebuilds preset splits/starters when exercises still exist but the program library was wiped.
+    private static func seedProgramUsingExistingExercises(context: ModelContext) throws {
+        let file = try loadPresetFile()
+        let existing = try context.fetch(FetchDescriptor<Exercise>())
+        var exercisesByName: [String: Exercise] = [:]
+        for exercise in existing {
+            if exercisesByName[exercise.name] == nil {
+                exercisesByName[exercise.name] = exercise
+            }
+        }
+        insertSplits(file.splits, exercisesByName: exercisesByName, context: context)
+        var starterProbe = FetchDescriptor<WorkoutTemplate>(
+            predicate: #Predicate { $0.isStarterTemplate == true }
+        )
+        starterProbe.fetchLimit = 1
+        if try context.fetch(starterProbe).isEmpty {
+            insertStarterTemplates(file.starterTemplates, exercisesByName: exercisesByName, context: context)
+        }
     }
 
     private static func loadPresetFile() throws -> PresetDataFile {

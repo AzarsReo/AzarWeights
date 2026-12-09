@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var navigateToSession = false
     @State private var sessionVM = SessionViewModel()
     @State private var showingTemplatePicker = false
+    @State private var showingSplitPicker = false
     @State private var cardsVisible = false
 
     private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
@@ -103,6 +104,9 @@ struct HomeView: View {
                     .gymScrollingSheet()
                     .presentationCornerRadius(24)
             }
+            .navigationDestination(isPresented: $showingSplitPicker) {
+                SplitPickerView()
+            }
             .navigationDestination(isPresented: $navigateToSession) {
                 if let session = sessionVM.session {
                     ActiveSessionView(session: session, viewModel: sessionVM)
@@ -179,10 +183,28 @@ struct HomeView: View {
                     .tint(GymTheme.accent)
                     .disabled(!inProgressSessions.isEmpty)
                 }
+            } else if activeSplit == nil {
+                Text("No training plan")
+                    .font(.title.bold())
+                Text("Choose a split so Home knows which workout is today. You can also change it anytime under Workouts → Active Split.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+                Button {
+                    showingSplitPicker = true
+                } label: {
+                    Label("Choose a Split", systemImage: "calendar")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                }
+                .buttonStyle(BounceButtonStyle())
+                .buttonStyle(.borderedProminent)
+                .tint(GymTheme.accent)
             } else {
                 Text("Rest Day")
                     .font(.title.bold())
-                Text("No workout scheduled for today. Pick a custom workout or browse Workouts.")
+                Text("No workout scheduled for today. Pick a custom workout, or open Workouts to change your plan.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
