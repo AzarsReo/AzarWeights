@@ -171,7 +171,8 @@ extension View {
     func gymVerticalScroll() -> some View {
         scrollDisabled(false)
             .scrollIndicators(.visible, axes: .vertical)
-            .scrollBounceBehavior(.basedOnSize)
+            // Prefer automatic bounce — basedOnSize can under-measure nested List content and feel stuck.
+            .scrollBounceBehavior(.automatic)
     }
 
     /// Scrolls sheet content before the sheet resizes, and shows the drag handle.

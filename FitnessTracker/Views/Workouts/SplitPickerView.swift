@@ -16,96 +16,20 @@ struct SplitPickerView: View {
     private let weekdayNames = Calendar.current.weekdaySymbols
 
     var body: some View {
-        List {
-            ForEach(splits, id: \.id) { split in
-                Section {
-                    Button {
-                        withAnimation {
-                            selected = split
-                            seedDefaults(for: split)
-                        }
-                    } label: {
-                        HStack(alignment: .center, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(split.name)
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                                Text(split.splitDescription)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Text("\(split.daysPerWeek) days / week")
-                                    .font(.caption)
-                                    .foregroundStyle(GymTheme.accent)
-                                    .lineLimit(2)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                            if split.isActive || selected?.id == split.id {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(GymTheme.accent)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("\(split.name), \(split.splitDescription), \(split.daysPerWeek) days / week")
-                    .accessibilityAddTraits((split.isActive || selected?.id == split.id) ? .isSelected : AccessibilityTraits())
-                    .listRowBackground(GymTheme.card)
-
-                    if selected?.id == split.id || (selected == nil && split.isActive) {
-                        ForEach(split.orderedTemplates, id: \.id) { template in
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(template.name)
-                                    .font(.subheadline.weight(.semibold))
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                                // Grid instead of a nested horizontal ScrollView so the split list can scroll vertically.
-                                LazyVGrid(
-                                    columns: [
-                                        GridItem(.flexible(), spacing: 8),
-                                        GridItem(.flexible(), spacing: 8),
-                                        GridItem(.flexible(), spacing: 8),
-                                        GridItem(.flexible(), spacing: 8)
-                                    ],
-                                    spacing: 8
-                                ) {
-                                    dayChip("—", accessibilityLabel: "No weekday", selected: weekdayAssignments[template.id] == nil) {
-                                        weekdayAssignments[template.id] = nil
-                                    }
-                                    ForEach(1...7, id: \.self) { day in
-                                        dayChip(
-                                            weekdaySymbols[day - 1],
-                                            accessibilityLabel: weekdayNames[day - 1],
-                                            selected: weekdayAssignments[template.id] == day
-                                        ) {
-                                            for key in weekdayAssignments.keys where weekdayAssignments[key] == day {
-                                                weekdayAssignments[key] = nil
-                                            }
-                                            weekdayAssignments[template.id] = day
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .listRowBackground(GymTheme.cardElevated)
-                            .onAppear {
-                                if weekdayAssignments[template.id] == nil,
-                                   let existing = template.assignedWeekdays.first {
-                                    weekdayAssignments[template.id] = existing
-                                }
-                            }
-                        }
-                    }
+        // ScrollView (not List) so expanded day chips never nest lazy layouts that steal vertical drag.
+        ScrollView(.vertical, showsIndicators: true) {
+            LazyVStack(alignment: .leading, spacing: 12, pinnedViews: []) {
+                ForEach(splits, id: \.id) { split in
+                    splitCard(split)
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .padding(.bottom, 28)
         }
-        .scrollContentBackground(.hidden)
-        .gymVerticalScroll()
+        .scrollDisabled(false)
+        .scrollIndicators(.visible, axes: .vertical)
+        .scrollBounceBehavior(.automatic)
         .background(GymTheme.background.ignoresSafeArea())
         .navigationTitle("Workout Split")
         .toolbar {
@@ -142,13 +66,128 @@ struct SplitPickerView: View {
 
     private var activeSplit: WorkoutSplit? { splits.first(where: \.isActive) }
 
+    private func isExpanded(_ split: WorkoutSplit) -> Bool {
+        selected?.id == split.id || (selected == nil && split.isActive)
+    }
+
+    @ViewBuilder
+    private func splitCard(_ split: WorkoutSplit) -> some View {
+        let expanded = isExpanded(split)
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation {
+                    selected = split
+                    seedDefaults(for: split)
+                }
+            } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(split.name)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        Text(split.splitDescription)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("\(split.daysPerWeek) days / week")
+                            .font(.caption)
+                            .foregroundStyle(GymTheme.accent)
+                            .lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if split.isActive || selected?.id == split.id {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(GymTheme.accent)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(split.name), \(split.splitDescription), \(split.daysPerWeek) days / week")
+            .accessibilityAddTraits((split.isActive || selected?.id == split.id) ? .isSelected : AccessibilityTraits())
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(split.orderedTemplates, id: \.id) { template in
+                        templateWeekdayBlock(template)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 14)
+                .onAppear {
+                    for template in split.orderedTemplates {
+                        if weekdayAssignments[template.id] == nil,
+                           let existing = template.assignedWeekdays.first {
+                            weekdayAssignments[template.id] = existing
+                        }
+                    }
+                }
+            }
+        }
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func templateWeekdayBlock(_ template: WorkoutTemplate) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(template.name)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            // Non-lazy Grid — LazyVGrid inside scroll views was swallowing vertical drags.
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                GridRow {
+                    dayChip("—", accessibilityLabel: "No weekday", selected: weekdayAssignments[template.id] == nil) {
+                        weekdayAssignments[template.id] = nil
+                    }
+                    ForEach(1...3, id: \.self) { day in
+                        dayChip(
+                            weekdaySymbols[day - 1],
+                            accessibilityLabel: weekdayNames[day - 1],
+                            selected: weekdayAssignments[template.id] == day
+                        ) {
+                            assign(day, to: template.id)
+                        }
+                    }
+                }
+                GridRow {
+                    ForEach(4...7, id: \.self) { day in
+                        dayChip(
+                            weekdaySymbols[day - 1],
+                            accessibilityLabel: weekdayNames[day - 1],
+                            selected: weekdayAssignments[template.id] == day
+                        ) {
+                            assign(day, to: template.id)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func assign(_ day: Int, to templateID: UUID) {
+        for key in weekdayAssignments.keys where weekdayAssignments[key] == day {
+            weekdayAssignments[key] = nil
+        }
+        weekdayAssignments[templateID] = day
+    }
+
     private func dayChip(_ title: String, accessibilityLabel: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(minWidth: 44, minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .background(selected ? GymTheme.accent : GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
                 .foregroundStyle(selected ? .black : .primary)
         }
