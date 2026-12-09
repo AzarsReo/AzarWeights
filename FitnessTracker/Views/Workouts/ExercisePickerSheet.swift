@@ -37,6 +37,7 @@ struct ExercisePickerSheet: View {
                     Text(searchText.isEmpty ? "No exercises" : "No matches")
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .listRowBackground(GymTheme.card)
                 } else if muscleFilter == nil {
                     ForEach(groupedResults, id: \.muscle) { group in
                         Section(group.muscle) {
@@ -44,10 +45,14 @@ struct ExercisePickerSheet: View {
                         }
                     }
                 } else {
-                    exerciseRows(filteredSnapshots)
+                    Section {
+                        exerciseRows(filteredSnapshots)
+                    }
                 }
             }
+            .scrollContentBackground(.hidden)
             .gymVerticalScroll()
+            .background(GymTheme.background.ignoresSafeArea())
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -101,22 +106,18 @@ struct ExercisePickerSheet: View {
 
     private var muscleSection: some View {
         Section {
-            Menu {
-                Button("All muscles") { muscleFilter = nil }
+            Picker("Muscle", selection: $muscleFilter) {
+                Text("All muscles").tag(MuscleGroup?.none)
                 ForEach(MuscleGroup.allCases) { group in
-                    Button(group.rawValue) { muscleFilter = group }
+                    Text(group.rawValue).tag(Optional(group))
                 }
-            } label: {
-                HStack {
-                    Text("Muscle")
-                    Spacer()
-                    Text(muscleFilter?.rawValue ?? "All")
-                        .foregroundStyle(.secondary)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
             }
+            .pickerStyle(.wheel)
+            .gymWheelHeight(140)
             .accessibilityLabel("Muscle, \(muscleFilter?.rawValue ?? "All")")
+            .listRowBackground(GymTheme.card)
+        } header: {
+            Text("Filter by muscle")
         }
     }
 
@@ -144,6 +145,7 @@ struct ExercisePickerSheet: View {
                 .contentShape(Rectangle())
             }
             .accessibilityLabel("\(snapshot.name), \(snapshot.muscleGroup), \(snapshot.equipment)")
+            .listRowBackground(GymTheme.card)
         }
     }
 

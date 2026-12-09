@@ -171,21 +171,27 @@ struct OnboardingView: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
 
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 8) {
-                                    dayChip(title: "—", selected: weekdayAssignments[template.id] == nil) {
-                                        weekdayAssignments[template.id] = nil
-                                    }
-                                    ForEach(1...7, id: \.self) { weekday in
-                                        dayChip(
-                                            title: weekdaySymbols[weekday - 1],
-                                            selected: weekdayAssignments[template.id] == weekday
-                                        ) {
-                                            for key in weekdayAssignments.keys where weekdayAssignments[key] == weekday {
-                                                weekdayAssignments[key] = nil
-                                            }
-                                            weekdayAssignments[template.id] = weekday
+                            LazyVGrid(
+                                columns: [
+                                    GridItem(.flexible(), spacing: 8),
+                                    GridItem(.flexible(), spacing: 8),
+                                    GridItem(.flexible(), spacing: 8),
+                                    GridItem(.flexible(), spacing: 8)
+                                ],
+                                spacing: 8
+                            ) {
+                                dayChip(title: "—", selected: weekdayAssignments[template.id] == nil) {
+                                    weekdayAssignments[template.id] = nil
+                                }
+                                ForEach(1...7, id: \.self) { weekday in
+                                    dayChip(
+                                        title: weekdaySymbols[weekday - 1],
+                                        selected: weekdayAssignments[template.id] == weekday
+                                    ) {
+                                        for key in weekdayAssignments.keys where weekdayAssignments[key] == weekday {
+                                            weekdayAssignments[key] = nil
                                         }
+                                        weekdayAssignments[template.id] = weekday
                                     }
                                 }
                             }

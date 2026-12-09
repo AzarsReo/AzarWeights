@@ -167,15 +167,24 @@ extension View {
         modifier(AzarArcWatermarkModifier(aboveTabBar: aboveTabBar))
     }
 
-    /// Keeps the vertical scroll indicator visible on lists and scroll views.
+    /// Keeps vertical scrolling enabled with a visible indicator on lists and scroll views.
     func gymVerticalScroll() -> some View {
-        scrollIndicators(.visible, axes: .vertical)
+        scrollDisabled(false)
+            .scrollIndicators(.visible, axes: .vertical)
+            .scrollBounceBehavior(.basedOnSize)
     }
 
     /// Scrolls sheet content before the sheet resizes, and shows the drag handle.
     func gymScrollingSheet() -> some View {
         presentationContentInteraction(.scrolls)
             .presentationDragIndicator(.visible)
+    }
+
+    /// Standard wheel height for compact pickers embedded in forms and lists.
+    func gymWheelHeight(_ height: CGFloat = 120) -> some View {
+        frame(maxWidth: .infinity)
+            .frame(height: height)
+            .clipped()
     }
 
     /// Explains a failed `ModelContext.save()` and clears the message when dismissed.
@@ -190,6 +199,32 @@ extension View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(message.wrappedValue ?? ModelSave.failureMessage)
+        }
+    }
+}
+
+/// Integer value chosen with a scrollable wheel (sets, reps, and similar).
+struct GymIntWheelPicker: View {
+    var title: String
+    @Binding var value: Int
+    var range: ClosedRange<Int>
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Picker(title, selection: $value) {
+                ForEach(Array(range), id: \.self) { option in
+                    Text("\(option)").tag(option)
+                }
+            }
+            .pickerStyle(.wheel)
+            .labelsHidden()
+            .gymWheelHeight()
+            .accessibilityLabel(title)
+            .accessibilityValue("\(value)")
         }
     }
 }

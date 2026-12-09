@@ -17,7 +17,8 @@ struct SettingsView: View {
                         Text(unit.displayName).tag(unit.rawValue)
                     }
                 }
-                .pickerStyle(.inline)
+                .pickerStyle(.wheel)
+                .gymWheelHeight()
             } header: {
                 Text("Log new sets in")
             } footer: {

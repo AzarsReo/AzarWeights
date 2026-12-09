@@ -63,26 +63,32 @@ struct SplitPickerView: View {
                                     .font(.subheadline.weight(.semibold))
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 8) {
-                                        dayChip("—", accessibilityLabel: "No weekday", selected: weekdayAssignments[template.id] == nil) {
-                                            weekdayAssignments[template.id] = nil
-                                        }
-                                        ForEach(1...7, id: \.self) { day in
-                                            dayChip(
-                                                weekdaySymbols[day - 1],
-                                                accessibilityLabel: weekdayNames[day - 1],
-                                                selected: weekdayAssignments[template.id] == day
-                                            ) {
-                                                for key in weekdayAssignments.keys where weekdayAssignments[key] == day {
-                                                    weekdayAssignments[key] = nil
-                                                }
-                                                weekdayAssignments[template.id] = day
+                                // Grid instead of a nested horizontal ScrollView so the split list can scroll vertically.
+                                LazyVGrid(
+                                    columns: [
+                                        GridItem(.flexible(), spacing: 8),
+                                        GridItem(.flexible(), spacing: 8),
+                                        GridItem(.flexible(), spacing: 8),
+                                        GridItem(.flexible(), spacing: 8)
+                                    ],
+                                    spacing: 8
+                                ) {
+                                    dayChip("—", accessibilityLabel: "No weekday", selected: weekdayAssignments[template.id] == nil) {
+                                        weekdayAssignments[template.id] = nil
+                                    }
+                                    ForEach(1...7, id: \.self) { day in
+                                        dayChip(
+                                            weekdaySymbols[day - 1],
+                                            accessibilityLabel: weekdayNames[day - 1],
+                                            selected: weekdayAssignments[template.id] == day
+                                        ) {
+                                            for key in weekdayAssignments.keys where weekdayAssignments[key] == day {
+                                                weekdayAssignments[key] = nil
                                             }
+                                            weekdayAssignments[template.id] = day
                                         }
                                     }
                                 }
-                                .frame(minHeight: 44)
                             }
                             .padding(.vertical, 4)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

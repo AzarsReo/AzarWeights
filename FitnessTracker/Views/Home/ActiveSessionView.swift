@@ -532,21 +532,24 @@ struct ActiveSessionView: View {
             Text("RPE")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-            Menu {
+            Picker(
+                "RPE",
+                selection: Binding(
+                    get: { set.rpe ?? 0 },
+                    set: { set.rpe = $0 == 0 ? nil : $0 }
+                )
+            ) {
+                Text("—").tag(0)
                 ForEach(1...10, id: \.self) { value in
-                    Button("\(value)") { set.rpe = value }
+                    Text("\(value)").tag(value)
                 }
-                if set.rpe != nil {
-                    Button("Clear", role: .destructive) { set.rpe = nil }
-                }
-            } label: {
-                Text(set.rpe.map(String.init) ?? "—")
-                    .font(.title3.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(set.rpe == nil ? .secondary : .primary)
-                    .frame(width: 44)
-                    .padding(.vertical, 8)
-                    .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
             }
+            .pickerStyle(.wheel)
+            .labelsHidden()
+            .frame(width: 56, height: 96)
+            .clipped()
+            .accessibilityLabel("RPE")
+            .accessibilityValue(set.rpe.map(String.init) ?? "None")
         }
     }
 
