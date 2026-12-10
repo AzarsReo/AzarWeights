@@ -177,9 +177,15 @@ struct DayDetailView: View {
             guard let item else { return }
             Task { await importPickerItem(item) }
         }
-        .navigationDestination(isPresented: $navigateToSession) {
+        // Full-screen logger — never push ActiveSessionView inside the calendar half-sheet.
+        .fullScreenCover(isPresented: $navigateToSession, onDismiss: {
+            sessionVM.releaseIfDeleted()
+        }) {
             if let session = sessionVM.session {
-                ActiveSessionView(session: session, viewModel: sessionVM)
+                NavigationStack {
+                    ActiveSessionView(session: session, viewModel: sessionVM)
+                }
+                .background(GymTheme.background.ignoresSafeArea())
             }
         }
         .saveFailureAlert($saveError)

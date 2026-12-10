@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 /// Check-in → log sets/reps/weight (or cardio duration) → check-out.
 struct ActiveSessionView: View {
@@ -11,6 +12,7 @@ struct ActiveSessionView: View {
     @State private var expandedExerciseID: UUID?
     @State private var showDiscardConfirm = false
     @State private var swapTarget: SessionExercise?
+    @State private var pendingSwapConfirm: SessionExercise?
     @State private var showSaveWorkoutAlert = false
     @State private var saveWorkoutName = ""
     /// Last logged sets, loaded once per exercise so the logging screen does not re-fetch history on every redraw.
@@ -49,10 +51,16 @@ struct ActiveSessionView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Finish") {
+                        hideKeyboard()
                         viewModel.checkOut(context: modelContext, weightUnit: weightUnit)
                     }
                     .fontWeight(.semibold)
                     .foregroundStyle(GymTheme.accent)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { hideKeyboard() }
+                        .fontWeight(.semibold)
                 }
             }
         }
@@ -69,13 +77,40 @@ struct ActiveSessionView: View {
         } message: {
             Text("All logged sets for this session will be permanently deleted.")
         }
+        .confirmationDialog(
+            "Replace this exercise?",
+            isPresented: Binding(
+                get: { pendingSwapConfirm != nil },
+                set: { if !$0 { pendingSwapConfirm = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Replace and Clear Sets", role: .destructive) {
+                if let pendingSwapConfirm {
+                    swapTarget = pendingSwapConfirm
+                }
+                pendingSwapConfirm = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingSwapConfirm = nil
+            }
+        } message: {
+            Text(
+                "Logged sets for \(pendingSwapConfirm?.exercise?.name ?? "this exercise") will be removed."
+            )
+        }
         .saveFailureAlert(Binding(
             get: { viewModel.saveError },
             set: { viewModel.saveError = $0 }
         ))
-        .onAppear { reloadGhosts() }
+        .onAppear {
+            reloadGhosts()
+            expandFirstIncompleteIfNeeded()
+        }
         .onChange(of: viewModel.session?.id) { _, _ in
             reloadGhosts()
+            expandedExerciseID = nil
+            expandFirstIncompleteIfNeeded()
         }
         .onReceive(NotificationCenter.default.publisher(for: WorkoutDataChange.notification)) { _ in
             if viewModel.session?.isDeleted == true {
@@ -96,7 +131,49 @@ struct ActiveSessionView: View {
                     weightUnit: weightUnit
                 )
                 reloadGhosts()
+                expandedExerciseID = target.id
             }
+        }
+    }
+
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
+    }
+
+    /// Opens the first exercise that still has work to log so the gym UI is never an empty accordion.
+    private func expandFirstIncompleteIfNeeded() {
+        guard expandedExerciseID == nil else { return }
+        guard let session = viewModel.session else { return }
+        let firstIncomplete = session.orderedExercises.first { sessionExercise in
+            sessionExercise.orderedSets.contains { $0.completedAt == nil }
+        }
+        expandedExerciseID = (firstIncomplete ?? session.orderedExercises.first)?.id
+    }
+
+    private func advanceExpansionIfNeeded(after sessionExercise: SessionExercise) {
+        let stillOpen = sessionExercise.orderedSets.contains { $0.completedAt == nil }
+        guard !stillOpen, let session = viewModel.session else { return }
+        if let next = session.orderedExercises.first(where: { candidate in
+            candidate.id != sessionExercise.id
+                && candidate.orderedSets.contains(where: { $0.completedAt == nil })
+        }) {
+            withAnimation {
+                expandedExerciseID = next.id
+            }
+        }
+    }
+
+    private func requestSwap(for sessionExercise: SessionExercise) {
+        let hasLoggedSets = sessionExercise.sets.contains { $0.completedAt != nil }
+        if hasLoggedSets {
+            pendingSwapConfirm = sessionExercise
+        } else {
+            swapTarget = sessionExercise
         }
     }
 
@@ -154,6 +231,7 @@ struct ActiveSessionView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .gymVerticalScroll()
     }
 
@@ -200,7 +278,7 @@ struct ActiveSessionView: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    swapTarget = sessionExercise
+                    requestSwap(for: sessionExercise)
                 } label: {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .font(.body.weight(.semibold))
@@ -214,7 +292,7 @@ struct ActiveSessionView: View {
             .listRowBackground(GymTheme.card)
             .contextMenu {
                 Button {
-                    swapTarget = sessionExercise
+                    requestSwap(for: sessionExercise)
                 } label: {
                     Label(
                         "Replace \(sessionExercise.exercise?.name ?? "Exercise")",
@@ -285,7 +363,9 @@ struct ActiveSessionView: View {
                 Spacer()
 
                 Button {
+                    hideKeyboard()
                     viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
+                    advanceExpansionIfNeeded(after: sessionExercise)
                 } label: {
                     Text(set.completedAt == nil ? "Log" : "Done")
                         .font(.subheadline.weight(.bold))
@@ -417,7 +497,9 @@ struct ActiveSessionView: View {
                 rpeField(for: set)
 
                 Button {
+                    hideKeyboard()
                     viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
+                    advanceExpansionIfNeeded(after: sessionExercise)
                 } label: {
                     Text(set.completedAt == nil ? "Log" : "Done")
                         .font(.subheadline.weight(.bold))
