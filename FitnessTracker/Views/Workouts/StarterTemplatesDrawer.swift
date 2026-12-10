@@ -4,26 +4,27 @@ import SwiftData
 /// Collapsible drawer of the 6 baseline starter templates.
 struct StarterTemplatesDrawer: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var templates: [WorkoutTemplate]
     @Binding var isExpanded: Bool
     var onSelect: (WorkoutTemplate) -> Void
     var onCreateSplit: () -> Void
-    /// Height of the workouts screen. Caps the expanded strip so the handle stays
-    /// on screen and starter cards scroll instead of covering the list.
+    /// Height of the workouts screen. Caps the expanded strip so it stays a compact shelf.
     var viewportHeight: CGFloat = 0
 
-    private var expandedHeightLimit: CGFloat? {
-        guard viewportHeight > 0 else { return nil }
-        return max(44, viewportHeight * 0.5)
+    /// Compact shelf — not half the screen. Vertical ScrollView was stretching to maxHeight before.
+    private var expandedHeightLimit: CGFloat {
+        let fromViewport = viewportHeight > 0 ? viewportHeight * 0.28 : 160
+        return min(168, max(120, fromViewport))
     }
 
     private var cardMinWidth: CGFloat {
-        horizontalSizeClass == .regular ? 200 : 160
+        horizontalSizeClass == .regular ? 180 : 148
     }
 
     private var cardMaxWidth: CGFloat {
-        horizontalSizeClass == .regular ? 280 : 220
+        horizontalSizeClass == .regular ? 240 : 188
     }
 
     var body: some View {
@@ -31,55 +32,51 @@ struct StarterTemplatesDrawer: View {
             drawerHeader
 
             if isExpanded {
-                ViewThatFits(in: .vertical) {
-                    templateStrip
-                        .simultaneousGesture(drawerDrag)
-                    ScrollView(.vertical, showsIndicators: true) {
-                        templateStrip
-                    }
-                }
-                .frame(maxHeight: expandedHeightLimit, alignment: .top)
+                templateStrip
+                    .frame(maxHeight: expandedHeightLimit, alignment: .top)
+                    .clipped()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .frame(maxWidth: .infinity, alignment: .top)
         .background(
-            UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 20)
+            UnevenRoundedRectangle(topLeadingRadius: 16, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 16)
                 .fill(GymTheme.card)
-                .shadow(color: .black.opacity(0.35), radius: 12, y: -4)
+                .shadow(color: .black.opacity(0.3), radius: 8, y: -3)
                 .ignoresSafeArea(edges: .bottom)
         )
+        .animation(reduceMotion ? GymMotion.reduced : GymMotion.travel, value: isExpanded)
     }
 
     private var drawerHeader: some View {
         Button {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            withAnimation(reduceMotion ? GymMotion.reduced : GymMotion.travel) {
                 isExpanded.toggle()
             }
         } label: {
-            VStack(spacing: 0) {
+            VStack(spacing: 6) {
                 Capsule()
-                    .fill(Color.secondary.opacity(0.4))
-                    .frame(width: 40, height: 5)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
+                    .fill(Color.secondary.opacity(0.45))
+                    .frame(width: 36, height: 4)
+                    .padding(.top, 8)
 
                 HStack(spacing: 8) {
                     Image(systemName: "square.stack.3d.up.fill")
+                        .font(.subheadline)
                         .accessibilityHidden(true)
                     Text(isExpanded ? "Hide Starters" : "Browse Starters")
                         .font(.subheadline.weight(.semibold))
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
+                        .lineLimit(1)
                     Spacer(minLength: 8)
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.up")
                         .font(.caption.weight(.bold))
                         .accessibilityHidden(true)
                 }
                 .foregroundStyle(.primary)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
             }
+            .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -90,53 +87,60 @@ struct StarterTemplatesDrawer: View {
     private var drawerDrag: some Gesture {
         DragGesture(minimumDistance: 20)
             .onEnded { value in
-                if value.translation.height < -40 {
-                    withAnimation { isExpanded = true }
-                } else if value.translation.height > 40 {
-                    withAnimation { isExpanded = false }
+                // Direction lock: vertical pull opens/closes; ignore mostly-horizontal pans (page swipe / strip scroll).
+                guard abs(value.translation.height) > abs(value.translation.width) else { return }
+                if value.translation.height < -36 {
+                    withAnimation(reduceMotion ? GymMotion.reduced : GymMotion.travel) {
+                        isExpanded = true
+                    }
+                } else if value.translation.height > 36 {
+                    withAnimation(reduceMotion ? GymMotion.reduced : GymMotion.travel) {
+                        isExpanded = false
+                    }
                 }
             }
     }
 
     private var templateStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
                 ForEach(templates, id: \.id) { template in
                     starterCard(template)
                 }
                 createSplitCard
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 10)
         }
         .fixedSize(horizontal: false, vertical: true)
+        .simultaneousGesture(drawerDrag)
     }
 
     private func starterCard(_ template: WorkoutTemplate) -> some View {
         Button {
             onSelect(template)
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(template.name)
-                    .font(.headline)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
                     .multilineTextAlignment(.leading)
                 Text("\(template.orderedExercises.count) lifts")
-                    .font(.caption)
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .lineLimit(1)
                 Text("Use as starting point")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(GymTheme.accent)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                    .lineLimit(1)
             }
-            .padding(14)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .frame(minWidth: cardMinWidth, maxWidth: cardMaxWidth, minHeight: 44, alignment: .leading)
-            .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 14))
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(template.name), \(template.orderedExercises.count) lifts, Use as starting point")
@@ -146,29 +150,29 @@ struct StarterTemplatesDrawer: View {
         Button {
             onCreateSplit()
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: "plus.circle.fill")
-                    .font(.title2)
+                    .font(.title3)
                     .foregroundStyle(GymTheme.accent)
                     .accessibilityHidden(true)
                 Text("Create Your Own Split")
-                    .font(.headline)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-                Text("Build a personal routine")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
+                Text("Build a personal routine")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            .padding(14)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .frame(minWidth: cardMinWidth, maxWidth: cardMaxWidth, minHeight: 44, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 14)
+                RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(GymTheme.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6]))
             )
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Create Your Own Split, Build a personal routine")
