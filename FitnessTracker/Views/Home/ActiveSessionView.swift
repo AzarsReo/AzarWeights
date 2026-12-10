@@ -13,6 +13,8 @@ struct ActiveSessionView: View {
     @State private var showDiscardConfirm = false
     @State private var swapTarget: SessionExercise?
     @State private var pendingSwapConfirm: SessionExercise?
+    @State private var showAddExercise = false
+    @State private var pendingRemoveExercise: SessionExercise?
     @State private var showSaveWorkoutAlert = false
     @State private var saveWorkoutName = ""
     /// Last logged sets, loaded once per exercise so the logging screen does not re-fetch history on every redraw.
@@ -134,6 +136,44 @@ struct ActiveSessionView: View {
                 expandedExerciseID = target.id
             }
         }
+        .sheet(isPresented: $showAddExercise) {
+            ExercisePickerSheet(title: "Add Exercise") { exercise in
+                viewModel.addExercise(exercise, context: modelContext, weightUnit: weightUnit)
+                reloadGhosts()
+                if let added = viewModel.session?.orderedExercises.last {
+                    expandedExerciseID = added.id
+                }
+            }
+        }
+        .confirmationDialog(
+            "Remove this exercise?",
+            isPresented: Binding(
+                get: { pendingRemoveExercise != nil },
+                set: { if !$0 { pendingRemoveExercise = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Remove Exercise", role: .destructive) {
+                if let pendingRemoveExercise {
+                    let removedID = pendingRemoveExercise.id
+                    if viewModel.removeExercise(pendingRemoveExercise, context: modelContext) {
+                        if expandedExerciseID == removedID {
+                            expandedExerciseID = nil
+                            expandFirstIncompleteIfNeeded()
+                        }
+                        reloadGhosts()
+                    }
+                }
+                pendingRemoveExercise = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingRemoveExercise = nil
+            }
+        } message: {
+            Text(
+                "Removes \(pendingRemoveExercise?.exercise?.name ?? "this exercise") and its sets from today's workout only. Your split template stays the same."
+            )
+        }
     }
 
     private func hideKeyboard() {
@@ -175,6 +215,60 @@ struct ActiveSessionView: View {
         } else {
             swapTarget = sessionExercise
         }
+    }
+
+    /// String-backed so the field can be fully cleared and retyped (Int/Double format bindings block delete).
+    private func repsTextBinding(for set: SetLog) -> Binding<String> {
+        Binding(
+            get: { set.reps == 0 ? "" : "\(set.reps)" },
+            set: { newValue in
+                let digits = newValue.filter(\.isNumber)
+                if digits.isEmpty {
+                    set.reps = 0
+                } else if let value = Int(digits) {
+                    set.reps = min(max(value, 0), SetLog.maxReps)
+                }
+            }
+        )
+    }
+
+    private func weightTextBinding(for set: SetLog) -> Binding<String> {
+        Binding(
+            get: {
+                let shown = set.unit.convert(set.weight, to: weightUnit)
+                if shown == 0 { return "" }
+                if shown.rounded() == shown {
+                    return String(format: "%.0f", shown)
+                }
+                return String(format: "%.1f", shown)
+            },
+            set: { newValue in
+                let filtered = newValue.filter { $0.isNumber || $0 == "." || $0 == "," }
+                let normalized = filtered.replacingOccurrences(of: ",", with: ".")
+                if normalized.isEmpty {
+                    set.weight = 0
+                    set.weightUnit = weightUnit.rawValue
+                    return
+                }
+                guard let value = Double(normalized) else { return }
+                set.weight = min(max(value, 0), SetLog.maxWeight)
+                set.weightUnit = weightUnit.rawValue
+            }
+        )
+    }
+
+    private func durationMinutesTextBinding(for set: SetLog) -> Binding<String> {
+        Binding(
+            get: { set.durationMinutes == 0 ? "" : "\(set.durationMinutes)" },
+            set: { newValue in
+                let digits = newValue.filter(\.isNumber)
+                if digits.isEmpty {
+                    set.durationMinutes = 0
+                } else if let value = Int(digits) {
+                    set.durationMinutes = min(max(value, 0), SetLog.maxCardioMinutes)
+                }
+            }
+        )
     }
 
     private func ghosts(for sessionExercise: SessionExercise) -> [SetLog] {
@@ -229,6 +323,19 @@ struct ActiveSessionView: View {
             ForEach(session.orderedExercises, id: \.id) { exercise in
                 exerciseSection(exercise)
             }
+
+            Section {
+                Button {
+                    showAddExercise = true
+                } label: {
+                    Label("Add Exercise", systemImage: "plus.circle.fill")
+                        .foregroundStyle(GymTheme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .listRowBackground(GymTheme.card)
+            } footer: {
+                Text("Adds to today's workout only. Your preset split is unchanged.")
+            }
         }
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
@@ -253,15 +360,9 @@ struct ActiveSessionView: View {
                                 .font(.headline)
                                 .foregroundStyle(.primary)
                             HStack(spacing: 8) {
-                                if isCardio {
-                                    Text("Enter duration when you log")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                } else {
-                                    Text("\(sessionExercise.plannedSets)×\(sessionExercise.plannedRepsMin)–\(sessionExercise.plannedRepsMax)")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
+                                Text(sessionExercise.plannedSetsRepsLabel)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                                 if let ghost {
                                     Text(ghost)
                                         .font(.caption)
@@ -288,6 +389,20 @@ struct ActiveSessionView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Replace \(sessionExercise.exercise?.name ?? "exercise")")
+
+                if (viewModel.session?.exercises.count ?? 0) > 1 {
+                    Button {
+                        pendingRemoveExercise = sessionExercise
+                    } label: {
+                        Image(systemName: "minus.circle.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(GymTheme.danger)
+                            .frame(width: 36, height: 36)
+                            .background(GymTheme.cardElevated, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove \(sessionExercise.exercise?.name ?? "exercise")")
+                }
             }
             .listRowBackground(GymTheme.card)
             .contextMenu {
@@ -298,6 +413,13 @@ struct ActiveSessionView: View {
                         "Replace \(sessionExercise.exercise?.name ?? "Exercise")",
                         systemImage: "arrow.triangle.2.circlepath"
                     )
+                }
+                if (viewModel.session?.exercises.count ?? 0) > 1 {
+                    Button(role: .destructive) {
+                        pendingRemoveExercise = sessionExercise
+                    } label: {
+                        Label("Remove from Today", systemImage: "minus.circle")
+                    }
                 }
             }
 
@@ -344,20 +466,14 @@ struct ActiveSessionView: View {
                     Text("Minutes")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                    TextField(
-                        "0",
-                        value: Binding(
-                            get: { set.durationMinutes },
-                            set: { set.durationMinutes = $0 }
-                        ),
-                        format: .number
-                    )
+                    TextField("0", text: durationMinutesTextBinding(for: set))
                         .keyboardType(.numberPad)
                         .font(.title3.monospacedDigit().weight(.semibold))
                         .multilineTextAlignment(.center)
                         .frame(width: 72)
                         .padding(.vertical, 8)
                         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
+                        .accessibilityLabel("Minutes")
                 }
 
                 Spacer()
@@ -388,10 +504,9 @@ struct ActiveSessionView: View {
     private func strengthSetRowBackground(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
         let ghostSets = ghosts(for: sessionExercise)
         let ghost = ghostSets.first { $0.setNumber == set.setNumber }
-        let previousInSession = sessionExercise.previousLoggedWorkingSet(before: set)
         let regressed = set.completedAt != nil
             && set.isRegression(
-                previousInSession: previousInSession,
+                previousInSession: nil,
                 ghostSet: ghost,
                 displayUnit: weightUnit
             )
@@ -408,6 +523,12 @@ struct ActiveSessionView: View {
         } else {
             GymTheme.cardElevated
         }
+    }
+
+    private func isLighterThanLastSession(_ set: SetLog, sessionExercise: SessionExercise) -> Bool {
+        guard set.completedAt != nil else { return false }
+        let ghost = ghosts(for: sessionExercise).first { $0.setNumber == set.setNumber }
+        return set.isRegression(previousInSession: nil, ghostSet: ghost, displayUnit: weightUnit)
     }
 
     private func strengthSetRow(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
@@ -447,6 +568,13 @@ struct ActiveSessionView: View {
                 .foregroundStyle(.tertiary)
             }
 
+            if isLighterThanLastSession(set, sessionExercise: sessionExercise) {
+                Text("Lighter than last session")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(GymTheme.danger)
+                    .accessibilityLabel("Lighter than last session")
+            }
+
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Weight (\(weightUnit.abbreviation))")
@@ -454,17 +582,7 @@ struct ActiveSessionView: View {
                         .foregroundStyle(.secondary)
                     TextField(
                         "0",
-                        value: Binding(
-                            get: { set.unit.convert(set.weight, to: weightUnit) },
-                            set: { newDisplay in
-                                let shown = set.unit.convert(set.weight, to: weightUnit)
-                                guard abs(newDisplay - shown) >= 0.5 else { return }
-                                let clamped = min(max(newDisplay, 0), SetLog.maxWeight)
-                                set.weight = clamped
-                                set.weightUnit = weightUnit.rawValue
-                            }
-                        ),
-                        format: .number
+                        text: weightTextBinding(for: set)
                     )
                         .keyboardType(.decimalPad)
                         .font(.title3.monospacedDigit().weight(.semibold))
@@ -472,6 +590,7 @@ struct ActiveSessionView: View {
                         .frame(width: 72)
                         .padding(.vertical, 8)
                         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
+                        .accessibilityLabel("Weight")
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -480,11 +599,7 @@ struct ActiveSessionView: View {
                         .foregroundStyle(.secondary)
                     TextField(
                         "0",
-                        value: Binding(
-                            get: { set.reps },
-                            set: { set.reps = min(max($0, 0), SetLog.maxReps) }
-                        ),
-                        format: .number
+                        text: repsTextBinding(for: set)
                     )
                         .keyboardType(.numberPad)
                         .font(.title3.monospacedDigit().weight(.semibold))
@@ -492,6 +607,7 @@ struct ActiveSessionView: View {
                         .frame(width: 56)
                         .padding(.vertical, 8)
                         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
+                        .accessibilityLabel("Reps")
                 }
 
                 rpeField(for: set)

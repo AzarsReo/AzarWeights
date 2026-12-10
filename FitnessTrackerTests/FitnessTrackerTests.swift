@@ -24,18 +24,15 @@ final class FitnessTrackerTests: XCTestCase {
         XCTAssertTrue(set.countsTowardStrengthAnalytics)
     }
 
-    func testSetRegressionAgainstPreviousInSessionAndGhost() {
-        let prior = SetLog(setNumber: 1, weight: 100, reps: 10, completedAt: .now)
-        var current = SetLog(setNumber: 2, weight: 95, reps: 10, completedAt: .now)
-        XCTAssertTrue(current.isRegression(previousInSession: prior, ghostSet: nil, displayUnit: .lbs))
-        current = SetLog(setNumber: 2, weight: 100, reps: 8, completedAt: .now)
-        XCTAssertTrue(current.isRegression(previousInSession: prior, ghostSet: nil, displayUnit: .lbs))
-        current = SetLog(setNumber: 2, weight: 100, reps: 10, completedAt: .now)
-        XCTAssertFalse(current.isRegression(previousInSession: prior, ghostSet: nil, displayUnit: .lbs))
+    func testSetRegressionOnlyAgainstPriorSessionGhost() {
+        let priorInSession = SetLog(setNumber: 1, weight: 100, reps: 10, completedAt: .now)
+        // Same-day drop vs set 1 must not flag — normal fatigue / straight sets.
+        let setTwo = SetLog(setNumber: 2, weight: 95, reps: 10, completedAt: .now)
+        XCTAssertFalse(setTwo.isRegression(previousInSession: priorInSession, ghostSet: nil, displayUnit: .lbs))
 
         let ghost = SetLog(setNumber: 1, weight: 120, reps: 5, completedAt: .now)
-        let firstSet = SetLog(setNumber: 1, weight: 115, reps: 5, completedAt: .now)
-        XCTAssertTrue(firstSet.isRegression(previousInSession: nil, ghostSet: ghost, displayUnit: .lbs))
+        let lighterThanLast = SetLog(setNumber: 1, weight: 115, reps: 5, completedAt: .now)
+        XCTAssertTrue(lighterThanLast.isRegression(previousInSession: nil, ghostSet: ghost, displayUnit: .lbs))
         XCTAssertFalse(SetLog(setNumber: 1, weight: 120, reps: 4, completedAt: .now)
             .isRegression(previousInSession: nil, ghostSet: ghost, displayUnit: .lbs))
     }
