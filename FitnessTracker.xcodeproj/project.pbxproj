@@ -19,6 +19,7 @@
 		4425AB9710CEEBAD8B309A17 /* ExerciseEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C3CED4C0B8C49EFDE6A664 /* ExerciseEditorSheet.swift */; };
 		4C24865DA4DBA216B207EB0E /* WorkoutTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F662F562E7CD211454BAEBD /* WorkoutTemplate.swift */; };
 		4C37FE933557B6A819C7BFF3 /* MuscleGroupDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8AC947BB84EE8B0279A880E /* MuscleGroupDetailView.swift */; };
+		50A877D6BAC659B62308EA00 /* goku-vegeta.jpeg in Resources */ = {isa = PBXBuildFile; fileRef = BF5208004BD9EC1DE5E0EB60 /* goku-vegeta.jpeg */; };
 		514B1348090F4D73D9529954 /* FitnessTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 764D5875D448532B5218C3A2 /* FitnessTrackerTests.swift */; };
 		68AE6668B25C6ED8CD9E0698 /* PlateauAlertCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1884523E7ECB690C1B3B1D /* PlateauAlertCard.swift */; };
 		6D0168846B131B10BD58ACA3 /* SplitBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E46124EB2B81E91AB1634B1D /* SplitBuilderView.swift */; };
@@ -109,6 +110,7 @@
 		B735AE85578B919A151CC2F6 /* ProgressCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressCalculator.swift; sourceTree = "<group>"; };
 		BACFA6BB811B382532A5037B /* PlateauDetectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlateauDetectionService.swift; sourceTree = "<group>"; };
 		BDBA99C101BE44E96F0E421C /* ProgressStatusBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressStatusBadge.swift; sourceTree = "<group>"; };
+		BF5208004BD9EC1DE5E0EB60 /* goku-vegeta.jpeg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "goku-vegeta.jpeg"; sourceTree = "<group>"; };
 		C07F606B225E36241D5879E0 /* FitnessTrackerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FitnessTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C51CD1E535ED33AAE026C78C /* WorkoutDataChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDataChange.swift; sourceTree = "<group>"; };
 		C58548AB1C2EEBF473BD2109 /* ActiveSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveSessionView.swift; sourceTree = "<group>"; };
@@ -199,6 +201,7 @@
 		3621FDD9A1F8836290D58F33 /* Images */ = {
 			isa = PBXGroup;
 			children = (
+				BF5208004BD9EC1DE5E0EB60 /* goku-vegeta.jpeg */,
 				F04B3AA20EC14AEBBF9A0E9E /* zoro.jpeg */,
 			);
 			path = Images;
@@ -416,6 +419,7 @@
 				F04FF73ADFA10500EB2A30F8 /* Assets.xcassets in Resources */,
 				8DCE1A18F9F540C76CF72D79 /* File.txt in Resources */,
 				6E1663B6460A9ED9900B71C1 /* PresetData.json in Resources */,
+				50A877D6BAC659B62308EA00 /* goku-vegeta.jpeg in Resources */,
 				EACEA9BE59B5F2F089C594BE /* zoro.jpeg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

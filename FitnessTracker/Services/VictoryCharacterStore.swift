@@ -55,6 +55,11 @@ enum VictoryCharacterStore {
             displayName: "Zoro",
             sayings: ["Nothing Happened"]
         ),
+        VictoryCharacterDefinition(
+            id: "goku-vegeta",
+            displayName: "Goku and Vegeta",
+            sayings: ["niceth!"]
+        ),
     ]
 
     static let customCharacterID = "custom"
