@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0879E3FF29F9E0D211C9E11D /* gojo.png in Resources */ = {isa = PBXBuildFile; fileRef = AE83A922EB1ECEC15ECDEEC6 /* gojo.png */; };
 		0A5CD513FA2C38963BDB450E /* SplitPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52BA06AC44D81F53A18BA471 /* SplitPickerView.swift */; };
 		12A7AFEFA3EF940B87ED150B /* WorkoutVictoryCharacter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D770F066B65F78EA7C6735C7 /* WorkoutVictoryCharacter.swift */; };
 		1F588ACCF4E81C9105AB009E /* ProgressPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD79DEAADA34BDD319AEF96E /* ProgressPhoto.swift */; };
@@ -105,6 +106,7 @@
 		A9A3392968E57CF7A77787DF /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		AC38F3A66956C364D79C7CB8 /* StarterTemplatesDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarterTemplatesDrawer.swift; sourceTree = "<group>"; };
 		AD79DEAADA34BDD319AEF96E /* ProgressPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressPhoto.swift; sourceTree = "<group>"; };
+		AE83A922EB1ECEC15ECDEEC6 /* gojo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = gojo.png; sourceTree = "<group>"; };
 		B039214A1A6FD52A1DF5CAF9 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		B40A059845CD94F48620BC50 /* SessionExercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionExercise.swift; sourceTree = "<group>"; };
 		B735AE85578B919A151CC2F6 /* ProgressCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressCalculator.swift; sourceTree = "<group>"; };
@@ -201,6 +203,7 @@
 		3621FDD9A1F8836290D58F33 /* Images */ = {
 			isa = PBXGroup;
 			children = (
+				AE83A922EB1ECEC15ECDEEC6 /* gojo.png */,
 				BF5208004BD9EC1DE5E0EB60 /* goku-vegeta.jpeg */,
 				F04B3AA20EC14AEBBF9A0E9E /* zoro.jpeg */,
 			);
@@ -419,6 +422,7 @@
 				F04FF73ADFA10500EB2A30F8 /* Assets.xcassets in Resources */,
 				8DCE1A18F9F540C76CF72D79 /* File.txt in Resources */,
 				6E1663B6460A9ED9900B71C1 /* PresetData.json in Resources */,
+				0879E3FF29F9E0D211C9E11D /* gojo.png in Resources */,
 				50A877D6BAC659B62308EA00 /* goku-vegeta.jpeg in Resources */,
 				EACEA9BE59B5F2F089C594BE /* zoro.jpeg in Resources */,
 			);

@@ -16,7 +16,7 @@ struct VictoryCharacterDefinition: Identifiable, Hashable {
     init(
         id: String,
         resourceName: String? = nil,
-        extensions: [String] = ["jpeg", "jpg"],
+        extensions: [String] = ["jpeg", "jpg", "png"],
         displayName: String,
         sayings: [String]
     ) {
@@ -59,6 +59,11 @@ enum VictoryCharacterStore {
             id: "goku-vegeta",
             displayName: "Goku and Vegeta",
             sayings: ["niceth!"]
+        ),
+        VictoryCharacterDefinition(
+            id: "gojo",
+            displayName: "Gojo",
+            sayings: ["Jeez. What a pain in the ass."]
         ),
     ]
 
