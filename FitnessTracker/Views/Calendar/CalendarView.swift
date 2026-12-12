@@ -1,6 +1,13 @@
 import SwiftUI
 import SwiftData
 
+/// Stable identity for a calendar day so sheets present with content on the first tap.
+private struct CalendarDayItem: Identifiable, Hashable {
+    let date: Date
+
+    var id: Date { date }
+}
+
 /// Month calendar of session check-ins.
 struct CalendarView: View {
     @Environment(\.modelContext) private var modelContext
@@ -14,10 +21,11 @@ struct CalendarView: View {
     private var progressPhotos: [ProgressPhoto]
 
     @State private var visibleMonth: Date = .now
-    @State private var selectedDay: Date?
-    @State private var showingDayDetail = false
-    @State private var fullScreenDay: Date?
-    @State private var openFullScreenAfterSheet = false
+    /// Drives the day sheet. `sheet(item:)` guarantees content exists on first presentation —
+    /// `sheet(isPresented:)` + `if let selectedDay` often opened an empty sheet on the first tap.
+    @State private var sheetDay: CalendarDayItem?
+    @State private var fullScreenDay: CalendarDayItem?
+    @State private var pendingFullScreenDay: CalendarDayItem?
 
     private let calendar = Calendar.current
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 7)
@@ -45,47 +53,40 @@ struct CalendarView: View {
             .gymVerticalScroll()
             .background(GymTheme.background.ignoresSafeArea())
             .navigationTitle("Calendar")
-            .sheet(isPresented: $showingDayDetail, onDismiss: {
-                guard openFullScreenAfterSheet, let selectedDay else { return }
-                openFullScreenAfterSheet = false
-                fullScreenDay = selectedDay
-            }) {
-                if let selectedDay {
-                    NavigationStack {
-                        dayDetail(for: selectedDay, isFullScreen: false)
+            .sheet(item: $sheetDay, onDismiss: {
+                guard let pendingFullScreenDay else { return }
+                self.pendingFullScreenDay = nil
+                fullScreenDay = pendingFullScreenDay
+            }) { day in
+                NavigationStack {
+                    dayDetail(for: day.date, isFullScreen: false) {
+                        pendingFullScreenDay = day
+                        sheetDay = nil
                     }
-                    .presentationDetents([.medium, .large])
-                    .gymScrollingSheet()
                 }
+                .presentationDetents([.medium, .large])
+                .gymScrollingSheet()
             }
-            .fullScreenCover(isPresented: fullScreenPresented) {
-                if let fullScreenDay {
-                    NavigationStack {
-                        dayDetail(for: fullScreenDay, isFullScreen: true)
-                    }
-                    .background(GymTheme.background.ignoresSafeArea())
+            .fullScreenCover(item: $fullScreenDay) { day in
+                NavigationStack {
+                    dayDetail(for: day.date, isFullScreen: true) {}
                 }
+                .background(GymTheme.background.ignoresSafeArea())
             }
         }
     }
 
-    private func dayDetail(for date: Date, isFullScreen: Bool) -> some View {
+    private func dayDetail(
+        for date: Date,
+        isFullScreen: Bool,
+        onRequestFullScreen: @escaping () -> Void
+    ) -> some View {
         DayDetailView(
             date: date,
             customTemplates: customTemplates,
             splitTemplates: activeSplits.first?.orderedTemplates ?? [],
             isFullScreen: isFullScreen,
-            onRequestFullScreen: {
-                openFullScreenAfterSheet = true
-                showingDayDetail = false
-            }
-        )
-    }
-
-    private var fullScreenPresented: Binding<Bool> {
-        Binding(
-            get: { fullScreenDay != nil },
-            set: { if !$0 { fullScreenDay = nil } }
+            onRequestFullScreen: onRequestFullScreen
         )
     }
 
@@ -136,15 +137,16 @@ struct CalendarView: View {
     }
 
     private func dayCell(_ day: Date) -> some View {
-        let sessions = sessionsOn(day)
-        let hasPhoto = hasProgressPhoto(on: day)
-        let isToday = calendar.isDateInToday(day)
+        let dayStart = calendar.startOfDay(for: day)
+        let sessions = sessionsOn(dayStart)
+        let hasPhoto = hasProgressPhoto(on: dayStart)
+        let isToday = calendar.isDateInToday(dayStart)
         return Button {
-            selectedDay = day
-            showingDayDetail = true
+            // One state write presents the sheet with that day's content immediately.
+            sheetDay = CalendarDayItem(date: dayStart)
         } label: {
             VStack(spacing: 8) {
-                Text("\(calendar.component(.day, from: day))")
+                Text("\(calendar.component(.day, from: dayStart))")
                     .font(.subheadline.weight(isToday ? .bold : .regular))
                     .foregroundStyle(isToday ? GymTheme.accent : .primary)
                 HStack(spacing: 8) {
@@ -171,7 +173,7 @@ struct CalendarView: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(dayAccessibilityLabel(day, sessions: sessions, hasPhoto: hasPhoto))
+        .accessibilityLabel(dayAccessibilityLabel(dayStart, sessions: sessions, hasPhoto: hasPhoto))
     }
 
     private func sessionsOn(_ day: Date) -> [WorkoutSession] {
