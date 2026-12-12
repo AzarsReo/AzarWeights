@@ -36,23 +36,48 @@ struct SettingsView: View {
             }
 
             Section {
+                ForEach(VictoryCharacterStore.bundledCharacters) { character in
+                    HStack(spacing: 14) {
+                        if let image = VictoryCharacterStore.loadImage(for: character) {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 48, height: 48)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(character.displayName)
+                                .font(.subheadline.weight(.semibold))
+                            Text(character.sayings.joined(separator: " · "))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                Text("Finish picks one at random (skips the last one when more than one exists). Add JPEGs under Resources/Images and register them in VictoryCharacterStore.bundledCharacters.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
                 HStack(spacing: 16) {
                     victoryThumbnail
                     VStack(alignment: .leading, spacing: 6) {
                         Text(victoryStatusTitle)
                             .font(.subheadline.weight(.semibold))
-                        Text("Shown when you finish a workout, with a short congratulations line.")
+                        Text("Optional Photos import joins the random pool.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 4)
 
-                TextField("Character name", text: $victoryCharacterName)
+                TextField("Custom character name", text: $victoryCharacterName)
                     .textInputAutocapitalization(.words)
 
                 PhotosPicker(selection: $victoryPickerItem, matching: .images) {
-                    Label("Replace with Photo", systemImage: "photo.on.rectangle.angled")
+                    Label("Add Custom Photo", systemImage: "photo.on.rectangle.angled")
                 }
                 .onChange(of: victoryPickerItem) { _, item in
                     guard let item else { return }
@@ -60,15 +85,15 @@ struct SettingsView: View {
                 }
 
                 if VictoryCharacterStore.hasDocumentsOverride {
-                    Button("Restore Bundled Image") {
+                    Button("Remove Custom Photo", role: .destructive) {
                         VictoryCharacterStore.clear()
                         victoryPreview = VictoryCharacterStore.loadImage()
                     }
                 }
             } header: {
-                Text("Workout complete character")
+                Text("Workout complete characters")
             } footer: {
-                Text("Bundled image lives in Resources/Images. Drop or pick another photo from this phone to override it. The app does not download characters from the web.")
+                Text("zoro.jpeg says “Nothing Happened”. Drop more JPEGs into Resources/Images and wire their sayings in code. The app does not download characters from the web.")
             }
             .dropDestination(for: ImportedProgressPhoto.self) { items, _ in
                 guard let first = items.first else { return false }
@@ -140,12 +165,10 @@ struct SettingsView: View {
 
     private var victoryStatusTitle: String {
         if VictoryCharacterStore.hasDocumentsOverride {
-            return "Custom photo"
+            return "Custom photo in pool"
         }
-        if victoryPreview != nil {
-            return "Bundled character"
-        }
-        return "Default: Arc"
+        let count = VictoryCharacterStore.bundledCharacters.count
+        return count == 1 ? "1 bundled character" : "\(count) bundled characters"
     }
 
     private var victoryThumbnail: some View {

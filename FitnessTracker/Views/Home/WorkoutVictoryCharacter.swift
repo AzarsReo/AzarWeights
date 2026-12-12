@@ -250,9 +250,6 @@ struct VictorySparkBurst: View {
 /// Full celebration stage used on the Workout Complete screen.
 struct WorkoutVictoryStage: View {
     var prCount: Int
-    /// Optional override; when nil the stage loads from `VictoryCharacterStore`.
-    var customImage: UIImage? = nil
-    var characterName: String = ""
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -262,23 +259,18 @@ struct WorkoutVictoryStage: View {
     @State private var sparkProgress: CGFloat = 0
     @State private var showCopy = false
     @State private var showSpeech = false
-    @State private var resolvedImage: UIImage?
+    @State private var moment: VictoryMoment?
 
-    private var displayName: String {
-        let trimmed = characterName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty { return trimmed }
-        // Keep names user-supplied — never invent a copyrighted character label.
-        return resolvedImage == nil ? "Arc" : "Your champ"
-    }
-
-    private var usingCustom: Bool { resolvedImage != nil }
+    private var usingImage: Bool { moment?.image != nil }
+    private var saying: String { moment?.saying ?? "" }
+    private var displayName: String { moment?.displayName ?? "Arc" }
 
     var body: some View {
         VStack(spacing: 8) {
             ZStack(alignment: .top) {
                 ZStack {
-                    if let resolvedImage {
-                        customPortrait(resolvedImage)
+                    if let image = moment?.image {
+                        customPortrait(image)
                     } else {
                         WorkoutVictoryCharacter(
                             poseProgress: poseProgress,
@@ -292,7 +284,7 @@ struct WorkoutVictoryStage: View {
 
                 if showSpeech {
                     speechBubble
-                        .offset(y: usingCustom ? -8 : -4)
+                        .offset(y: usingImage ? -8 : -4)
                         .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
@@ -314,13 +306,13 @@ struct WorkoutVictoryStage: View {
                 .opacity(showCopy ? 1 : 0)
         }
         .onAppear {
-            if resolvedImage == nil {
-                resolvedImage = customImage ?? VictoryCharacterStore.loadImage()
+            if moment == nil {
+                moment = VictoryCharacterStore.randomMoment(preferPRSaying: prCount > 0)
             }
             runEntrance()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(headline). \(congratulation). \(subhead)")
+        .accessibilityLabel("\(headline). \(saying). \(subhead)")
     }
 
     private func customPortrait(_ image: UIImage) -> some View {
@@ -358,7 +350,7 @@ struct WorkoutVictoryStage: View {
     }
 
     private var speechBubble: some View {
-        Text(congratulation)
+        Text(saying)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
             .multilineTextAlignment(.center)
@@ -373,7 +365,7 @@ struct WorkoutVictoryStage: View {
                     }
             )
             .padding(.horizontal, 24)
-            .offset(y: usingCustom ? 8 : 0)
+            .offset(y: usingImage ? 8 : 0)
     }
 
     private var headline: String {
@@ -383,23 +375,13 @@ struct WorkoutVictoryStage: View {
         return "Workout Complete"
     }
 
-    private var congratulation: String {
-        if prCount > 0 {
-            return "\(displayName): \"That PR is yours. Incredible!\""
-        }
-        return "\(displayName): \"You finished strong — congrats!\""
-    }
-
     private var subhead: String {
-        if usingCustom {
+        if moment?.usesDrawnMascot == true {
             return prCount > 0
-                ? "\(displayName) saw that grind. Session locked."
-                : "\(displayName) is celebrating with you."
+                ? "Arc says you earned that one. Lock it in."
+                : "Session sealed. Arc is hyped for you."
         }
-        if prCount > 0 {
-            return "Arc says you earned that one. Lock it in."
-        }
-        return "Session sealed. Arc is hyped for you."
+        return "— \(displayName)"
     }
 
     private func runEntrance() {
@@ -435,7 +417,7 @@ struct WorkoutVictoryStage: View {
 #Preview {
     ZStack {
         GymTheme.background.ignoresSafeArea()
-        WorkoutVictoryStage(prCount: 2)
+        WorkoutVictoryStage(prCount: 0)
     }
     .preferredColorScheme(.dark)
 }
