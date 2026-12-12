@@ -4,6 +4,7 @@ import SwiftData
 /// Per-lift multi-metric dashboard.
 struct LiftDetailView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
 
     var exercise: Exercise?
@@ -18,7 +19,8 @@ struct LiftDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            GymPage {
+            VStack(alignment: .leading, spacing: 24) {
                 header
 
                 comparisonCards
@@ -44,7 +46,7 @@ struct LiftDetailView: View {
                 prTimeline
                 sessionLog
             }
-            .padding(20)
+            }
         }
         .gymVerticalScroll()
         .background(GymTheme.background.ignoresSafeArea())
@@ -74,7 +76,7 @@ struct LiftDetailView: View {
         let lastWeek = average(in: weekOffset(-1))
         let fourWeek = average(in: fourWeekRange())
 
-        return HStack(alignment: .center, spacing: 12) {
+        return HStack(alignment: .top, spacing: horizontalSizeClass == .regular ? 16 : 8) {
             compareCard("This Week", thisWeek)
             compareCard("Last Week", lastWeek)
             compareCard("4-Wk Avg", fourWeek)
@@ -84,21 +86,22 @@ struct LiftDetailView: View {
     private func compareCard(_ title: String, _ value: Double?) -> some View {
         VStack(alignment: .center, spacing: 4) {
             Text(title)
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
             Text(value.map { String(format: "%.0f", $0) } ?? "—")
-                .font(.headline.monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .font(.title3.monospacedDigit().weight(.semibold))
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
             Text("e1RM")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
-        .padding(16)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 16)
         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
     }
 

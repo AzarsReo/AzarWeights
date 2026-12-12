@@ -11,6 +11,7 @@ private struct CalendarDayItem: Identifiable, Hashable {
 /// Month calendar of session check-ins.
 struct CalendarView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(sort: \WorkoutSession.checkedInAt, order: .reverse)
     private var sessions: [WorkoutSession]
     @Query(filter: #Predicate<WorkoutTemplate> { $0.isCustom == true }, sort: \WorkoutTemplate.name)
@@ -28,27 +29,37 @@ struct CalendarView: View {
     @State private var pendingFullScreenDay: CalendarDayItem?
 
     private let calendar = Calendar.current
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 7)
-    private let dayModuleHeight: CGFloat = 48
+
+    /// Tighter gutters on the phone so each day stays closer to a 44pt target.
+    private var gridSpacing: CGFloat { horizontalSizeClass == .regular ? 8 : 4 }
+
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: gridSpacing), count: 7)
+    }
+
+    /// Floor only. Dynamic Type can grow the row past this.
+    private var dayCellMinHeight: CGFloat { horizontalSizeClass == .regular ? 72 : 48 }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    monthHeader
-                    weekdayHeader
-                    LazyVGrid(columns: columns, spacing: 8) {
-                        ForEach(daysInMonth, id: \.self) { day in
-                            if let day {
-                                dayCell(day)
-                            } else {
-                                Color.clear.frame(maxWidth: .infinity, minHeight: dayModuleHeight)
+                GymPage(maxWidth: GymLayout.calendarMaxWidth) {
+                    VStack(spacing: 16) {
+                        monthHeader
+                        weekdayHeader
+                        LazyVGrid(columns: columns, spacing: gridSpacing) {
+                            ForEach(daysInMonth, id: \.self) { day in
+                                if let day {
+                                    dayCell(day)
+                                } else {
+                                    Color.clear
+                                        .frame(maxWidth: .infinity, minHeight: dayCellMinHeight)
+                                }
                             }
                         }
+                        activityLegend
                     }
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity)
             }
             .gymVerticalScroll()
             .background(GymTheme.background.ignoresSafeArea())
@@ -166,7 +177,7 @@ struct CalendarView: View {
                 }
                 .frame(height: 8)
             }
-            .frame(maxWidth: .infinity, minHeight: dayModuleHeight)
+            .frame(maxWidth: .infinity, minHeight: dayCellMinHeight)
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(sessions.isEmpty && !hasPhoto ? Color.clear : GymTheme.card)
@@ -174,6 +185,34 @@ struct CalendarView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(dayAccessibilityLabel(dayStart, sessions: sessions, hasPhoto: hasPhoto))
+    }
+
+    private var activityLegend: some View {
+        HStack(spacing: 16) {
+            legendMark(GymTheme.accent, "Done")
+            legendMark(GymTheme.info, "In progress")
+            HStack(spacing: 4) {
+                Image(systemName: "camera.fill")
+                    .font(.caption2)
+                    .foregroundStyle(GymTheme.accent)
+                    .accessibilityHidden(true)
+                Text("Photo")
+            }
+            Spacer(minLength: 0)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func legendMark(_ color: Color, _ title: String) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(color)
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            Text(title)
+        }
     }
 
     private func sessionsOn(_ day: Date) -> [WorkoutSession] {

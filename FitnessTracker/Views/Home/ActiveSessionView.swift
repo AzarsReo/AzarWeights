@@ -6,6 +6,8 @@ import UIKit
 struct ActiveSessionView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
 
     @Bindable var viewModel: SessionViewModel
@@ -340,6 +342,7 @@ struct ActiveSessionView: View {
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .gymVerticalScroll()
+        .gymColumn()
     }
 
     private func exerciseSection(_ sessionExercise: SessionExercise) -> some View {
@@ -359,7 +362,8 @@ struct ActiveSessionView: View {
                             Text(sessionExercise.exercise?.name ?? "Exercise")
                                 .font(.headline)
                                 .foregroundStyle(.primary)
-                            HStack(spacing: 8) {
+                                .fixedSize(horizontal: false, vertical: true)
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(sessionExercise.plannedSetsRepsLabel)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -384,8 +388,9 @@ struct ActiveSessionView: View {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(GymTheme.info)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 44, height: 44)
                         .background(GymTheme.cardElevated, in: Circle())
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Replace \(sessionExercise.exercise?.name ?? "exercise")")
@@ -397,8 +402,9 @@ struct ActiveSessionView: View {
                         Image(systemName: "minus.circle.fill")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(GymTheme.danger)
-                            .frame(width: 36, height: 36)
+                            .frame(width: 44, height: 44)
                             .background(GymTheme.cardElevated, in: Circle())
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Remove \(sessionExercise.exercise?.name ?? "exercise")")
@@ -461,40 +467,19 @@ struct ActiveSessionView: View {
                 }
             }
 
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Minutes")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    TextField("0", text: durationMinutesTextBinding(for: set))
-                        .keyboardType(.numberPad)
-                        .font(.title3.monospacedDigit().weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .frame(width: 72)
-                        .padding(.vertical, 8)
-                        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
-                        .accessibilityLabel("Minutes")
-                }
-
-                Spacer()
-
-                Button {
-                    hideKeyboard()
-                    viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
-                    advanceExpansionIfNeeded(after: sessionExercise)
-                } label: {
-                    Text(set.completedAt == nil ? "Log" : "Done")
-                        .font(.subheadline.weight(.bold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(
-                            set.completedAt == nil ? GymTheme.accent : GymTheme.accent.opacity(0.3),
-                            in: RoundedRectangle(cornerRadius: 10)
-                        )
-                        .foregroundStyle(.black)
-                }
-                .buttonStyle(.plain)
-                .disabled(set.completedAt == nil && !set.isValidToLog(isCardio: true))
+            setLoggingControls(
+                primary: metricField(
+                    title: "Minutes",
+                    accessibilityLabel: "Minutes",
+                    text: durationMinutesTextBinding(for: set),
+                    keyboard: .numberPad
+                ),
+                logged: set.completedAt != nil,
+                canLog: set.isValidToLog(isCardio: true)
+            ) {
+                hideKeyboard()
+                viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
+                advanceExpansionIfNeeded(after: sessionExercise)
             }
         }
         .padding(.vertical, 6)
@@ -575,60 +560,26 @@ struct ActiveSessionView: View {
                     .accessibilityLabel("Lighter than last session")
             }
 
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Weight (\(weightUnit.abbreviation))")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    TextField(
-                        "0",
-                        text: weightTextBinding(for: set)
-                    )
-                        .keyboardType(.decimalPad)
-                        .font(.title3.monospacedDigit().weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .frame(width: 72)
-                        .padding(.vertical, 8)
-                        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
-                        .accessibilityLabel("Weight")
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Reps")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    TextField(
-                        "0",
-                        text: repsTextBinding(for: set)
-                    )
-                        .keyboardType(.numberPad)
-                        .font(.title3.monospacedDigit().weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .frame(width: 56)
-                        .padding(.vertical, 8)
-                        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
-                        .accessibilityLabel("Reps")
-                }
-
-                rpeField(for: set)
-
-                Button {
-                    hideKeyboard()
-                    viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
-                    advanceExpansionIfNeeded(after: sessionExercise)
-                } label: {
-                    Text(set.completedAt == nil ? "Log" : "Done")
-                        .font(.subheadline.weight(.bold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(
-                            set.completedAt == nil ? GymTheme.accent : GymTheme.accent.opacity(0.3),
-                            in: RoundedRectangle(cornerRadius: 10)
-                        )
-                        .foregroundStyle(.black)
-                }
-                .buttonStyle(.plain)
-                .disabled(set.completedAt == nil && !set.isValidToLog(isCardio: false))
+            setLoggingControls(
+                primary: metricField(
+                    title: "Weight (\(weightUnit.abbreviation))",
+                    accessibilityLabel: "Weight",
+                    text: weightTextBinding(for: set),
+                    keyboard: .decimalPad
+                ),
+                secondary: metricField(
+                    title: "Reps",
+                    accessibilityLabel: "Reps",
+                    text: repsTextBinding(for: set),
+                    keyboard: .numberPad
+                ),
+                accessory: rpeField(for: set),
+                logged: set.completedAt != nil,
+                canLog: set.isValidToLog(isCardio: false)
+            ) {
+                hideKeyboard()
+                viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
+                advanceExpansionIfNeeded(after: sessionExercise)
             }
         }
         .padding(.vertical, 6)
@@ -704,6 +655,7 @@ struct ActiveSessionView: View {
                         .padding(.horizontal, 24)
                         .padding(.bottom, 28)
                     }
+                    .frame(maxWidth: GymLayout.readableMaxWidth)
                     .frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
                 .gymVerticalScroll()
@@ -756,6 +708,98 @@ struct ActiveSessionView: View {
             .padding(.vertical, 10)
     }
 
+    /// Portrait phone stacks Log under the fields. Landscape and iPad keep one row.
+    private var inlineLogging: Bool {
+        horizontalSizeClass == .regular || verticalSizeClass == .compact
+    }
+
+    @ViewBuilder
+    private func setLoggingControls<Primary: View, Secondary: View, Accessory: View>(
+        primary: Primary,
+        secondary: Secondary,
+        accessory: Accessory,
+        logged: Bool,
+        canLog: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        if inlineLogging {
+            HStack(alignment: .bottom, spacing: 16) {
+                primary.frame(maxWidth: 140)
+                secondary.frame(maxWidth: 96)
+                accessory
+                logControl(logged: logged, enabled: logged || canLog, expands: false, action: action)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .bottom, spacing: 8) {
+                    primary.frame(maxWidth: .infinity)
+                    secondary.frame(maxWidth: .infinity)
+                    accessory
+                }
+                logControl(logged: logged, enabled: logged || canLog, expands: true, action: action)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func setLoggingControls<Primary: View>(
+        primary: Primary,
+        logged: Bool,
+        canLog: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        if inlineLogging {
+            HStack(alignment: .bottom, spacing: 16) {
+                primary.frame(maxWidth: 160)
+                logControl(logged: logged, enabled: logged || canLog, expands: false, action: action)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                primary.frame(maxWidth: .infinity)
+                logControl(logged: logged, enabled: logged || canLog, expands: true, action: action)
+            }
+        }
+    }
+
+    private func metricField(
+        title: String,
+        accessibilityLabel: String,
+        text: Binding<String>,
+        keyboard: UIKeyboardType
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            TextField("0", text: text)
+                .keyboardType(keyboard)
+                .font(.title3.monospacedDigit().weight(.semibold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityLabel(accessibilityLabel)
+        }
+    }
+
+    private func logControl(logged: Bool, enabled: Bool, expands: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(logged ? "Done" : "Log")
+                .font(.subheadline.weight(.bold))
+                .frame(minWidth: 72, maxWidth: expands ? .infinity : nil, minHeight: 44)
+                .padding(.horizontal, 16)
+                .background(
+                    logged ? GymTheme.accent.opacity(0.35) : GymTheme.accent,
+                    in: RoundedRectangle(cornerRadius: 10)
+                )
+                .foregroundStyle(logged ? Color.primary : Color.white)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
+    }
+
     private func rpeField(for set: SetLog) -> some View {
         @Bindable var set = set
         return VStack(alignment: .leading, spacing: 4) {
@@ -774,10 +818,9 @@ struct ActiveSessionView: View {
                     Text("\(value)").tag(value)
                 }
             }
-            .pickerStyle(.wheel)
+            .pickerStyle(.menu)
             .labelsHidden()
-            .frame(width: 56, height: 96)
-            .clipped()
+            .frame(minWidth: 44, minHeight: 44)
             .accessibilityLabel("RPE")
             .accessibilityValue(set.rpe.map(String.init) ?? "None")
         }

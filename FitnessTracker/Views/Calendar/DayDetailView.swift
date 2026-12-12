@@ -54,7 +54,6 @@ struct DayDetailView: View {
             }
         }
         .background(GymTheme.background.ignoresSafeArea())
-        .azarArcWatermark()
         .navigationTitle(date.formatted(date: .abbreviated, time: .omitted))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -131,7 +130,6 @@ struct DayDetailView: View {
                     }
                 }
             }
-            .azarArcWatermark()
             .presentationDetents([.medium, .large])
             .gymScrollingSheet()
         }

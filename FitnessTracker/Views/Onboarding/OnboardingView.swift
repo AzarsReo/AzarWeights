@@ -5,6 +5,8 @@ import SwiftData
 struct OnboardingView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @ScaledMetric(relativeTo: .largeTitle) private var welcomeIconSize: CGFloat = 56
     @Query(sort: \WorkoutSplit.name) private var splits: [WorkoutSplit]
     @AppStorage(SettingsKeys.hasCompletedOnboarding) private var hasCompletedOnboarding = false
 
@@ -64,18 +66,20 @@ struct OnboardingView: View {
     private var welcomeStep: some View {
         GeometryReader { geo in
         ScrollView {
-        VStack(spacing: 28) {
+        VStack(spacing: 24) {
             Spacer()
             Image(systemName: "figure.strengthtraining.traditional")
-                .font(.system(size: 64))
+                .font(.system(size: welcomeIconSize))
                 .foregroundStyle(GymTheme.accent)
+                .accessibilityHidden(true)
             Text("Fitness Tracker")
                 .font(.largeTitle.bold())
+                .multilineTextAlignment(.center)
             Text("Pick a split, log sets at the gym, and track progress. Workouts stay on this phone and are left out of backups.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
+                .frame(maxWidth: GymLayout.readableMaxWidth)
             Spacer()
             Button {
                 go(to: 1)
@@ -88,9 +92,11 @@ struct OnboardingView: View {
             .buttonStyle(BounceButtonStyle())
             .buttonStyle(.borderedProminent)
             .tint(GymTheme.accent)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 40)
+            .frame(maxWidth: GymLayout.readableMaxWidth)
+            .padding(.bottom, 32)
         }
+        .padding(.horizontal, GymLayout.margin(horizontalSizeClass: horizontalSizeClass))
+        .frame(maxWidth: .infinity)
         .frame(minHeight: geo.size.height)
         }
         .gymVerticalScroll()
@@ -138,6 +144,7 @@ struct OnboardingView: View {
             .scrollContentBackground(.hidden)
             .gymVerticalScroll()
         }
+        .gymColumn(maxWidth: GymLayout.readableMaxWidth)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Back") { go(to: 0) }
@@ -172,12 +179,7 @@ struct OnboardingView: View {
                                 .lineLimit(2)
 
                             LazyVGrid(
-                                columns: [
-                                    GridItem(.flexible(), spacing: 8),
-                                    GridItem(.flexible(), spacing: 8),
-                                    GridItem(.flexible(), spacing: 8),
-                                    GridItem(.flexible(), spacing: 8)
-                                ],
+                                columns: [GridItem(.adaptive(minimum: 44, maximum: 56), spacing: 8)],
                                 spacing: 8
                             ) {
                                 dayChip(title: "—", selected: weekdayAssignments[template.id] == nil) {
@@ -214,9 +216,12 @@ struct OnboardingView: View {
                 .buttonStyle(BounceButtonStyle())
                 .buttonStyle(.borderedProminent)
                 .tint(GymTheme.accent)
-                .padding(20)
+                .padding(GymLayout.margin(horizontalSizeClass: horizontalSizeClass))
+                .frame(maxWidth: GymLayout.readableMaxWidth)
+                .frame(maxWidth: .infinity)
             }
         }
+        .gymColumn(maxWidth: GymLayout.readableMaxWidth)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Back") { go(to: 1) }
@@ -228,9 +233,9 @@ struct OnboardingView: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
-                .frame(minWidth: 40, minHeight: 40)
+                .frame(minWidth: 44, minHeight: 44)
                 .background(selected ? GymTheme.accent : GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 10))
-                .foregroundStyle(selected ? .black : .primary)
+                .foregroundStyle(selected ? Color.white : Color.primary)
         }
         .buttonStyle(.plain)
     }

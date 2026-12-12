@@ -73,7 +73,6 @@ struct ExerciseEditorSheet: View {
                         .accessibilityLabel("Save")
                 }
             }
-            .azarArcWatermark()
             .saveFailureAlert($saveError)
         }
     }

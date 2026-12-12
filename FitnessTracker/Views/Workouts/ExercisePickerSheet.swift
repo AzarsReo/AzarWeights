@@ -69,7 +69,6 @@ struct ExercisePickerSheet: View {
                     .accessibilityLabel("New Exercise")
                 }
             }
-            .azarArcWatermark()
         }
         .gymScrollingSheet()
         // The editor is a sheet, not a push. A system search bar focuses through

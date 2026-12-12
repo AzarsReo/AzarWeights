@@ -54,6 +54,21 @@ enum GymTheme {
     }
 }
 
+/// Page widths and margins. Phone stays full width; iPad and landscape stop stretching a phone column.
+enum GymLayout {
+    /// Cards and dashboards. Uses the width without running edge to edge.
+    static let dashboardMaxWidth: CGFloat = 880
+    /// Body copy, about 65 characters at the body size.
+    static let readableMaxWidth: CGFloat = 640
+    /// Month grid. Seven columns stay close to square.
+    static let calendarMaxWidth: CGFloat = 720
+
+    /// Page inset. 16 on the phone, 32 when the size class is regular.
+    static func margin(horizontalSizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        horizontalSizeClass == .regular ? 32 : 16
+    }
+}
+
 enum WeekdayLabel {
     static func name(_ weekday: Int) -> String {
         let symbols = Calendar.current.weekdaySymbols
@@ -132,16 +147,16 @@ struct BounceButtonStyle: ButtonStyle {
     }
 }
 
-/// Subtle Azar Arc trademark watermark shown on app screens.
+/// Small Azar Arc trademark, used only on Home. Inset so it stays off every screen edge.
 struct AzarArcWatermark: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 1) {
             Text("Azar Arc")
-                .font(.system(size: 11, weight: .bold))
-                .tracking(0.9)
+                .font(.system(size: 8, weight: .semibold))
+                .tracking(0.4)
             Text("™")
-                .font(.system(size: 7, weight: .bold))
-                .baselineOffset(3)
+                .font(.system(size: 5, weight: .semibold))
+                .baselineOffset(2)
         }
         .foregroundStyle(Color.white.opacity(0.22))
         .allowsHitTesting(false)
@@ -150,21 +165,25 @@ struct AzarArcWatermark: View {
 }
 
 private struct AzarArcWatermarkModifier: ViewModifier {
-    var aboveTabBar: Bool = false
-
     func body(content: Content) -> some View {
         content.overlay(alignment: .bottomTrailing) {
             AzarArcWatermark()
-                .padding(.trailing, 12)
-                .padding(.bottom, aboveTabBar ? 54 : 10)
+                .padding(.trailing, 24)
+                .padding(.bottom, 24)
         }
     }
 }
 
 extension View {
-    /// Overlays a small Azar Arc™ watermark in the bottom-trailing corner.
-    func azarArcWatermark(aboveTabBar: Bool = false) -> some View {
-        modifier(AzarArcWatermarkModifier(aboveTabBar: aboveTabBar))
+    /// Home-only Azar Arc™ mark, held 24pt inside the trailing and bottom edges.
+    func azarArcWatermark() -> some View {
+        modifier(AzarArcWatermarkModifier())
+    }
+
+    /// Centers a column so a phone layout does not stretch across iPad or landscape.
+    func gymColumn(maxWidth: CGFloat = GymLayout.dashboardMaxWidth) -> some View {
+        frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity)
     }
 
     /// Keeps vertical scrolling enabled with a visible indicator on lists and scroll views.
@@ -201,6 +220,31 @@ extension View {
         } message: {
             Text(message.wrappedValue ?? ModelSave.failureMessage)
         }
+    }
+}
+
+/// Inset page column: size-class margin, then a max width so wide screens stay readable.
+struct GymPage<Content: View>: View {
+    var maxWidth: CGFloat
+    var alignment: Alignment
+    @ViewBuilder var content: () -> Content
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    init(
+        maxWidth: CGFloat = GymLayout.dashboardMaxWidth,
+        alignment: Alignment = .top,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.maxWidth = maxWidth
+        self.alignment = alignment
+        self.content = content
+    }
+
+    var body: some View {
+        content()
+            .padding(GymLayout.margin(horizontalSizeClass: horizontalSizeClass))
+            .frame(maxWidth: maxWidth, alignment: alignment)
+            .frame(maxWidth: .infinity, alignment: alignment)
     }
 }
 

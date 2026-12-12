@@ -36,11 +36,12 @@ struct WorkoutsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    activeSplitCard
-                    myWorkoutsSection
+                GymPage {
+                    VStack(alignment: .leading, spacing: 24) {
+                        activeSplitCard
+                        myWorkoutsSection
+                    }
                 }
-                .padding(20)
             }
             .gymVerticalScroll()
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -243,11 +244,10 @@ struct WorkoutsView: View {
                     Text("Start")
                         .font(.subheadline.weight(.bold))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
                         .background(GymTheme.accent, in: RoundedRectangle(cornerRadius: 10))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(.white)
                 }
                 .buttonStyle(BounceButtonStyle())
                 .accessibilityLabel("Start \(template.name)")

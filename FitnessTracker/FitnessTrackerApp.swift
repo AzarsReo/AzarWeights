@@ -59,11 +59,9 @@ private struct RootView: View {
         Group {
             if hasCompletedOnboarding {
                 MainTabView()
-                    .azarArcWatermark(aboveTabBar: true)
                     .transition(.opacity)
             } else {
                 OnboardingView()
-                    .azarArcWatermark()
                     .transition(.opacity)
             }
         }

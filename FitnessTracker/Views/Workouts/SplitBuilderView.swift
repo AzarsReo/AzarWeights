@@ -99,7 +99,6 @@ struct SplitBuilderView: View {
                         .accessibilityLabel("Save")
                 }
             }
-            .azarArcWatermark()
         }
     }
 

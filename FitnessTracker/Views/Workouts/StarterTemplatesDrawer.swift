@@ -125,7 +125,6 @@ struct StarterTemplatesDrawer: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.85)
                     .multilineTextAlignment(.leading)
                 Text("\(template.orderedExercises.count) lifts")
                     .font(.caption2)

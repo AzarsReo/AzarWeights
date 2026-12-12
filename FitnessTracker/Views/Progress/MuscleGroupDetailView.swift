@@ -16,7 +16,8 @@ struct MuscleGroupDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            GymPage {
+            VStack(alignment: .leading, spacing: 24) {
                 summaryHeader
 
                 if groupPlateau {
@@ -57,7 +58,7 @@ struct MuscleGroupDetailView: View {
                     }
                 }
             }
-            .padding(20)
+            }
         }
         .gymVerticalScroll()
         .background(GymTheme.background.ignoresSafeArea())

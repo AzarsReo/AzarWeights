@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 enum AppTab: Int, CaseIterable, Hashable, Identifiable {
     case home
@@ -31,15 +32,27 @@ enum AppTab: Int, CaseIterable, Hashable, Identifiable {
 /// Root 4-tab shell. Swipe horizontally between pages; tab bar stays as the non-gesture alternative.
 struct MainTabView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var selectedTab: AppTab = .home
+
+    /// Phone keeps swipe paging. iPad uses the system tab bar — paging fights the pointer and the back swipe.
+    private var usesSystemTabs: Bool {
+        reduceMotion || horizontalSizeClass == .regular
+    }
+
+    init() {
+        SystemTabBarChrome.apply()
+    }
 
     var body: some View {
         Group {
-            if reduceMotion {
-                // System tabs only — no page slide when Reduce Motion is on.
+            if usesSystemTabs {
+                // System tabs: Reduce Motion, and regular width (iPad).
                 TabView(selection: $selectedTab) {
                     tabRoots
                 }
+                .toolbarBackground(Color.black, for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
             } else {
                 TabView(selection: $selectedTab) {
                     HomeView()
@@ -53,13 +66,17 @@ struct MainTabView: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 .animation(GymMotion.travel, value: selectedTab)
+                .ignoresSafeArea(.keyboard, edges: .bottom)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     GymTabBar(selection: $selectedTab)
                 }
             }
         }
+        // Keep the page switcher on the screen bottom. Logging a set brings up
+        // the keyboard over the bar; the bar itself does not travel with it.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .tint(Color.brandAccent)
-        .accessibilityHint(reduceMotion ? "" : "Swipe left or right to move between Home, Workouts, Calendar, and Progress.")
+        .accessibilityHint(usesSystemTabs ? "" : "Swipe left or right to move between Home, Workouts, Calendar, and Progress.")
     }
 
     @ViewBuilder
@@ -96,11 +113,11 @@ private struct GymTabBar: View {
                 } label: {
                     VStack(spacing: 4) {
                         Image(systemName: tab.systemImage)
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.body.weight(.semibold))
                         Text(tab.title)
-                            .font(.caption2.weight(selection == tab ? .semibold : .regular))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .font(.caption.weight(selection == tab ? .semibold : .regular))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .foregroundStyle(selection == tab ? GymTheme.accent : Color.secondary)
@@ -113,13 +130,31 @@ private struct GymTabBar: View {
         }
         .padding(.top, 8)
         .padding(.bottom, 4)
-        .background(
-            GymTheme.card
-                .shadow(color: .black.opacity(0.25), radius: 8, y: -2)
+        .background {
+            Color.black
                 .ignoresSafeArea(edges: .bottom)
-        )
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(Color.white.opacity(0.28))
+                        .frame(height: 2)
+                }
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Main tabs")
+    }
+}
+
+/// Opaque black tab bar with a hairline, including the system bar used when Reduce Motion is on.
+private enum SystemTabBarChrome {
+    static func apply() {
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = .black
+        appearance.shadowColor = UIColor(white: 1, alpha: 0.28)
+        let tabBar = UITabBar.appearance()
+        tabBar.standardAppearance = appearance
+        tabBar.scrollEdgeAppearance = appearance
     }
 }
 
