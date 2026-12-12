@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 
 /// Victory character image for the Workout Complete screen.
-/// Resolution order: Documents override (user pick/drop) → bundled `Images/victory-character.jpg` → nil (drawn Arc mascot).
+/// Resolution order: Documents override (user pick/drop) → bundled `Resources/Images/victory-character.jpg` → nil (drawn Arc mascot).
 enum VictoryCharacterStore {
     static let fileName = "victory-character.jpg"
     static let bundleResourceName = "victory-character"

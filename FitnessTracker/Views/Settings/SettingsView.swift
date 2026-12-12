@@ -68,7 +68,7 @@ struct SettingsView: View {
             } header: {
                 Text("Workout complete character")
             } footer: {
-                Text("Bundled image lives in Images/. Drop or pick another photo from this phone to override it. The app does not download characters from the web.")
+                Text("Bundled image lives in Resources/Images. Drop or pick another photo from this phone to override it. The app does not download characters from the web.")
             }
             .dropDestination(for: ImportedProgressPhoto.self) { items, _ in
                 guard let first = items.first else { return false }
