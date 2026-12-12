@@ -27,7 +27,18 @@ targets:
           - "**/.DS_Store"
           - "skills/**"
           - "Skills/**"
+          - "node_modules/**"
+          - "package.json"
+          - "package-lock.json"
           - "**/*.md"
+          - "**/*.js"
+          - "**/*.ts"
+          - "**/*.tsx"
+          - "**/*.jsx"
+          - "**/*.css"
+          - "**/*.html"
+          - "**/*.yml"
+          - "**/*.yaml"
     resources:
       - path: FitnessTracker/Resources/Images
         type: folder

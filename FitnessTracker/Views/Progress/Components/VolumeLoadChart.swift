@@ -1,53 +1,103 @@
 import SwiftUI
 import Charts
 
-/// Dual-axis style: heaviest working set (bars) + total volume load (line).
+/// Peak load and volume as small multiples (skill: avoid dual-axis charts).
 struct VolumeLoadChart: View {
     var metrics: [ProgressCalculator.SessionMetrics] = []
     var unitAbbreviation: String = "lbs"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Peak Load + Volume")
+            Text("Load & Volume")
                 .font(.title3.bold())
+            Text("Peak set weight and total volume over sessions — separate scales, same dates.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
             if metrics.isEmpty {
                 emptyState
             } else {
-                Chart {
-                    ForEach(metrics) { point in
-                        BarMark(
-                            x: .value("Date", point.date),
-                            y: .value("Peak", point.peakLoad)
-                        )
-                        .foregroundStyle(GymTheme.info.opacity(0.7))
+                VStack(alignment: .leading, spacing: 20) {
+                    smallMultiple(
+                        title: "Peak load (\(unitAbbreviation))",
+                        accessibility: peakAccessibility
+                    ) {
+                        ForEach(metrics) { point in
+                            BarMark(
+                                x: .value("Date", point.date),
+                                y: .value("Peak", point.peakLoad)
+                            )
+                            .foregroundStyle(GymChartPalette.secondary.opacity(0.85))
+                        }
+                    }
 
-                        LineMark(
-                            x: .value("Date", point.date),
-                            y: .value("Volume", normalizedVolume(point.volumeLoad))
-                        )
-                        .foregroundStyle(GymTheme.accent)
-                        .symbol(Circle().strokeBorder(lineWidth: 2))
+                    smallMultiple(
+                        title: "Session volume (\(unitAbbreviation))",
+                        accessibility: volumeAccessibility
+                    ) {
+                        ForEach(metrics) { point in
+                            AreaMark(
+                                x: .value("Date", point.date),
+                                y: .value("Volume", point.volumeLoad)
+                            )
+                            .interpolationMethod(.catmullRom)
+                            .foregroundStyle(GymChartPalette.primary.opacity(0.22))
+                            LineMark(
+                                x: .value("Date", point.date),
+                                y: .value("Volume", point.volumeLoad)
+                            )
+                            .interpolationMethod(.catmullRom)
+                            .foregroundStyle(GymChartPalette.primary)
+                            PointMark(
+                                x: .value("Date", point.date),
+                                y: .value("Volume", point.volumeLoad)
+                            )
+                            .foregroundStyle(GymChartPalette.primary)
+                            .symbolSize(28)
+                        }
                     }
                 }
-                .chartForegroundStyleScale([
-                    "Peak": GymTheme.info,
-                    "Volume": GymTheme.accent
-                ])
-                .chartYAxisLabel(unitAbbreviation)
-                .frame(height: 180)
-                Text("Bars = peak load · Line = volume (scaled)")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
             }
         }
     }
 
-    /// Scale volume roughly into peak-load range for shared axis readability.
-    private func normalizedVolume(_ volume: Double) -> Double {
-        let maxPeak = metrics.map(\.peakLoad).max() ?? 1
-        let maxVol = metrics.map(\.volumeLoad).max() ?? 1
-        guard maxVol > 0 else { return 0 }
-        return volume / maxVol * maxPeak
+    private func smallMultiple<Content: ChartContent>(
+        title: String,
+        accessibility: String,
+        @ChartContentBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+            Chart {
+                content()
+            }
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine().foregroundStyle(GymChartPalette.grid)
+                    AxisValueLabel().foregroundStyle(GymChartPalette.axis)
+                }
+            }
+            .chartYAxis {
+                AxisMarks { _ in
+                    AxisGridLine().foregroundStyle(GymChartPalette.grid)
+                    AxisValueLabel().foregroundStyle(GymChartPalette.axis)
+                }
+            }
+            .frame(height: 140)
+            .accessibilityLabel(accessibility)
+        }
+    }
+
+    private var peakAccessibility: String {
+        guard let last = metrics.last else { return "Peak load chart with no data" }
+        let best = metrics.map(\.peakLoad).max() ?? last.peakLoad
+        return "Peak load trend. Latest \(String(format: "%.0f", last.peakLoad)) \(unitAbbreviation), best \(String(format: "%.0f", best))."
+    }
+
+    private var volumeAccessibility: String {
+        guard let last = metrics.last else { return "Volume chart with no data" }
+        return "Session volume trend. Latest \(String(format: "%.0f", last.volumeLoad)) \(unitAbbreviation)."
     }
 
     private var emptyState: some View {

@@ -6,7 +6,7 @@ private enum ProgressRoute: Hashable {
     case muscle(MuscleGroup)
 }
 
-/// Progress landing dashboard.
+/// Progress landing — purpose-first story, then calendar rhythm, muscle comparison, lift trends.
 struct ProgressOverviewView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -21,41 +21,32 @@ struct ProgressOverviewView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 GymPage {
-                VStack(alignment: .leading, spacing: 24) {
-                    weeklySummaryStrip
+                    VStack(alignment: .leading, spacing: 24) {
+                        insightHeader
+                        weekComparison
 
-                    if plateauAlertsEnabled && !viewModel.alerts.isEmpty {
-                        VStack(alignment: .leading, spacing: 16) {
-                            Text("Alerts")
-                                .font(.title3.bold())
-                            ForEach(viewModel.alerts.prefix(5)) { alert in
-                                Button {
-                                    if let id = alert.exerciseID {
-                                        path.append(ProgressRoute.lift(id))
-                                    } else if let group = alert.muscleGroup {
-                                        path.append(ProgressRoute.muscle(group))
-                                    }
-                                } label: {
-                                    PlateauAlertCard(
-                                        status: alert.status,
-                                        message: alert.message,
-                                        suggestion: alert.suggestion
-                                    )
-                                }
-                                .buttonStyle(.plain)
+                        if plateauAlertsEnabled && !viewModel.alerts.isEmpty {
+                            alertsSection
+                        }
+
+                        chartCard {
+                            TrainingCalendarHeatmap(
+                                days: viewModel.calendarDays,
+                                unitAbbreviation: weightUnit.abbreviation
+                            )
+                        }
+
+                        chartCard {
+                            MuscleVolumeBarChart(
+                                rows: viewModel.muscleBarRows,
+                                unitAbbreviation: weightUnit.abbreviation
+                            ) { group in
+                                path.append(ProgressRoute.muscle(group))
                             }
                         }
-                    }
 
-                    MuscleHeatmapView(
-                        volumes: viewModel.muscleVolumes,
-                        statuses: viewModel.muscleStatuses
-                    ) { group in
-                        path.append(ProgressRoute.muscle(group))
+                        liftsSection
                     }
-
-                    liftsSection
-                }
                 }
             }
             .gymVerticalScroll()
@@ -85,53 +76,140 @@ struct ProgressOverviewView: View {
         }
     }
 
-    private var weeklySummaryStrip: some View {
+    private var insightHeader: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("This week")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(GymChartPalette.primary)
+                .textCase(.uppercase)
+            Text(viewModel.insightHeadline)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(GymTheme.card)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(GymChartPalette.primary.opacity(0.22), lineWidth: 1)
+                }
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Week vs prior week — labeled comparison bars (not a 6-chip dashboard).
+    private var weekComparison: some View {
         let s = viewModel.weeklySummary
-        return VStack(alignment: .leading, spacing: 16) {
-            Text("This Week")
+        let maxVolume = max(s.totalVolume, s.priorWeekVolume, 1)
+        return VStack(alignment: .leading, spacing: 14) {
+            Text("Volume vs last week")
                 .font(.title3.bold())
-            LazyVGrid(columns: summaryColumns, spacing: 8) {
-                summaryChip("Volume", String(format: "%.0f", s.totalVolume))
-                summaryChip("Workouts", "\(s.workoutCount)")
-                summaryChip("PRs", "\(s.prCount)")
-                summaryChip("Up", "\(s.trendingUp)", color: GymTheme.accent)
-                summaryChip("Flat", "\(s.trendingFlat)", color: GymTheme.warning)
-                summaryChip("Down", "\(s.trendingDown)", color: GymTheme.danger)
+
+            comparisonBar(
+                title: "This week",
+                valueLabel: String(format: "%.0f %@", s.totalVolume, weightUnit.abbreviation),
+                fraction: s.totalVolume / maxVolume,
+                tint: GymChartPalette.primary
+            )
+            comparisonBar(
+                title: "Last week",
+                valueLabel: String(format: "%.0f %@", s.priorWeekVolume, weightUnit.abbreviation),
+                fraction: s.priorWeekVolume / maxVolume,
+                tint: GymChartPalette.secondary.opacity(0.75)
+            )
+
+            HStack(spacing: 16) {
+                metricPill(title: "Workouts", value: "\(s.workoutCount)", caption: "vs \(s.priorWeekWorkoutCount) prior")
+                metricPill(title: "PRs", value: "\(s.prCount)", caption: "this week")
+                metricPill(
+                    title: "Trend",
+                    value: "\(s.trendingUp)↑",
+                    caption: "\(s.trendingFlat)= · \(s.trendingDown)↓"
+                )
             }
         }
         .padding(16)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    /// Two columns on the phone so labels stay full size. One row of six on iPad.
-    private var summaryColumns: [GridItem] {
-        let count = horizontalSizeClass == .regular ? 6 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: 8), count: count)
-    }
-
-    private func summaryChip(_ title: String, _ value: String, color: Color = .primary) -> some View {
-        VStack(alignment: .center, spacing: 4) {
-            Text(value)
-                .font(.title3.monospacedDigit().weight(.semibold))
-                .foregroundStyle(color)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
+    private func comparisonBar(
+        title: String,
+        valueLabel: String,
+        fraction: Double,
+        tint: Color
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                Spacer()
+                Text(valueLabel)
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(GymTheme.cardElevated)
+                    Capsule()
+                        .fill(tint)
+                        .frame(width: max(8, geo.size.width * min(1, max(0, fraction))))
+                }
+            }
+            .frame(height: 10)
+            .accessibilityLabel("\(title): \(valueLabel)")
         }
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
-        .padding(.vertical, 16)
-        .padding(.horizontal, 8)
-        .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func metricPill(title: String, value: String, caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.headline.monospacedDigit())
+            Text(caption)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var alertsSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Alerts")
+                .font(.title3.bold())
+            ForEach(viewModel.alerts.prefix(5)) { alert in
+                Button {
+                    if let id = alert.exerciseID {
+                        path.append(ProgressRoute.lift(id))
+                    } else if let group = alert.muscleGroup {
+                        path.append(ProgressRoute.muscle(group))
+                    }
+                } label: {
+                    PlateauAlertCard(
+                        status: alert.status,
+                        message: alert.message,
+                        suggestion: alert.suggestion
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private var liftsSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Lifts")
                 .font(.title3.bold())
+            Text("Sparklines show recent e1RM direction. Open a lift for full charts.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
             if viewModel.liftRows.isEmpty {
                 emptyCard(
                     symbol: viewModel.hasCardioHistory ? "figure.run" : "dumbbell",
@@ -147,7 +225,7 @@ struct ProgressOverviewView: View {
                     }
                 }
             } else {
-                VStack(spacing: 16) {
+                VStack(spacing: 12) {
                     ForEach(viewModel.liftRows) { row in
                         liftRow(row)
                     }
@@ -167,7 +245,7 @@ struct ProgressOverviewView: View {
         Button {
             path.append(ProgressRoute.lift(row.id))
         } label: {
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(row.exercise.name)
                         .font(.headline)
@@ -179,16 +257,27 @@ struct ProgressOverviewView: View {
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
+                    ProgressStatusBadge(status: row.status)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                ProgressStatusBadge(status: row.status)
-                    .fixedSize()
+
+                LiftSparkline(
+                    values: row.sparkline,
+                    accessibilityName: row.exercise.name
+                )
             }
             .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+
+    private func chartCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func emptyCard(symbol: String, title: String, message: String) -> some View {
@@ -206,7 +295,7 @@ struct ProgressOverviewView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func refresh() {

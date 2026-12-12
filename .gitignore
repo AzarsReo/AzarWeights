@@ -21,3 +21,8 @@ xcuserdata/
 # Editor
 *.swp
 *~
+
+# JS skill scratch / accidental installs
+node_modules/
+package.json
+package-lock.json

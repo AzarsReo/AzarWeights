@@ -54,6 +54,31 @@ enum GymTheme {
     }
 }
 
+/// Colorblind-safe chart tokens (IBM palette) for Progress visualizations.
+/// Prefer these over red/green pairs; always pair color with labels or shapes.
+enum GymChartPalette {
+    static let blue = Color(red: 0.39, green: 0.56, blue: 1.0)       // #648FFF
+    static let purple = Color(red: 0.47, green: 0.37, blue: 0.94)    // #785EF0
+    static let magenta = Color(red: 0.86, green: 0.15, blue: 0.50)   // #DC267F
+    static let orange = Color(red: 0.996, green: 0.38, blue: 0.0)    // #FE6100
+    static let yellow = Color(red: 1.0, green: 0.69, blue: 0.0)      // #FFB000
+
+    static let primary = blue
+    static let secondary = purple
+    static let tertiary = orange
+    static let emphasis = yellow
+    static let alert = magenta
+
+    static let grid = Color.white.opacity(0.08)
+    static let axis = Color.secondary
+
+    /// Single-hue sequential scale for heatmaps / volume intensity (colorblind-safe).
+    static func volumeFill(intensity: Double) -> Color {
+        let t = min(1, max(0, intensity))
+        return blue.opacity(0.12 + t * 0.78)
+    }
+}
+
 /// Page widths and margins. Phone stays full width; iPad and landscape stop stretching a phone column.
 enum GymLayout {
     /// Cards and dashboards. Uses the width without running edge to edge.

@@ -99,62 +99,117 @@ struct MainTabView: View {
     }
 }
 
-/// Bottom destinations with icon + label; mirrors system tab bar, keeps swipe discoverable.
+/// Floating capsule destinations — soft material instead of a hard hairline shelf.
 private struct GymTabBar: View {
     @Binding var selection: AppTab
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var tabNamespace
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             ForEach(AppTab.allCases) { tab in
-                Button {
-                    withAnimation(GymMotion.travel) {
-                        selection = tab
-                    }
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: tab.systemImage)
-                            .font(.body.weight(.semibold))
-                        Text(tab.title)
-                            .font(.caption.weight(selection == tab ? .semibold : .regular))
-                            .lineLimit(2)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(selection == tab ? GymTheme.accent : Color.secondary)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(selection == tab ? [.isSelected, .isButton] : .isButton)
+                tabButton(tab)
             }
         }
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
         .background {
-            Color.black
-                .ignoresSafeArea(edges: .bottom)
-                .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.28))
-                        .frame(height: 2)
+            Capsule(style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.22),
+                                    Color.brandAccent.opacity(0.18),
+                                    Color.white.opacity(0.06)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
                 }
+                .shadow(color: Color.brandAccent.opacity(0.18), radius: 16, y: 4)
+                .shadow(color: Color.black.opacity(0.45), radius: 12, y: 6)
         }
+        // Soft fade into content above the bar — no hard divider line.
+        .background(alignment: .top) {
+            LinearGradient(
+                colors: [
+                    Color.clear,
+                    Color.black.opacity(0.55)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 28)
+            .offset(y: -22)
+            .allowsHitTesting(false)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 6)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Main tabs")
     }
+
+    private func tabButton(_ tab: AppTab) -> some View {
+        let isSelected = selection == tab
+        return Button {
+            withAnimation(reduceMotion ? GymMotion.reduced : GymMotion.travel) {
+                selection = tab
+            }
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: tab.systemImage)
+                    .font(.body.weight(.semibold))
+                    .symbolEffect(.bounce, value: isSelected && !reduceMotion)
+                Text(tab.title)
+                    .font(.caption2.weight(isSelected ? .semibold : .regular))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(isSelected ? Color.white : Color.secondary)
+            .background {
+                if isSelected {
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.brandAccent.opacity(0.95),
+                                    Color.brandAccent.opacity(0.72)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .matchedGeometryEffect(id: "selectedTab", in: tabNamespace)
+                        .shadow(color: Color.brandAccent.opacity(0.45), radius: 8, y: 2)
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tab.title)
+        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+    }
 }
 
-/// Opaque black tab bar with a hairline, including the system bar used when Reduce Motion is on.
+/// Soft system tab chrome for Reduce Motion / iPad — no bright hairline shelf.
 private enum SystemTabBarChrome {
     static func apply() {
         let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = .black
-        appearance.shadowColor = UIColor(white: 1, alpha: 0.28)
+        appearance.configureWithTransparentBackground()
+        appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
+        appearance.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        appearance.shadowColor = .clear
         let tabBar = UITabBar.appearance()
         tabBar.standardAppearance = appearance
         tabBar.scrollEdgeAppearance = appearance
+        tabBar.isTranslucent = true
     }
 }
 
