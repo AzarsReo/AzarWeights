@@ -27,7 +27,12 @@ targets:
           - "**/.DS_Store"
           - "skills/**"
           - "Skills/**"
+          - "Images/**"
           - "**/*.md"
+    resources:
+      - path: FitnessTracker/Images
+        excludes:
+          - "**/.DS_Store"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.Azarfitnesstracker.app

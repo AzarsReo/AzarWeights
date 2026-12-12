@@ -12,6 +12,8 @@ enum SettingsKeys {
     static let seedVersion = "settings.seedVersion"
     /// Local push for confirmed plateaus (Progress tab). Default `true`.
     static let plateauNotificationsEnabled = "settings.plateauNotificationsEnabled"
+    /// Display name for the user's custom victory character (Photos import). Empty = default Arc.
+    static let victoryCharacterName = "settings.victoryCharacterName"
 }
 
 /// Stored and displayed weight unit. Logged `SetLog.weight` values are in this unit at log time

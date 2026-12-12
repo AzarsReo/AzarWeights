@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Original Azar Arc gym mascot — anime-inspired, not based on any existing IP.
 /// Drawn in SwiftUI so limbs can animate without external assets.
@@ -249,6 +250,10 @@ struct VictorySparkBurst: View {
 /// Full celebration stage used on the Workout Complete screen.
 struct WorkoutVictoryStage: View {
     var prCount: Int
+    /// Optional override; when nil the stage loads from `VictoryCharacterStore`.
+    var customImage: UIImage? = nil
+    var characterName: String = ""
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var appeared = false
@@ -256,17 +261,40 @@ struct WorkoutVictoryStage: View {
     @State private var auraPulse: CGFloat = 0
     @State private var sparkProgress: CGFloat = 0
     @State private var showCopy = false
+    @State private var showSpeech = false
+    @State private var resolvedImage: UIImage?
+
+    private var displayName: String {
+        let trimmed = characterName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+        // Keep names user-supplied — never invent a copyrighted character label.
+        return resolvedImage == nil ? "Arc" : "Your champ"
+    }
+
+    private var usingCustom: Bool { resolvedImage != nil }
 
     var body: some View {
         VStack(spacing: 8) {
-            ZStack {
-                WorkoutVictoryCharacter(
-                    poseProgress: poseProgress,
-                    auraPulse: auraPulse,
-                    prefersReducedMotion: reduceMotion
-                )
-                VictorySparkBurst(progress: sparkProgress)
-                    .frame(width: 220, height: 260)
+            ZStack(alignment: .top) {
+                ZStack {
+                    if let resolvedImage {
+                        customPortrait(resolvedImage)
+                    } else {
+                        WorkoutVictoryCharacter(
+                            poseProgress: poseProgress,
+                            auraPulse: auraPulse,
+                            prefersReducedMotion: reduceMotion
+                        )
+                    }
+                    VictorySparkBurst(progress: sparkProgress)
+                        .frame(width: 220, height: 260)
+                }
+
+                if showSpeech {
+                    speechBubble
+                        .offset(y: usingCustom ? -8 : -4)
+                        .transition(.scale(scale: 0.85).combined(with: .opacity))
+                }
             }
             .opacity(appeared ? 1 : 0)
             .offset(y: appeared ? 0 : 36)
@@ -285,9 +313,67 @@ struct WorkoutVictoryStage: View {
                 .padding(.horizontal, 28)
                 .opacity(showCopy ? 1 : 0)
         }
-        .onAppear(perform: runEntrance)
+        .onAppear {
+            if resolvedImage == nil {
+                resolvedImage = customImage ?? VictoryCharacterStore.loadImage()
+            }
+            runEntrance()
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(headline). \(subhead)")
+        .accessibilityLabel("\(headline). \(congratulation). \(subhead)")
+    }
+
+    private func customPortrait(_ image: UIImage) -> some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.brandAccent.opacity(0.4 * Double(auraPulse)),
+                            Color.brandAccent.opacity(0.1 * Double(auraPulse)),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 40,
+                        endRadius: 130
+                    )
+                )
+                .frame(width: 240, height: 240)
+                .scaleEffect(0.9 + 0.12 * auraPulse)
+
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 168, height: 168)
+                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .stroke(Color.brandAccent.opacity(0.85), lineWidth: 3)
+                }
+                .shadow(color: Color.brandAccent.opacity(0.35), radius: 16, y: 6)
+                .rotationEffect(.degrees(appeared ? (reduceMotion ? 0 : -2) : 8))
+                .scaleEffect(0.92 + 0.08 * poseProgress)
+        }
+        .frame(width: 220, height: 260)
+    }
+
+    private var speechBubble: some View {
+        Text(congratulation)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.primary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(GymTheme.cardElevated)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(Color.brandAccent.opacity(0.35), lineWidth: 1)
+                    }
+            )
+            .padding(.horizontal, 24)
+            .offset(y: usingCustom ? 8 : 0)
     }
 
     private var headline: String {
@@ -297,7 +383,19 @@ struct WorkoutVictoryStage: View {
         return "Workout Complete"
     }
 
+    private var congratulation: String {
+        if prCount > 0 {
+            return "\(displayName): \"That PR is yours. Incredible!\""
+        }
+        return "\(displayName): \"You finished strong — congrats!\""
+    }
+
     private var subhead: String {
+        if usingCustom {
+            return prCount > 0
+                ? "\(displayName) saw that grind. Session locked."
+                : "\(displayName) is celebrating with you."
+        }
         if prCount > 0 {
             return "Arc says you earned that one. Lock it in."
         }
@@ -311,6 +409,7 @@ struct WorkoutVictoryStage: View {
             auraPulse = 0.6
             sparkProgress = 0
             showCopy = true
+            showSpeech = true
             return
         }
 
@@ -324,7 +423,10 @@ struct WorkoutVictoryStage: View {
             auraPulse = 1
             sparkProgress = 1
         }
-        withAnimation(GymMotion.entrance.delay(0.18)) {
+        withAnimation(GymMotion.entrance.delay(0.12)) {
+            showSpeech = true
+        }
+        withAnimation(GymMotion.entrance.delay(0.22)) {
             showCopy = true
         }
     }

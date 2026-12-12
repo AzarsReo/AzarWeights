@@ -7,6 +7,7 @@ struct ActiveSessionView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
+    @AppStorage(SettingsKeys.victoryCharacterName) private var victoryCharacterName = ""
 
     @Bindable var viewModel: SessionViewModel
     @State private var expandedExerciseID: UUID?
@@ -659,8 +660,11 @@ struct ActiveSessionView: View {
 
                 ScrollView {
                     VStack(spacing: 20) {
-                        WorkoutVictoryStage(prCount: viewModel.summaryPRCount)
-                            .padding(.top, 12)
+                        WorkoutVictoryStage(
+                            prCount: viewModel.summaryPRCount,
+                            characterName: victoryCharacterName
+                        )
+                        .padding(.top, 12)
 
                         summaryStatsBlock
                             .padding(.horizontal, 24)
