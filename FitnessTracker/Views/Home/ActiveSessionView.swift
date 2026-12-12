@@ -643,75 +643,71 @@ struct ActiveSessionView: View {
 
     private var summaryView: some View {
         GeometryReader { geo in
-        ScrollView {
-        VStack(spacing: 24) {
-            Spacer()
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(GymTheme.accent)
-                .emphasizeOnAppear()
-            Text("Workout Complete")
-                .font(.largeTitle.bold())
+            ZStack {
+                // Atmospheric backdrop — soft radial glow behind the mascot.
+                RadialGradient(
+                    colors: [
+                        Color.brandAccent.opacity(0.22),
+                        Color.brandAccent.opacity(0.06),
+                        GymTheme.background
+                    ],
+                    center: .top,
+                    startRadius: 40,
+                    endRadius: max(geo.size.height * 0.55, 280)
+                )
+                .ignoresSafeArea()
 
-            VStack(spacing: 12) {
-                summaryRow("Duration", DurationFormat.string(from: viewModel.summaryDuration))
-                if viewModel.summaryVolume > 0 {
-                    summaryRow(
-                        "Volume",
-                        String(format: "%.0f %@", viewModel.summaryVolume, weightUnit.abbreviation)
-                    )
-                }
-                if let session = viewModel.session, session.totalCardioSeconds > 0 {
-                    summaryRow("Cardio", CardioFormat.minutesLabel(session.totalCardioSeconds))
-                }
-                summaryRow("PRs", "\(viewModel.summaryPRCount)")
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity)
-            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal, 24)
+                ScrollView {
+                    VStack(spacing: 20) {
+                        WorkoutVictoryStage(prCount: viewModel.summaryPRCount)
+                            .padding(.top, 12)
 
-            if viewModel.shouldOfferSaveWorkout {
-                if viewModel.workoutSaveCompleted {
-                    Label("Saved to My Workouts", systemImage: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GymTheme.accent)
+                        summaryStatsBlock
+                            .padding(.horizontal, 24)
+
+                        if viewModel.shouldOfferSaveWorkout {
+                            if viewModel.workoutSaveCompleted {
+                                Label("Saved to My Workouts", systemImage: "checkmark.circle.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(GymTheme.accent)
+                                    .padding(.horizontal, 24)
+                            } else {
+                                Button {
+                                    saveWorkoutName = viewModel.suggestedWorkoutName
+                                    showSaveWorkoutAlert = true
+                                } label: {
+                                    Label("Save for Later", systemImage: "square.and.arrow.down")
+                                        .font(.headline)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 16)
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(GymTheme.accent)
+                                .padding(.horizontal, 24)
+                            }
+                        }
+
+                        Spacer(minLength: 12)
+
+                        Button {
+                            viewModel.showSummary = false
+                            viewModel.session = nil
+                            dismiss()
+                        } label: {
+                            Text("Done")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(GymTheme.accent)
                         .padding(.horizontal, 24)
-                } else {
-                    Button {
-                        saveWorkoutName = viewModel.suggestedWorkoutName
-                        showSaveWorkoutAlert = true
-                    } label: {
-                        Label("Save for Later", systemImage: "square.and.arrow.down")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
+                        .padding(.bottom, 28)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(GymTheme.accent)
-                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
+                .gymVerticalScroll()
             }
-
-            Spacer(minLength: 0)
-
-            Button {
-                viewModel.showSummary = false
-                viewModel.session = nil
-                dismiss()
-            } label: {
-                Text("Done")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(GymTheme.accent)
-            .padding(24)
-        }
-        .frame(maxWidth: .infinity, minHeight: geo.size.height)
-        }
-        .gymVerticalScroll()
         }
         .alert("Save Workout", isPresented: $showSaveWorkoutAlert) {
             TextField("Workout name", text: $saveWorkoutName)
@@ -722,6 +718,42 @@ struct ActiveSessionView: View {
         } message: {
             Text("Save this workout to My Workouts so you can run it again anytime.")
         }
+    }
+
+    private var summaryStatsBlock: some View {
+        VStack(spacing: 0) {
+            summaryRow("Duration", DurationFormat.string(from: viewModel.summaryDuration))
+            summaryDivider
+            if viewModel.summaryVolume > 0 {
+                summaryRow(
+                    "Volume",
+                    String(format: "%.0f %@", viewModel.summaryVolume, weightUnit.abbreviation)
+                )
+                summaryDivider
+            }
+            if let session = viewModel.session, session.totalCardioSeconds > 0 {
+                summaryRow("Cardio", CardioFormat.minutesLabel(session.totalCardioSeconds))
+                summaryDivider
+            }
+            summaryRow("PRs", "\(viewModel.summaryPRCount)")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(GymTheme.card.opacity(0.85))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(Color.brandAccent.opacity(0.22), lineWidth: 1)
+                }
+        )
+    }
+
+    private var summaryDivider: some View {
+        Rectangle()
+            .fill(Color.white.opacity(0.06))
+            .frame(height: 1)
+            .padding(.vertical, 10)
     }
 
     private func rpeField(for set: SetLog) -> some View {
@@ -758,7 +790,9 @@ struct ActiveSessionView: View {
             Spacer()
             Text(value)
                 .font(.headline.monospacedDigit())
+                .foregroundStyle(.primary)
         }
+        .padding(.vertical, 4)
     }
 }
 
