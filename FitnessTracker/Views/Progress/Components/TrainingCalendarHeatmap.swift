@@ -27,7 +27,7 @@ struct TrainingCalendarHeatmap: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Training Rhythm")
                 .font(.title3.bold())
-            Text("Last \(days.isEmpty ? 84 : days.count) days — filled cells are days you trained.")
+            Text("\(monthCaption) — filled cells are days you trained.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -62,6 +62,11 @@ struct TrainingCalendarHeatmap: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(summaryLabel)
+    }
+
+    private var monthCaption: String {
+        guard let first = days.first else { return "This month" }
+        return first.date.formatted(.dateTime.month(.wide).year())
     }
 
     /// Leading blanks so the first day aligns to the calendar weekday column.
@@ -107,15 +112,15 @@ struct TrainingCalendarHeatmap: View {
 
     private var summaryLabel: String {
         let trained = days.filter { $0.workoutCount > 0 }.count
-        return "Training rhythm calendar. \(trained) days with workouts in the recent window."
+        return "Training rhythm for \(monthCaption). \(trained) days trained."
     }
 }
 
 #Preview {
     let cal = Calendar.current
     let start = cal.startOfDay(for: .now)
-    let sample: [TrainingCalendarHeatmap.DayCell] = (0..<84).compactMap { offset in
-        guard let date = cal.date(byAdding: .day, value: offset - 83, to: start) else { return nil }
+    let sample: [TrainingCalendarHeatmap.DayCell] = (0..<28).compactMap { offset in
+        guard let date = cal.date(byAdding: .day, value: offset - 27, to: start) else { return nil }
         let count = [0, 0, 1, 0, 2, 1, 0][offset % 7]
         return .init(date: date, workoutCount: count, volume: Double(count) * 8000)
     }

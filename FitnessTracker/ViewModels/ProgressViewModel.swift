@@ -185,21 +185,23 @@ final class ProgressViewModel {
             }
         }
         weeklySummary = summary
-        calendarDays = buildCalendarDays(completed: completed, displayUnit: displayUnit, dayCount: 84)
+        calendarDays = buildCalendarDays(completed: completed, displayUnit: displayUnit)
     }
 
     func lifts(for group: MuscleGroup) -> [LiftRow] {
         liftRows.filter { $0.exercise.muscleGroupEnum == group }
     }
 
+    /// Current calendar month (rest vs trained).
     private func buildCalendarDays(
         completed: [WorkoutSession],
-        displayUnit: WeightUnit,
-        dayCount: Int
+        displayUnit: WeightUnit
     ) -> [TrainingCalendarHeatmap.DayCell] {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
-        guard let start = calendar.date(byAdding: .day, value: -(dayCount - 1), to: today) else { return [] }
+        guard let start = calendar.date(from: calendar.dateComponents([.year, .month], from: today)),
+              let dayCount = calendar.range(of: .day, in: .month, for: today)?.count
+        else { return [] }
 
         var countByDay: [Date: Int] = [:]
         var volumeByDay: [Date: Double] = [:]
