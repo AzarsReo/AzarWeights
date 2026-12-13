@@ -121,12 +121,13 @@ struct ProgressOverviewView: View {
             HStack(spacing: 16) {
                 metricPill(title: "Workouts", value: "\(s.workoutCount)", caption: "vs \(s.priorWeekWorkoutCount) prior")
                 metricPill(title: "PRs", value: "\(s.prCount)", caption: "this week")
-                metricPill(
-                    title: "Trend",
-                    value: "\(s.trendingUp)↑",
-                    caption: "\(s.trendingFlat)= · \(s.trendingDown)↓"
-                )
             }
+
+            LiftTrendBreakdown(
+                rising: s.trendingUp,
+                flat: s.trendingFlat,
+                dipping: s.trendingDown
+            )
         }
         .padding(16)
         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))

@@ -19,6 +19,7 @@
 		304E82819AE24BE4EA2E31F5 /* SessionExercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40A059845CD94F48620BC50 /* SessionExercise.swift */; };
 		3B7AE15B436AB748412186D6 /* SampleHistoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5B2339A7708660AA9980CC6 /* SampleHistoryService.swift */; };
 		41D0C70724DBEC7ABB13BA5B /* SessionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED207A2D5A6EC0C373073C1F /* SessionViewModel.swift */; };
+		427184E78AD42774F6C4626A /* LiftTrendBreakdown.swift in Sources */ = {isa = PBXBuildFile; fileRef = 186B5CA71D5E86953199375F /* LiftTrendBreakdown.swift */; };
 		4425AB9710CEEBAD8B309A17 /* ExerciseEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C3CED4C0B8C49EFDE6A664 /* ExerciseEditorSheet.swift */; };
 		4C24865DA4DBA216B207EB0E /* WorkoutTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F662F562E7CD211454BAEBD /* WorkoutTemplate.swift */; };
 		4C37FE933557B6A819C7BFF3 /* MuscleGroupDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8AC947BB84EE8B0279A880E /* MuscleGroupDetailView.swift */; };
@@ -79,6 +80,7 @@
 		02E379414A037674DBF471C8 /* TemplateExercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateExercise.swift; sourceTree = "<group>"; };
 		0C0733B05D79FBAC89466402 /* Charts.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Charts.framework; path = System/Library/Frameworks/Charts.framework; sourceTree = SDKROOT; };
 		0C728B307812AB22F52348F3 /* WorkoutSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSession.swift; sourceTree = "<group>"; };
+		186B5CA71D5E86953199375F /* LiftTrendBreakdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftTrendBreakdown.swift; sourceTree = "<group>"; };
 		243BCED4F17B65FB0FF0332D /* SetLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetLog.swift; sourceTree = "<group>"; };
 		267483E1E52E14DFA91784CC /* FitnessTrackerSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessTrackerSchema.swift; sourceTree = "<group>"; };
 		2DBF58850111FC6BFA7E7705 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -221,6 +223,7 @@
 			children = (
 				5A05164E86A4832C735D047E /* E1RMTrendChart.swift */,
 				F82E5AD63ABC2A85F0BBA711 /* LiftSparkline.swift */,
+				186B5CA71D5E86953199375F /* LiftTrendBreakdown.swift */,
 				6D12E16DD9057AF81871DF44 /* MuscleHeatmapView.swift */,
 				CDA7383A41CE86079DF1112B /* MuscleVolumeBarChart.swift */,
 				BDBA99C101BE44E96F0E421C /* ProgressStatusBadge.swift */,
@@ -458,6 +461,7 @@
 				B47394FE6342F8D65BB4E2C5 /* HomeView.swift in Sources */,
 				E90CC043684AF21F0CCE4890 /* LiftDetailView.swift in Sources */,
 				0A06D3654A3494E7D0633DBC /* LiftSparkline.swift in Sources */,
+				427184E78AD42774F6C4626A /* LiftTrendBreakdown.swift in Sources */,
 				24089ABF05BB159E98331B8F /* MainTabView.swift in Sources */,
 				4C37FE933557B6A819C7BFF3 /* MuscleGroupDetailView.swift in Sources */,
 				800E8B97149F4C5EEE45E28A /* MuscleHeatmapView.swift in Sources */,

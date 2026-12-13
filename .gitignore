@@ -26,3 +26,8 @@ xcuserdata/
 node_modules/
 package.json
 package-lock.json
+
+# Python (CrewAI env)
+.venv/
+__pycache__/
+FitnessTracker/my_crew_name/

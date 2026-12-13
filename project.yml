@@ -28,6 +28,9 @@ targets:
           - "skills/**"
           - "Skills/**"
           - "node_modules/**"
+          - "my_crew_name/**"
+          - "**/.venv/**"
+          - "**/__pycache__/**"
           - "package.json"
           - "package-lock.json"
           - "**/*.md"
@@ -39,6 +42,11 @@ targets:
           - "**/*.html"
           - "**/*.yml"
           - "**/*.yaml"
+          - "**/*.py"
+          - "**/*.pyc"
+          - "**/*.toml"
+          - "**/*.pxi"
+          - "**/*.pyi"
     resources:
       - path: FitnessTracker/Resources/Images
         type: folder
