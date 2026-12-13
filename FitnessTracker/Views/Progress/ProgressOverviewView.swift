@@ -30,10 +30,7 @@ struct ProgressOverviewView: View {
                         }
 
                         chartCard {
-                            TrainingCalendarHeatmap(
-                                days: viewModel.calendarDays,
-                                unitAbbreviation: weightUnit.abbreviation
-                            )
+                            TrainingCalendarHeatmap(days: viewModel.calendarDays)
                         }
 
                         chartCard {

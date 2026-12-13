@@ -1,24 +1,21 @@
 import SwiftUI
 
 /// Calendar heatmap of training days (temporal → daily patterns).
-/// Intensity encodes workout count; labels + accessibility carry the meaning (not color alone).
+/// Binary: rest vs trained. Extra sessions on the same day do not change the fill.
 struct TrainingCalendarHeatmap: View {
     struct DayCell: Identifiable, Hashable {
         var id: Date { date }
         let date: Date
         let workoutCount: Int
         let volume: Double
+
+        var didTrain: Bool { workoutCount > 0 }
     }
 
     var days: [DayCell] = []
-    var unitAbbreviation: String = "lbs"
 
     private let calendar = Calendar.current
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
-
-    private var maxCount: Int {
-        max(days.map(\.workoutCount).max() ?? 0, 1)
-    }
 
     private var weekdaySymbols: [String] {
         let symbols = calendar.veryShortWeekdaySymbols
@@ -30,7 +27,7 @@ struct TrainingCalendarHeatmap: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Training Rhythm")
                 .font(.title3.bold())
-            Text("Last \(days.isEmpty ? 84 : days.count) days — darker cells mean more sessions that day.")
+            Text("Last \(days.isEmpty ? 84 : days.count) days — filled cells are days you trained.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -56,18 +53,9 @@ struct TrainingCalendarHeatmap: View {
                 }
             }
 
-            HStack(spacing: 8) {
-                Text("Fewer")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                ForEach(0..<5, id: \.self) { step in
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(GymChartPalette.volumeFill(intensity: Double(step) / 4.0))
-                        .frame(width: 14, height: 10)
-                }
-                Text("More")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                legendSwatch(fill: GymTheme.cardElevated, label: "Rest")
+                legendSwatch(fill: GymChartPalette.primary, label: "Trained")
                 Spacer()
             }
             .accessibilityHidden(true)
@@ -92,16 +80,29 @@ struct TrainingCalendarHeatmap: View {
 
     private func fill(for cell: DayCell) -> Color {
         if cell.workoutCount < 0 { return .clear }
-        if cell.workoutCount == 0 { return GymTheme.cardElevated }
-        return GymChartPalette.volumeFill(intensity: Double(cell.workoutCount) / Double(maxCount))
+        if cell.didTrain { return GymChartPalette.primary }
+        return GymTheme.cardElevated
+    }
+
+    private func legendSwatch(fill: Color, label: String) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(fill)
+                .frame(width: 14, height: 10)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .strokeBorder(GymChartPalette.grid, lineWidth: 0.5)
+                }
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private func accessibilityLabel(for cell: DayCell) -> String {
         guard cell.workoutCount >= 0 else { return "Padding" }
         let day = cell.date.formatted(date: .abbreviated, time: .omitted)
-        if cell.workoutCount == 0 { return "\(day): rest" }
-        let vol = String(format: "%.0f %@", cell.volume, unitAbbreviation)
-        return "\(day): \(cell.workoutCount) workout\(cell.workoutCount == 1 ? "" : "s"), \(vol) volume"
+        return cell.didTrain ? "\(day): trained" : "\(day): rest"
     }
 
     private var summaryLabel: String {
