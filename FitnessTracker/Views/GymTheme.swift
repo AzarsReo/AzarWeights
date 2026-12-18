@@ -54,6 +54,30 @@ enum GymTheme {
     }
 }
 
+/// Zoomed Y domains for strength trends so small changes are readable.
+/// Skill note: truncated axes must be labeled — callers should show a “zoomed” caption.
+enum GymChartScale {
+    /// Domain padded around the data. Does not force a zero baseline.
+    static func zoomedDomain(values: [Double], paddingFraction: Double = 0.15) -> ClosedRange<Double>? {
+        let finite = values.filter(\.isFinite)
+        guard let rawMin = finite.min(), let rawMax = finite.max() else { return nil }
+
+        if rawMin == rawMax {
+            let pad = max(abs(rawMin) * 0.08, rawMin >= 1000 ? 250 : 5)
+            let lower = max(0, rawMin - pad)
+            return lower...(rawMax + pad)
+        }
+
+        let span = rawMax - rawMin
+        // Prefer at least a “thousand-ish” window for large volume, else ~15% pad.
+        let pad = max(span * paddingFraction, rawMax >= 1000 ? min(span * 0.5, 1000) : 5)
+        let lower = max(0, rawMin - pad)
+        let upper = rawMax + pad
+        guard upper > lower else { return nil }
+        return lower...upper
+    }
+}
+
 /// Colorblind-safe chart tokens (IBM palette) for Progress visualizations.
 /// Prefer these over red/green pairs; always pair color with labels or shapes.
 enum GymChartPalette {

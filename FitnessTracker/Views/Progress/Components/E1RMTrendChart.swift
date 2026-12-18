@@ -9,6 +9,10 @@ struct E1RMTrendChart: View {
 
     private var calendar: Calendar { .current }
 
+    private var yDomain: ClosedRange<Double>? {
+        GymChartScale.zoomedDomain(values: metrics.map(\.estimatedOneRepMax))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Estimated 1RM")
@@ -22,13 +26,6 @@ struct E1RMTrendChart: View {
             } else {
                 Chart {
                     ForEach(metrics) { point in
-                        AreaMark(
-                            x: .value("Date", point.date),
-                            y: .value("e1RM", point.estimatedOneRepMax)
-                        )
-                        .interpolationMethod(.catmullRom)
-                        .foregroundStyle(GymChartPalette.primary.opacity(0.18))
-
                         LineMark(
                             x: .value("Date", point.date),
                             y: .value("e1RM", point.estimatedOneRepMax)
@@ -54,6 +51,7 @@ struct E1RMTrendChart: View {
                         }
                     }
                 }
+                .chartYScale(domain: yDomain ?? 0...1)
                 .chartYAxisLabel(unitAbbreviation)
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
@@ -62,7 +60,7 @@ struct E1RMTrendChart: View {
                     }
                 }
                 .chartYAxis {
-                    AxisMarks { _ in
+                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine().foregroundStyle(GymChartPalette.grid)
                         AxisValueLabel().foregroundStyle(GymChartPalette.axis)
                     }
@@ -77,6 +75,10 @@ struct E1RMTrendChart: View {
                         .foregroundStyle(GymChartPalette.emphasis)
                 }
                 .accessibilityHidden(true)
+
+                Text("Y-axis zoomed to your range (not from zero) so small changes read clearly.")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
             }
         }
     }

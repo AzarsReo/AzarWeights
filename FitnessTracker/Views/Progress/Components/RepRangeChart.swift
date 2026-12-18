@@ -1,86 +1,158 @@
 import SwiftUI
-import Charts
 
-/// Stacked composition of sets by rep range (purpose: composition over time).
+/// Rep-range composition as readable set counts (not a time-series bar chart).
+/// Purpose: compare how many sets land in strength / hypertrophy / endurance ranges.
 struct RepRangeChart: View {
     var metrics: [ProgressCalculator.SessionMetrics] = []
 
-    private struct Slice: Identifiable {
-        var id: String { "\(date.timeIntervalSince1970)-\(range)" }
-        let date: Date
-        let range: String
+    private struct Bucket: Identifiable {
+        let id: String
+        let title: String
+        let rangeLabel: String
         let sets: Int
+        let tint: Color
+        let symbol: String
     }
 
-    private var slices: [Slice] {
-        metrics.flatMap { point in
-            [
-                Slice(date: point.date, range: "1–5", sets: point.strengthSets),
-                Slice(date: point.date, range: "6–12", sets: point.hypertrophySets),
-                Slice(date: point.date, range: "13+", sets: point.enduranceSets)
-            ]
-        }
+    private var strengthSets: Int { metrics.reduce(0) { $0 + $1.strengthSets } }
+    private var hypertrophySets: Int { metrics.reduce(0) { $0 + $1.hypertrophySets } }
+    private var enduranceSets: Int { metrics.reduce(0) { $0 + $1.enduranceSets } }
+    private var totalSets: Int { strengthSets + hypertrophySets + enduranceSets }
+
+    private var buckets: [Bucket] {
+        [
+            Bucket(
+                id: "strength",
+                title: "Strength",
+                rangeLabel: "1–5 reps",
+                sets: strengthSets,
+                tint: GymChartPalette.magenta,
+                symbol: "flame.fill"
+            ),
+            Bucket(
+                id: "hypertrophy",
+                title: "Hypertrophy",
+                rangeLabel: "6–12 reps",
+                sets: hypertrophySets,
+                tint: GymChartPalette.blue,
+                symbol: "figure.strengthtraining.traditional"
+            ),
+            Bucket(
+                id: "endurance",
+                title: "Endurance",
+                rangeLabel: "13+ reps",
+                sets: enduranceSets,
+                tint: GymChartPalette.orange,
+                symbol: "heart.fill"
+            )
+        ]
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Rep Range Mix")
+            Text("Rep Range")
                 .font(.title3.bold())
-            Text("How your logged sets split across strength, hypertrophy, and endurance ranges.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(
+                totalSets == 0
+                    ? "Logged working sets by rep range."
+                    : "\(totalSets) working set\(totalSets == 1 ? "" : "s") across these sessions — counts by rep range."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
 
-            if metrics.isEmpty {
+            if metrics.isEmpty || totalSets == 0 {
                 emptyState
             } else {
-                Chart(slices) { slice in
-                    BarMark(
-                        x: .value("Date", slice.date),
-                        y: .value("Sets", slice.sets)
-                    )
-                    .foregroundStyle(by: .value("Range", slice.range))
+                if totalSets > 0 {
+                    compositionStrip
                 }
-                .chartForegroundStyleScale([
-                    "1–5": GymChartPalette.magenta,
-                    "6–12": GymChartPalette.blue,
-                    "13+": GymChartPalette.orange
-                ])
-                .chartLegend(position: .bottom, alignment: .leading)
-                .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                        AxisGridLine().foregroundStyle(GymChartPalette.grid)
-                        AxisValueLabel().foregroundStyle(GymChartPalette.axis)
+
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(buckets) { bucket in
+                        bucketCard(bucket)
                     }
                 }
-                .chartYAxis {
-                    AxisMarks { _ in
-                        AxisGridLine().foregroundStyle(GymChartPalette.grid)
-                        AxisValueLabel().foregroundStyle(GymChartPalette.axis)
-                    }
-                }
-                .chartYAxisLabel("Sets")
-                .frame(height: 180)
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(accessibilitySummary)
             }
         }
     }
 
+    private var compositionStrip: some View {
+        GeometryReader { geo in
+            let parts = buckets.filter { $0.sets > 0 }
+            let gaps = CGFloat(max(parts.count - 1, 0)) * 2
+            let usable = max(geo.size.width - gaps, 1)
+            HStack(spacing: 2) {
+                ForEach(parts) { bucket in
+                    Capsule()
+                        .fill(bucket.tint)
+                        .frame(width: max(4, usable * CGFloat(bucket.sets) / CGFloat(totalSets)))
+                }
+            }
+        }
+        .frame(height: 8)
+        .accessibilityHidden(true)
+    }
+
+    private func bucketCard(_ bucket: Bucket) -> some View {
+        let share = totalSets > 0 ? Int((Double(bucket.sets) / Double(totalSets) * 100).rounded()) : 0
+        return VStack(spacing: 8) {
+            Image(systemName: bucket.symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(bucket.tint)
+                .frame(width: 32, height: 32)
+                .background(bucket.tint.opacity(0.16), in: Circle())
+                .accessibilityHidden(true)
+
+            Text("\(bucket.sets)")
+                .font(.title2.monospacedDigit().weight(.bold))
+                .foregroundStyle(.primary)
+
+            Text("sets")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            VStack(spacing: 2) {
+                Text(bucket.title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Text(bucket.rangeLabel)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text("\(share)%")
+                    .font(.caption2.monospacedDigit().weight(.medium))
+                    .foregroundStyle(bucket.tint)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(GymTheme.cardElevated)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(bucket.tint.opacity(0.3), lineWidth: 1)
+                }
+        )
+    }
+
     private var accessibilitySummary: String {
-        let strength = metrics.reduce(0) { $0 + $1.strengthSets }
-        let hypertrophy = metrics.reduce(0) { $0 + $1.hypertrophySets }
-        let endurance = metrics.reduce(0) { $0 + $1.enduranceSets }
-        return "Rep range mix. \(strength) sets at 1 to 5 reps, \(hypertrophy) at 6 to 12, \(endurance) at 13 plus."
+        "Rep range. \(strengthSets) strength sets at 1 to 5 reps, \(hypertrophySets) hypertrophy at 6 to 12, \(enduranceSets) endurance at 13 plus. \(totalSets) sets total."
     }
 
     private var emptyState: some View {
         VStack(spacing: 8) {
-            Image(systemName: "chart.bar.xaxis")
+            Image(systemName: "number.circle")
                 .font(.title2)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text("No rep data yet")
                 .font(.headline)
-            Text("Log a workout to see how your sets split across rep ranges.")
+            Text("Log working sets to see how many land in 1–5, 6–12, and 13+.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

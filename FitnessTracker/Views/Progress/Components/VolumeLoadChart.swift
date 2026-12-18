@@ -2,9 +2,18 @@ import SwiftUI
 import Charts
 
 /// Peak load and volume as small multiples (skill: avoid dual-axis charts).
+/// Y scales are zoomed to the data so trends are visible (not pinned at zero).
 struct VolumeLoadChart: View {
     var metrics: [ProgressCalculator.SessionMetrics] = []
     var unitAbbreviation: String = "lbs"
+
+    private var peakDomain: ClosedRange<Double>? {
+        GymChartScale.zoomedDomain(values: metrics.map(\.peakLoad))
+    }
+
+    private var volumeDomain: ClosedRange<Double>? {
+        GymChartScale.zoomedDomain(values: metrics.map(\.volumeLoad))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -20,34 +29,39 @@ struct VolumeLoadChart: View {
                 VStack(alignment: .leading, spacing: 20) {
                     smallMultiple(
                         title: "Peak load (\(unitAbbreviation))",
-                        accessibility: peakAccessibility
+                        accessibility: peakAccessibility,
+                        yDomain: peakDomain
                     ) {
                         ForEach(metrics) { point in
-                            BarMark(
+                            LineMark(
                                 x: .value("Date", point.date),
                                 y: .value("Peak", point.peakLoad)
                             )
-                            .foregroundStyle(GymChartPalette.secondary.opacity(0.85))
+                            .interpolationMethod(.catmullRom)
+                            .foregroundStyle(GymChartPalette.secondary)
+                            .lineStyle(StrokeStyle(lineWidth: 2.5))
+                            PointMark(
+                                x: .value("Date", point.date),
+                                y: .value("Peak", point.peakLoad)
+                            )
+                            .foregroundStyle(GymChartPalette.secondary)
+                            .symbolSize(28)
                         }
                     }
 
                     smallMultiple(
                         title: "Session volume (\(unitAbbreviation))",
-                        accessibility: volumeAccessibility
+                        accessibility: volumeAccessibility,
+                        yDomain: volumeDomain
                     ) {
                         ForEach(metrics) { point in
-                            AreaMark(
-                                x: .value("Date", point.date),
-                                y: .value("Volume", point.volumeLoad)
-                            )
-                            .interpolationMethod(.catmullRom)
-                            .foregroundStyle(GymChartPalette.primary.opacity(0.22))
                             LineMark(
                                 x: .value("Date", point.date),
                                 y: .value("Volume", point.volumeLoad)
                             )
                             .interpolationMethod(.catmullRom)
                             .foregroundStyle(GymChartPalette.primary)
+                            .lineStyle(StrokeStyle(lineWidth: 2.5))
                             PointMark(
                                 x: .value("Date", point.date),
                                 y: .value("Volume", point.volumeLoad)
@@ -57,6 +71,10 @@ struct VolumeLoadChart: View {
                         }
                     }
                 }
+
+                Text("Y-axis zoomed to your range (not from zero) so small changes read clearly.")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
             }
         }
     }
@@ -64,6 +82,7 @@ struct VolumeLoadChart: View {
     private func smallMultiple<Content: ChartContent>(
         title: String,
         accessibility: String,
+        yDomain: ClosedRange<Double>?,
         @ChartContentBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -72,6 +91,7 @@ struct VolumeLoadChart: View {
             Chart {
                 content()
             }
+            .chartYScale(domain: yDomain ?? 0...1)
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                     AxisGridLine().foregroundStyle(GymChartPalette.grid)
@@ -79,7 +99,7 @@ struct VolumeLoadChart: View {
                 }
             }
             .chartYAxis {
-                AxisMarks { _ in
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                     AxisGridLine().foregroundStyle(GymChartPalette.grid)
                     AxisValueLabel().foregroundStyle(GymChartPalette.axis)
                 }
@@ -92,17 +112,17 @@ struct VolumeLoadChart: View {
     private var peakAccessibility: String {
         guard let last = metrics.last else { return "Peak load chart with no data" }
         let best = metrics.map(\.peakLoad).max() ?? last.peakLoad
-        return "Peak load trend. Latest \(String(format: "%.0f", last.peakLoad)) \(unitAbbreviation), best \(String(format: "%.0f", best))."
+        return "Peak load trend, zoomed scale. Latest \(String(format: "%.0f", last.peakLoad)) \(unitAbbreviation), best \(String(format: "%.0f", best))."
     }
 
     private var volumeAccessibility: String {
         guard let last = metrics.last else { return "Volume chart with no data" }
-        return "Session volume trend. Latest \(String(format: "%.0f", last.volumeLoad)) \(unitAbbreviation)."
+        return "Session volume trend, zoomed scale. Latest \(String(format: "%.0f", last.volumeLoad)) \(unitAbbreviation)."
     }
 
     private var emptyState: some View {
         VStack(spacing: 8) {
-            Image(systemName: "chart.bar")
+            Image(systemName: "chart.line.uptrend.xyaxis")
                 .font(.title2)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
