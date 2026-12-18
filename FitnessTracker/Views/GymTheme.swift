@@ -92,6 +92,21 @@ enum GymLayout {
     static func margin(horizontalSizeClass: UserInterfaceSizeClass?) -> CGFloat {
         horizontalSizeClass == .regular ? 32 : 16
     }
+
+    /// Dense set-logging chrome on `ActiveSessionView`. Sharper than dashboard cards so rows read as tools, not soft panels.
+    enum Logging {
+        /// Metric fields and Log / RPE chrome. Squarer than 10–16pt dashboard radii.
+        static let fieldCornerRadius: CGFloat = 6
+        static let controlCornerRadius: CGFloat = 6
+        /// Stack spacing inside one set row (header → ghost → controls).
+        static let rowSpacing: CGFloat = 6
+        /// Gap between weight / reps / RPE / Log.
+        static let controlSpacing: CGFloat = 8
+        static let rowVerticalPadding: CGFloat = 2
+        /// Keep 44pt targets; visual density comes from spacing and type, not shrinking hit areas.
+        static let fieldMinHeight: CGFloat = 44
+        static let rowInsets = EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)
+    }
 }
 
 enum WeekdayLabel {

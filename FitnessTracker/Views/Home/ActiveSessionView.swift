@@ -6,8 +6,6 @@ import UIKit
 struct ActiveSessionView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
 
     @Bindable var viewModel: SessionViewModel
@@ -455,15 +453,16 @@ struct ActiveSessionView: View {
 
     private func cardioSetRow(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
         @Bindable var set = set
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        return VStack(alignment: .leading, spacing: GymLayout.Logging.rowSpacing) {
+            HStack(spacing: 8) {
                 Text("Duration")
                     .font(.subheadline.weight(.semibold))
-                Spacer()
+                Spacer(minLength: 8)
                 if set.completedAt != nil {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(GymTheme.accent)
                         .emphasizeOnAppear()
+                        .accessibilityHidden(true)
                 }
             }
 
@@ -482,7 +481,8 @@ struct ActiveSessionView: View {
                 advanceExpansionIfNeeded(after: sessionExercise)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, GymLayout.Logging.rowVerticalPadding)
+        .listRowInsets(GymLayout.Logging.rowInsets)
     }
 
     @ViewBuilder
@@ -520,42 +520,47 @@ struct ActiveSessionView: View {
         @Bindable var set = set
         let previous = ghosts(for: sessionExercise)
         let ghost = previous.first { $0.setNumber == set.setNumber }
+        let ghostLine: String? = {
+            guard let ghost, !ghost.hasLoggedDuration else { return nil }
+            return String(
+                format: "Prev  %.0f %@ × %d",
+                ghost.unit.convert(ghost.weight, to: weightUnit),
+                weightUnit.abbreviation,
+                ghost.reps
+            )
+        }()
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        return VStack(alignment: .leading, spacing: GymLayout.Logging.rowSpacing) {
+            HStack(spacing: 8) {
                 Text("Set \(set.setNumber)")
                     .font(.subheadline.weight(.semibold))
                 if set.isWarmup {
                     Text("W")
                         .font(.caption2.weight(.bold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.secondary.opacity(0.3), in: Capsule())
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Color.secondary.opacity(0.3), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .accessibilityLabel("Warm-up")
                 }
-                Spacer()
+                if let ghostLine {
+                    Text(ghostLine)
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                Spacer(minLength: 8)
                 if set.completedAt != nil {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(GymTheme.accent)
                         .emphasizeOnAppear()
+                        .accessibilityHidden(true)
                 }
-            }
-
-            if let ghost, !ghost.hasLoggedDuration {
-                Text(
-                    String(
-                        format: "Prev  %.0f %@ × %d",
-                        ghost.unit.convert(ghost.weight, to: weightUnit),
-                        weightUnit.abbreviation,
-                        ghost.reps
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(.tertiary)
             }
 
             if isLighterThanLastSession(set, sessionExercise: sessionExercise) {
                 Text("Lighter than last session")
-                    .font(.caption.weight(.semibold))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(GymTheme.danger)
                     .accessibilityLabel("Lighter than last session")
             }
@@ -582,7 +587,8 @@ struct ActiveSessionView: View {
                 advanceExpansionIfNeeded(after: sessionExercise)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, GymLayout.Logging.rowVerticalPadding)
+        .listRowInsets(GymLayout.Logging.rowInsets)
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 viewModel.removeSet(set, from: sessionExercise, context: modelContext)
@@ -708,11 +714,7 @@ struct ActiveSessionView: View {
             .padding(.vertical, 10)
     }
 
-    /// Portrait phone stacks Log under the fields. Landscape and iPad keep one row.
-    private var inlineLogging: Bool {
-        horizontalSizeClass == .regular || verticalSizeClass == .compact
-    }
-
+    /// Prefer one control row when width allows; stack Log only when Dynamic Type / narrow width forces it.
     @ViewBuilder
     private func setLoggingControls<Primary: View, Secondary: View, Accessory: View>(
         primary: Primary,
@@ -722,16 +724,16 @@ struct ActiveSessionView: View {
         canLog: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        if inlineLogging {
-            HStack(alignment: .bottom, spacing: 16) {
-                primary.frame(maxWidth: 140)
-                secondary.frame(maxWidth: 96)
+        let spacing = GymLayout.Logging.controlSpacing
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .bottom, spacing: spacing) {
+                primary.frame(maxWidth: 120)
+                secondary.frame(maxWidth: 72)
                 accessory
                 logControl(logged: logged, enabled: logged || canLog, expands: false, action: action)
             }
-        } else {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .bottom, spacing: 8) {
+            VStack(alignment: .leading, spacing: spacing) {
+                HStack(alignment: .bottom, spacing: spacing) {
                     primary.frame(maxWidth: .infinity)
                     secondary.frame(maxWidth: .infinity)
                     accessory
@@ -748,17 +750,26 @@ struct ActiveSessionView: View {
         canLog: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        if inlineLogging {
-            HStack(alignment: .bottom, spacing: 16) {
-                primary.frame(maxWidth: 160)
+        let spacing = GymLayout.Logging.controlSpacing
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .bottom, spacing: spacing) {
+                primary.frame(maxWidth: 140)
                 logControl(logged: logged, enabled: logged || canLog, expands: false, action: action)
             }
-        } else {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: spacing) {
                 primary.frame(maxWidth: .infinity)
                 logControl(logged: logged, enabled: logged || canLog, expands: true, action: action)
             }
         }
+    }
+
+    private func loggingFieldChrome() -> some View {
+        RoundedRectangle(cornerRadius: GymLayout.Logging.fieldCornerRadius, style: .continuous)
+            .fill(GymTheme.card)
+            .overlay {
+                RoundedRectangle(cornerRadius: GymLayout.Logging.fieldCornerRadius, style: .continuous)
+                    .strokeBorder(Color.border, lineWidth: 1)
+            }
     }
 
     private func metricField(
@@ -767,18 +778,18 @@ struct ActiveSessionView: View {
         text: Binding<String>,
         keyboard: UIKeyboardType
     ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
             TextField("0", text: text)
                 .keyboardType(keyboard)
-                .font(.title3.monospacedDigit().weight(.semibold))
+                .font(.body.monospacedDigit().weight(.semibold))
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
+                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, minHeight: GymLayout.Logging.fieldMinHeight)
+                .background { loggingFieldChrome() }
                 .accessibilityLabel(accessibilityLabel)
         }
     }
@@ -787,22 +798,34 @@ struct ActiveSessionView: View {
         Button(action: action) {
             Text(logged ? "Done" : "Log")
                 .font(.subheadline.weight(.bold))
-                .frame(minWidth: 72, maxWidth: expands ? .infinity : nil, minHeight: 44)
-                .padding(.horizontal, 16)
+                .frame(
+                    minWidth: 64,
+                    maxWidth: expands ? .infinity : nil,
+                    minHeight: GymLayout.Logging.fieldMinHeight
+                )
+                .padding(.horizontal, 12)
                 .background(
                     logged ? GymTheme.accent.opacity(0.35) : GymTheme.accent,
-                    in: RoundedRectangle(cornerRadius: 10)
+                    in: RoundedRectangle(cornerRadius: GymLayout.Logging.controlCornerRadius, style: .continuous)
                 )
+                .overlay {
+                    RoundedRectangle(cornerRadius: GymLayout.Logging.controlCornerRadius, style: .continuous)
+                        .strokeBorder(
+                            logged ? Color.brandAccentBright.opacity(0.45) : Color.border,
+                            lineWidth: 1
+                        )
+                }
                 .foregroundStyle(logged ? Color.primary : Color.white)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BounceButtonStyle())
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.4)
     }
 
     private func rpeField(for set: SetLog) -> some View {
         @Bindable var set = set
-        return VStack(alignment: .leading, spacing: 4) {
+        // Compact menu (not wheel) so one set stays short while keeping a 44pt target.
+        return VStack(alignment: .leading, spacing: 2) {
             Text("RPE")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -820,7 +843,8 @@ struct ActiveSessionView: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            .frame(minWidth: 44, minHeight: 44)
+            .frame(minWidth: 52, minHeight: GymLayout.Logging.fieldMinHeight)
+            .background { loggingFieldChrome() }
             .accessibilityLabel("RPE")
             .accessibilityValue(set.rpe.map(String.init) ?? "None")
         }
@@ -841,7 +865,7 @@ struct ActiveSessionView: View {
 
 extension SessionExercise: Identifiable {}
 
-#Preview {
+#Preview("Active session logging") {
     NavigationStack {
         ActiveSessionView(session: WorkoutSession(), viewModel: SessionViewModel())
     }
