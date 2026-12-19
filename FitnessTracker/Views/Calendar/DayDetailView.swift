@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 import LocalAuthentication
+import AVKit
 
 /// Sheet for a single calendar day.
 struct DayDetailView: View {
@@ -24,6 +25,7 @@ struct DayDetailView: View {
     @State private var showStartPicker = false
     @State private var sessionToDelete: WorkoutSession?
     @State private var photoPickerItem: PhotosPickerItem?
+    @State private var videoPickerItem: PhotosPickerItem?
     @State private var isDropTargeted = false
     @State private var photoError: String?
     @State private var viewingPhoto: ProgressPhoto?
@@ -142,26 +144,19 @@ struct DayDetailView: View {
         .onChange(of: viewingPhoto?.id) { _, newID in
             guard newID == nil, let target = photoQueuedForDelete else { return }
             photoQueuedForDelete = nil
-            modelContext.delete(target)
-            if !ModelSave.persist(modelContext) {
-                modelContext.rollback()
-                saveError = ModelSave.failureMessage
-            }
+            deleteProgressMedia(target)
         }
         .confirmationDialog(
-            "Delete this progress photo?",
+            photoPendingDelete?.isVideo == true ? "Delete this progress video?" : "Delete this progress photo?",
             isPresented: Binding(
                 get: { photoPendingDelete != nil },
                 set: { if !$0 { photoPendingDelete = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button("Delete Photo", role: .destructive) {
+            Button(photoPendingDelete?.isVideo == true ? "Delete Video" : "Delete Photo", role: .destructive) {
                 if let photoPendingDelete {
-                    modelContext.delete(photoPendingDelete)
-                    if !ModelSave.persist(modelContext) {
-                        saveError = ModelSave.failureMessage
-                    }
+                    deleteProgressMedia(photoPendingDelete)
                 }
                 photoPendingDelete = nil
             }
@@ -169,11 +164,15 @@ struct DayDetailView: View {
                 photoPendingDelete = nil
             }
         } message: {
-            Text("This removes the photo from this day on this phone.")
+            Text("This removes it from this day on this phone.")
         }
         .onChange(of: photoPickerItem) { _, item in
             guard let item else { return }
             Task { await importPickerItem(item) }
+        }
+        .onChange(of: videoPickerItem) { _, item in
+            guard let item else { return }
+            Task { await importVideoItem(item) }
         }
         // Full-screen logger — never push ActiveSessionView inside the calendar half-sheet.
         .fullScreenCover(isPresented: $navigateToSession, onDismiss: {
@@ -314,14 +313,14 @@ struct DayDetailView: View {
 
     private var progressPhotoBody: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(dayPhotos.count > 1 ? "Progress Photos" : "Progress Photo")
+            Text(progressMediaTitle)
                 .font(.title3.bold())
 
             if !dayPhotos.isEmpty && !photosUnlocked {
                 Button {
                     unlockPhotos()
                 } label: {
-                    Label("Show progress photos", systemImage: "lock.fill")
+                    Label("Show progress media", systemImage: "lock.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
@@ -331,14 +330,14 @@ struct DayDetailView: View {
                 .privacySensitive()
             } else if dayPhotos.isEmpty {
                 VStack(spacing: 8) {
-                    Image(systemName: isDropTargeted ? "photo.badge.plus.fill" : "photo.badge.plus")
+                    Image(systemName: isDropTargeted ? "photo.badge.plus.fill" : "photo.on.rectangle.angled")
                         .font(.title2)
                         .foregroundStyle(GymTheme.accent)
                         .accessibilityHidden(true)
-                    Text("Drop a photo on this day")
+                    Text("Add a photo or video for this day")
                         .font(.headline)
                         .multilineTextAlignment(.center)
-                    Text("Or choose one from your library. The photo stays on this phone and is left out of backups.")
+                    Text("Pick from your library, or drop a photo. Media stays on this phone and is left out of backups.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -365,12 +364,12 @@ struct DayDetailView: View {
                             .privacySensitive()
                             .buttonStyle(.plain)
                             .contextMenu {
-                                Button("Delete Photo", role: .destructive) {
+                                Button(photo.isVideo ? "Delete Video" : "Delete Photo", role: .destructive) {
                                     photoPendingDelete = photo
                                 }
                             }
-                            .accessibilityLabel("Progress photo")
-                            .accessibilityHint("Shows the photo")
+                            .accessibilityLabel(photo.isVideo ? "Progress video" : "Progress photo")
+                            .accessibilityHint(photo.isVideo ? "Plays the video" : "Shows the photo")
                         }
                     }
                 }
@@ -391,36 +390,63 @@ struct DayDetailView: View {
         }
     }
 
+    private var progressMediaTitle: String {
+        let videos = dayPhotos.filter(\.isVideo).count
+        let photos = dayPhotos.count - videos
+        if dayPhotos.isEmpty { return "Progress Photos & Videos" }
+        if videos == 0 { return photos == 1 ? "Progress Photo" : "Progress Photos" }
+        if photos == 0 { return videos == 1 ? "Progress Video" : "Progress Videos" }
+        return "Progress Photos & Videos"
+    }
+
     @ViewBuilder
     private var addPhotoButton: some View {
-        let title = dayPhotos.isEmpty ? "Add Progress Photo" : "Add Another Photo"
-        let label = Label(title, systemImage: "photo.badge.plus")
-            .font(.headline)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
+        let title = dayPhotos.isEmpty ? "Add Progress Media" : "Add Another"
+        let menu = Menu {
+            PhotosPicker(selection: $photoPickerItem, matching: .images) {
+                Label("Photo", systemImage: "photo")
+            }
+            PhotosPicker(selection: $videoPickerItem, matching: .videos) {
+                Label("Video", systemImage: "video")
+            }
+        } label: {
+            Label(title, systemImage: "plus.circle.fill")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+        }
+        .tint(GymTheme.accent)
+        .accessibilityLabel(title)
+        .accessibilityHint("Choose a photo or a video")
 
         if dayPhotos.isEmpty {
-            PhotosPicker(selection: $photoPickerItem, matching: .images) { label }
-                .buttonStyle(.borderedProminent)
-                .tint(GymTheme.accent)
+            menu.buttonStyle(.borderedProminent)
         } else {
-            PhotosPicker(selection: $photoPickerItem, matching: .images) { label }
-                .buttonStyle(.bordered)
-                .tint(GymTheme.accent)
+            menu.buttonStyle(.bordered)
         }
     }
 
     private func photoThumbnail(_ photo: ProgressPhoto) -> some View {
-        Group {
-            if let image = UIImage(data: photo.imageData) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Image(systemName: "photo")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(GymTheme.cardElevated)
+        ZStack(alignment: .bottomTrailing) {
+            Group {
+                if let image = UIImage(data: photo.imageData) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Image(systemName: photo.isVideo ? "video" : "photo")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(GymTheme.cardElevated)
+                }
+            }
+            if photo.isVideo {
+                Image(systemName: "play.circle.fill")
+                    .font(.title3)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, Color.black.opacity(0.55))
+                    .padding(6)
+                    .accessibilityHidden(true)
             }
         }
         .frame(width: 88, height: 88)
@@ -457,12 +483,12 @@ struct DayDetailView: View {
             photosUnlocked = true
             return
         }
-        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Show your progress photos") { success, _ in
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Show your progress photos and videos") { success, _ in
             Task { @MainActor in
                 if success {
                     photosUnlocked = true
                 } else {
-                    photoError = "Unlock this phone to view progress photos."
+                    photoError = "Unlock this phone to view progress media."
                 }
             }
         }
@@ -477,6 +503,54 @@ struct DayDetailView: View {
             } else {
                 photoError = "That file isn’t a photo this phone can save."
             }
+        }
+    }
+
+    private func importVideoItem(_ item: PhotosPickerItem) async {
+        let imported = try? await item.loadTransferable(type: ImportedProgressVideo.self)
+        guard let imported else {
+            await MainActor.run {
+                videoPickerItem = nil
+                photoError = "That file isn’t a video this phone can save."
+            }
+            return
+        }
+        let saved = await ProgressVideoStore.save(from: imported.url)
+        try? FileManager.default.removeItem(at: imported.url)
+        await MainActor.run {
+            videoPickerItem = nil
+            switch saved {
+            case .success(let payload):
+                let start = calendar.startOfDay(for: date)
+                modelContext.insert(
+                    ProgressPhoto(
+                        capturedOn: start,
+                        imageData: payload.posterJPEG,
+                        kind: .video,
+                        videoFileName: payload.fileName
+                    )
+                )
+                guard ModelSave.persist(modelContext) else {
+                    ProgressVideoStore.delete(fileName: payload.fileName)
+                    modelContext.rollback()
+                    photoError = ModelSave.failureMessage
+                    return
+                }
+                StoreProtection.protectCurrentStore()
+                photosUnlocked = false
+                photoError = nil
+            case .failure(let error):
+                photoError = error.message
+            }
+        }
+    }
+
+    private func deleteProgressMedia(_ photo: ProgressPhoto) {
+        ProgressVideoStore.delete(fileName: photo.videoFileName)
+        modelContext.delete(photo)
+        if !ModelSave.persist(modelContext) {
+            modelContext.rollback()
+            saveError = ModelSave.failureMessage
         }
     }
 
@@ -527,29 +601,20 @@ private struct ProgressPhotoViewer: View {
     var onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDelete = false
+    @State private var player: AVPlayer?
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                if let image = UIImage(data: photo.imageData) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity)
-                        .padding(16)
-                        .accessibilityLabel("Progress photo")
+            Group {
+                if photo.isVideo {
+                    videoBody
                 } else {
-                    ContentUnavailableView(
-                        "Photo unavailable",
-                        systemImage: "photo",
-                        description: Text("This photo could not be opened on this phone.")
-                    )
+                    photoBody
                 }
             }
-            .gymVerticalScroll()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(GymTheme.background.ignoresSafeArea())
-            .navigationTitle("Progress Photo")
+            .navigationTitle(photo.isVideo ? "Progress Video" : "Progress Photo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -560,20 +625,65 @@ private struct ProgressPhotoViewer: View {
                 }
             }
             .confirmationDialog(
-                "Delete this progress photo?",
+                photo.isVideo ? "Delete this progress video?" : "Delete this progress photo?",
                 isPresented: $confirmDelete,
                 titleVisibility: .visible
             ) {
-                Button("Delete Photo", role: .destructive) { onDelete() }
+                Button(photo.isVideo ? "Delete Video" : "Delete Photo", role: .destructive) { onDelete() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This removes the photo from this day on this phone.")
+                Text("This removes it from this day on this phone.")
+            }
+            .onAppear {
+                guard photo.isVideo, let name = photo.videoFileName else { return }
+                let url = ProgressVideoStore.fileURL(named: name)
+                guard FileManager.default.fileExists(atPath: url.path) else { return }
+                player = AVPlayer(url: url)
+            }
+            .onDisappear {
+                player?.pause()
+                player = nil
             }
         }
         .privacySensitive()
         .presentationDetents([.large])
         .gymScrollingSheet()
         .preferredColorScheme(.dark)
+    }
+
+    private var photoBody: some View {
+        ScrollView {
+            if let image = UIImage(data: photo.imageData) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
+                    .accessibilityLabel("Progress photo")
+            } else {
+                ContentUnavailableView(
+                    "Photo unavailable",
+                    systemImage: "photo",
+                    description: Text("This photo could not be opened on this phone.")
+                )
+            }
+        }
+        .gymVerticalScroll()
+    }
+
+    @ViewBuilder
+    private var videoBody: some View {
+        if let player {
+            VideoPlayer(player: player)
+                .accessibilityLabel("Progress video")
+                .padding(16)
+        } else {
+            ContentUnavailableView(
+                "Video unavailable",
+                systemImage: "video.slash",
+                description: Text("This video could not be opened on this phone.")
+            )
+        }
     }
 }
 

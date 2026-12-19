@@ -118,7 +118,7 @@ struct SettingsView: View {
             } header: {
                 Text("On this phone")
             } footer: {
-                Text("Sample workouts use your active split (for example Upper / Lower) and fill Progress with fake history. Erase removes every logged workout and progress photo; splits and custom workouts stay. Nothing is synced.")
+                Text("Sample workouts use your active split (for example Upper / Lower) and fill Progress with fake history. Erase removes every logged workout and progress photo or video; splits and custom workouts stay. Nothing is synced.")
             }
         }
         .gymVerticalScroll()
@@ -132,7 +132,7 @@ struct SettingsView: View {
             Button("Erase", role: .destructive) { eraseHistory() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This removes logged sessions, sets, and progress photos from this phone.")
+            Text("This removes logged sessions, sets, and progress photos and videos from this phone.")
         }
         .confirmationDialog(
             "Add 100 sample workouts?",
@@ -235,8 +235,10 @@ struct SettingsView: View {
                 modelContext.delete(session)
             }
             for photo in photos {
+                ProgressVideoStore.delete(fileName: photo.videoFileName)
                 modelContext.delete(photo)
             }
+            ProgressVideoStore.deleteAll()
             guard ModelSave.persist(modelContext) else {
                 modelContext.rollback()
                 saveError = ModelSave.failureMessage

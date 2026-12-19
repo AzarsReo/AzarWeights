@@ -162,7 +162,7 @@ struct CalendarView: View {
                     .foregroundStyle(isToday ? GymTheme.accent : .primary)
                 HStack(spacing: 8) {
                     if hasPhoto {
-                        Image(systemName: "camera.fill")
+                        Image(systemName: mediaSymbol(on: dayStart))
                             .resizable()
                             .scaledToFit()
                             .frame(width: 8, height: 8)
@@ -223,6 +223,28 @@ struct CalendarView: View {
         progressPhotos.contains { calendar.isDate($0.capturedOn, inSameDayAs: day) }
     }
 
+    private func mediaOn(_ day: Date) -> [ProgressPhoto] {
+        progressPhotos.filter { calendar.isDate($0.capturedOn, inSameDayAs: day) }
+    }
+
+    private func mediaSymbol(on day: Date) -> String {
+        let items = mediaOn(day)
+        let hasVideo = items.contains(where: \.isVideo)
+        let hasStill = items.contains { !$0.isVideo }
+        if hasVideo && hasStill { return "photo.on.rectangle.angled" }
+        if hasVideo { return "video.fill" }
+        return "camera.fill"
+    }
+
+    private func mediaAccessibilityLabel(on day: Date) -> String {
+        let items = mediaOn(day)
+        let hasVideo = items.contains(where: \.isVideo)
+        let hasStill = items.contains { !$0.isVideo }
+        if hasVideo && hasStill { return "Progress photo and video" }
+        if hasVideo { return "Progress video" }
+        return "Progress photo"
+    }
+
     private func dayAccessibilityLabel(_ day: Date, sessions: [WorkoutSession], hasPhoto: Bool) -> String {
         var parts = [day.formatted(date: .abbreviated, time: .omitted)]
         if sessions.isEmpty {
@@ -231,7 +253,7 @@ struct CalendarView: View {
             parts.append(sessions.count == 1 ? "1 workout" : "\(sessions.count) workouts")
         }
         if hasPhoto {
-            parts.append("Progress photo")
+            parts.append(mediaAccessibilityLabel(on: calendar.startOfDay(for: day)))
         }
         return parts.joined(separator: ", ")
     }

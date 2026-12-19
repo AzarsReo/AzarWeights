@@ -3,25 +3,45 @@ import SwiftData
 import UIKit
 import UniformTypeIdentifiers
 
-/// A progress photo attached to one calendar day. The image stays on this phone.
+enum ProgressMediaKind: String {
+    case photo
+    case video
+}
+
+/// A progress photo or video attached to one calendar day. Media stays on this phone.
 @Model
 final class ProgressPhoto {
     var id: UUID
-    /// Start of the calendar day this photo belongs to.
+    /// Start of the calendar day this item belongs to.
     var capturedOn: Date
     var createdAt: Date
+    /// JPEG still: the photo itself, or a poster frame for a video.
     @Attribute(.externalStorage) var imageData: Data
+    /// `"photo"` (default) or `"video"`. Older rows omit this and read as photos.
+    var kindRaw: String = ProgressMediaKind.photo.rawValue
+    /// Filename under Documents/ProgressVideos when `kind` is video.
+    var videoFileName: String?
+
+    var kind: ProgressMediaKind {
+        ProgressMediaKind(rawValue: kindRaw) ?? .photo
+    }
+
+    var isVideo: Bool { kind == .video }
 
     init(
         id: UUID = UUID(),
         capturedOn: Date,
         createdAt: Date = .now,
-        imageData: Data
+        imageData: Data,
+        kind: ProgressMediaKind = .photo,
+        videoFileName: String? = nil
     ) {
         self.id = id
         self.capturedOn = capturedOn
         self.createdAt = createdAt
         self.imageData = imageData
+        self.kindRaw = kind.rawValue
+        self.videoFileName = videoFileName
     }
 }
 
@@ -32,6 +52,26 @@ struct ImportedProgressPhoto: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(importedContentType: .image) { data in
             ImportedProgressPhoto(data: data)
+        }
+    }
+}
+
+/// Movie file copied out of the picker so the original Photos asset can stay put.
+struct ImportedProgressVideo: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { video in
+            SentTransferredFile(video.url)
+        } importing: { received in
+            let copy = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension(received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension)
+            if FileManager.default.fileExists(atPath: copy.path) {
+                try FileManager.default.removeItem(at: copy)
+            }
+            try FileManager.default.copyItem(at: received.file, to: copy)
+            return Self(url: copy)
         }
     }
 }

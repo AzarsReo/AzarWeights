@@ -25,6 +25,7 @@
 		4C37FE933557B6A819C7BFF3 /* MuscleGroupDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8AC947BB84EE8B0279A880E /* MuscleGroupDetailView.swift */; };
 		50A877D6BAC659B62308EA00 /* goku-vegeta.jpeg in Resources */ = {isa = PBXBuildFile; fileRef = BF5208004BD9EC1DE5E0EB60 /* goku-vegeta.jpeg */; };
 		514B1348090F4D73D9529954 /* FitnessTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 764D5875D448532B5218C3A2 /* FitnessTrackerTests.swift */; };
+		51CBB4EF4D006BCE1BBF1EBD /* ProgressVideoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C49BBF7E24A3CF2DB3B067 /* ProgressVideoStore.swift */; };
 		53B6D9C8B73381ABD4B96F13 /* TrainingCalendarHeatmap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39B6E123A55492FEAD0413C2 /* TrainingCalendarHeatmap.swift */; };
 		68AE6668B25C6ED8CD9E0698 /* PlateauAlertCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1884523E7ECB690C1B3B1D /* PlateauAlertCard.swift */; };
 		6D0168846B131B10BD58ACA3 /* SplitBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E46124EB2B81E91AB1634B1D /* SplitBuilderView.swift */; };
@@ -97,6 +98,7 @@
 		54302C4F946B86648B895430 /* DayDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayDetailView.swift; sourceTree = "<group>"; };
 		56EFF181161B72CD782F4EAA /* PresetData.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = PresetData.json; sourceTree = "<group>"; };
 		57D4E5A5E2AA14E06A9B8A14 /* TemplateBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateBuilderView.swift; sourceTree = "<group>"; };
+		58C49BBF7E24A3CF2DB3B067 /* ProgressVideoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressVideoStore.swift; sourceTree = "<group>"; };
 		5A05164E86A4832C735D047E /* E1RMTrendChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = E1RMTrendChart.swift; sourceTree = "<group>"; };
 		5F7B098BDE2110D121D24D9A /* Exercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exercise.swift; sourceTree = "<group>"; };
 		66C3CED4C0B8C49EFDE6A664 /* ExerciseEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseEditorSheet.swift; sourceTree = "<group>"; };
@@ -309,6 +311,7 @@
 			children = (
 				BACFA6BB811B382532A5037B /* PlateauDetectionService.swift */,
 				B735AE85578B919A151CC2F6 /* ProgressCalculator.swift */,
+				58C49BBF7E24A3CF2DB3B067 /* ProgressVideoStore.swift */,
 				D5B2339A7708660AA9980CC6 /* SampleHistoryService.swift */,
 				DF703007A6711953096662A0 /* SeedDataService.swift */,
 				A83DEF70AB3BFFCB995248F1 /* VictoryCharacterStore.swift */,
@@ -473,6 +476,7 @@
 				E9CC74A3F3D03DD85DF9DB59 /* ProgressOverviewView.swift in Sources */,
 				1F588ACCF4E81C9105AB009E /* ProgressPhoto.swift in Sources */,
 				FAC41131921698B8D60AAB03 /* ProgressStatusBadge.swift in Sources */,
+				51CBB4EF4D006BCE1BBF1EBD /* ProgressVideoStore.swift in Sources */,
 				AF64A8FD0A8E430991E58B68 /* ProgressViewModel.swift in Sources */,
 				87044DC45BA98DA840482767 /* RepRangeChart.swift in Sources */,
 				3B7AE15B436AB748412186D6 /* SampleHistoryService.swift in Sources */,
@@ -549,7 +553,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Fitness Tracker";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Fitness Tracker uses Face ID to show your progress photos.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Fitness Tracker uses Face ID to show your progress photos and videos.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -641,7 +645,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Fitness Tracker";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Fitness Tracker uses Face ID to show your progress photos.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Fitness Tracker uses Face ID to show your progress photos and videos.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
