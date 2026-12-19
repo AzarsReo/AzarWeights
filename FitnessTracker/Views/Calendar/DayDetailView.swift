@@ -4,6 +4,11 @@ import PhotosUI
 import LocalAuthentication
 import AVKit
 
+private enum ProgressLibraryPicker {
+    case photo
+    case video
+}
+
 /// Sheet for a single calendar day.
 struct DayDetailView: View {
     @Environment(\.modelContext) private var modelContext
@@ -26,6 +31,7 @@ struct DayDetailView: View {
     @State private var sessionToDelete: WorkoutSession?
     @State private var photoPickerItem: PhotosPickerItem?
     @State private var videoPickerItem: PhotosPickerItem?
+    @State private var libraryPicker: ProgressLibraryPicker?
     @State private var isDropTargeted = false
     @State private var photoError: String?
     @State private var viewingPhoto: ProgressPhoto?
@@ -174,6 +180,14 @@ struct DayDetailView: View {
             guard let item else { return }
             Task { await importVideoItem(item) }
         }
+        .photosPicker(
+            isPresented: Binding(
+                get: { libraryPicker != nil },
+                set: { if !$0 { libraryPicker = nil } }
+            ),
+            selection: libraryPicker == .video ? $videoPickerItem : $photoPickerItem,
+            matching: libraryPicker == .video ? .videos : .images
+        )
         // Full-screen logger — never push ActiveSessionView inside the calendar half-sheet.
         .fullScreenCover(isPresented: $navigateToSession, onDismiss: {
             sessionVM.releaseIfDeleted()
@@ -403,10 +417,14 @@ struct DayDetailView: View {
     private var addPhotoButton: some View {
         let title = dayPhotos.isEmpty ? "Add Progress Media" : "Add Another"
         let menu = Menu {
-            PhotosPicker(selection: $photoPickerItem, matching: .images) {
+            Button {
+                presentLibraryPicker(video: false)
+            } label: {
                 Label("Photo", systemImage: "photo")
             }
-            PhotosPicker(selection: $videoPickerItem, matching: .videos) {
+            Button {
+                presentLibraryPicker(video: true)
+            } label: {
                 Label("Video", systemImage: "video")
             }
         } label: {
@@ -491,6 +509,14 @@ struct DayDetailView: View {
                     photoError = "Unlock this phone to view progress media."
                 }
             }
+        }
+    }
+
+    /// Menu dismissal and the photo library sheet cannot present in the same turn.
+    private func presentLibraryPicker(video: Bool) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            libraryPicker = video ? .video : .photo
         }
     }
 
