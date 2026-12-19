@@ -65,7 +65,9 @@ struct E1RMTrendChart: View {
                         AxisValueLabel().foregroundStyle(GymChartPalette.axis)
                     }
                 }
-                .frame(height: 180)
+                .chartLegend(.hidden)
+                .frame(height: 188)
+                .padding(.top, 4)
                 .accessibilityLabel(accessibilitySummary)
 
                 HStack(spacing: 14) {

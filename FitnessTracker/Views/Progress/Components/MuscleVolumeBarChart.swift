@@ -1,8 +1,7 @@
 import SwiftUI
-import Charts
 
 /// Sorted horizontal bars comparing weekly muscle-group volume (purpose: compare categories).
-/// Status is shown as text + icon beside the bar so color is never the only cue.
+/// Values sit in their own column so labels never sit on top of the bars.
 struct MuscleVolumeBarChart: View {
     struct Row: Identifiable, Hashable {
         var id: MuscleGroup { group }
@@ -15,6 +14,8 @@ struct MuscleVolumeBarChart: View {
     var unitAbbreviation: String = "lbs"
     var onSelect: ((MuscleGroup) -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var sortedRows: [Row] {
         rows
             .filter { $0.volume > 0 || $0.status != .insufficientData }
@@ -23,6 +24,10 @@ struct MuscleVolumeBarChart: View {
 
     private var maxVolume: Double {
         max(sortedRows.map(\.volume).max() ?? 0, 1)
+    }
+
+    private var nameColumnWidth: CGFloat {
+        dynamicTypeSize.isAccessibilitySize ? 120 : 96
     }
 
     var body: some View {
@@ -40,43 +45,18 @@ struct MuscleVolumeBarChart: View {
             if sortedRows.isEmpty {
                 emptyState
             } else {
-                Chart(sortedRows) { row in
-                    BarMark(
-                        x: .value("Volume", row.volume),
-                        y: .value("Muscle", row.group.rawValue)
-                    )
-                    .foregroundStyle(GymChartPalette.primary.opacity(0.35 + 0.65 * (row.volume / maxVolume)))
-                    .annotation(position: .trailing, alignment: .leading, spacing: 6) {
-                        Text(row.volume > 0 ? String(format: "%.0f", row.volume) : "—")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(sortedRows) { row in
+                        muscleRow(row)
                     }
                 }
-                .chartXAxis {
-                    AxisMarks(position: .bottom) { value in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                            .foregroundStyle(GymChartPalette.grid)
-                        AxisValueLabel {
-                            if let number = value.as(Double.self) {
-                                Text(String(format: "%.0f", number))
-                                    .foregroundStyle(GymChartPalette.axis)
-                            }
-                        }
-                    }
-                }
-                .chartXAxisLabel("Volume (\(unitAbbreviation))", position: .bottom, alignment: .trailing)
-                .chartYAxis {
-                    AxisMarks { value in
-                        AxisValueLabel {
-                            if let name = value.as(String.self) {
-                                Text(name)
-                                    .foregroundStyle(.primary)
-                            }
-                        }
-                    }
-                }
-                .frame(height: CGFloat(max(160, sortedRows.count * 28)))
+                .accessibilityElement(children: .contain)
                 .accessibilityLabel(accessibilitySummary)
+
+                Text("Volume (\(unitAbbreviation))")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
 
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(sortedRows.prefix(6)) { row in
@@ -90,12 +70,44 @@ struct MuscleVolumeBarChart: View {
                                 Spacer()
                                 ProgressStatusBadge(status: row.status)
                             }
+                            .frame(minHeight: 44)
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
         }
+    }
+
+    private func muscleRow(_ row: Row) -> some View {
+        let fraction = row.volume > 0 ? row.volume / maxVolume : 0
+        return HStack(alignment: .center, spacing: 8) {
+            Text(row.group.rawValue)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .frame(width: nameColumnWidth, alignment: .leading)
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(GymTheme.cardElevated)
+                    Capsule()
+                        .fill(GymChartPalette.volumeFill(intensity: 0.35 + 0.65 * fraction))
+                        .frame(width: max(row.volume > 0 ? 8 : 0, geo.size.width * fraction))
+                }
+            }
+            .frame(height: 10)
+
+            Text(row.volume > 0 ? String(format: "%.0f", row.volume) : "—")
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 52, alignment: .trailing)
+        }
+        .frame(minHeight: 28)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(row.group.rawValue), \(String(format: "%.0f", row.volume)) \(unitAbbreviation)")
     }
 
     private var emptyState: some View {
@@ -127,11 +139,15 @@ struct MuscleVolumeBarChart: View {
 #Preview {
     MuscleVolumeBarChart(
         rows: [
-            .init(group: .chest, volume: 12000, status: .gettingStronger),
-            .init(group: .back, volume: 9000, status: .plateauing),
-            .init(group: .quadriceps, volume: 15000, status: .buildingCapacity)
+            .init(group: .quadriceps, volume: 75501, status: .plateauing),
+            .init(group: .back, volume: 65698, status: .plateauing),
+            .init(group: .shoulders, volume: 47775, status: .gettingStronger),
+            .init(group: .chest, volume: 34293, status: .gettingStronger),
+            .init(group: .hamstrings, volume: 24845, status: .plateauing)
         ]
     )
+    .padding(16)
+    .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
     .padding()
     .background(GymTheme.background)
     .preferredColorScheme(.dark)
