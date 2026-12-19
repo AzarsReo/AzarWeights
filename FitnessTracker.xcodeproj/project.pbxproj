@@ -50,6 +50,7 @@
 		B3CD16E28852A341C1DE6B49 /* DayDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54302C4F946B86648B895430 /* DayDetailView.swift */; };
 		B47394FE6342F8D65BB4E2C5 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B039214A1A6FD52A1DF5CAF9 /* HomeView.swift */; };
 		B94336B8FB25EC6F6604CB33 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8081A88EAEEC8AB89A1087 /* OnboardingView.swift */; };
+		BAA18C14A14DBC51112D4162 /* ProgressVolumeCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DACF4DEA2108D4FE8A16357 /* ProgressVolumeCopy.swift */; };
 		BE4079FBCD742063BB03D0AB /* GymTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68E32AC86BD9EA002468F222 /* GymTheme.swift */; };
 		C3222D28E89E07050498D6C6 /* WorkoutDataChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = C51CD1E535ED33AAE026C78C /* WorkoutDataChange.swift */; };
 		C51E396FCC4A58B9412FECDC /* WorkoutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4912503469444E21ADA64348 /* WorkoutsView.swift */; };
@@ -84,6 +85,7 @@
 		186B5CA71D5E86953199375F /* LiftTrendBreakdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftTrendBreakdown.swift; sourceTree = "<group>"; };
 		243BCED4F17B65FB0FF0332D /* SetLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetLog.swift; sourceTree = "<group>"; };
 		267483E1E52E14DFA91784CC /* FitnessTrackerSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessTrackerSchema.swift; sourceTree = "<group>"; };
+		2DACF4DEA2108D4FE8A16357 /* ProgressVolumeCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressVolumeCopy.swift; sourceTree = "<group>"; };
 		2DBF58850111FC6BFA7E7705 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		32FCEC87FF896D07B5F71829 /* ProgressViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressViewModel.swift; sourceTree = "<group>"; };
 		39B6E123A55492FEAD0413C2 /* TrainingCalendarHeatmap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingCalendarHeatmap.swift; sourceTree = "<group>"; };
@@ -264,6 +266,7 @@
 				E8AC947BB84EE8B0279A880E /* MuscleGroupDetailView.swift */,
 				FC1884523E7ECB690C1B3B1D /* PlateauAlertCard.swift */,
 				8ABA78143727FC737EC6853F /* ProgressOverviewView.swift */,
+				2DACF4DEA2108D4FE8A16357 /* ProgressVolumeCopy.swift */,
 			);
 			path = Progress;
 			sourceTree = "<group>";
@@ -478,6 +481,7 @@
 				FAC41131921698B8D60AAB03 /* ProgressStatusBadge.swift in Sources */,
 				51CBB4EF4D006BCE1BBF1EBD /* ProgressVideoStore.swift in Sources */,
 				AF64A8FD0A8E430991E58B68 /* ProgressViewModel.swift in Sources */,
+				BAA18C14A14DBC51112D4162 /* ProgressVolumeCopy.swift in Sources */,
 				87044DC45BA98DA840482767 /* RepRangeChart.swift in Sources */,
 				3B7AE15B436AB748412186D6 /* SampleHistoryService.swift in Sources */,
 				9C08F9D9B7681DC071A93917 /* SeedDataService.swift in Sources */,

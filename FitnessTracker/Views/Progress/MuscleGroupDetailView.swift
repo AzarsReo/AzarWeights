@@ -75,6 +75,10 @@ struct MuscleGroupDetailView: View {
             Text("\(lifts.count) tracked lifts")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Text(ProgressVolumeCopy.muscleGroupDisclaimer)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

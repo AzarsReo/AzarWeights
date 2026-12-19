@@ -22,6 +22,10 @@ struct VolumeLoadChart: View {
             Text("Peak set weight and total volume over sessions — separate scales, same dates.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if metrics.isEmpty {
                 emptyState

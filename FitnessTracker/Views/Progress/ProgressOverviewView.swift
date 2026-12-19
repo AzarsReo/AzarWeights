@@ -74,27 +74,19 @@ struct ProgressOverviewView: View {
     }
 
     private var insightHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("This week")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(GymChartPalette.primary)
-                .textCase(.uppercase)
-            Text(viewModel.insightHeadline)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(GymTheme.card)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(GymChartPalette.primary.opacity(0.22), lineWidth: 1)
-                }
+        ThisWeekHeroCard(
+            workoutCount: viewModel.weeklySummary.workoutCount,
+            volumeText: viewModel.weekInsightShowsVolume
+                ? viewModel.formattedVolume(viewModel.weeklySummary.totalVolume)
+                : nil,
+            unitAbbreviation: weightUnit.abbreviation,
+            volumePercentChange: viewModel.weekInsightVolumePercentChange,
+            thisWeekVolume: viewModel.weeklySummary.totalVolume,
+            priorWeekVolume: viewModel.weeklySummary.priorWeekVolume,
+            prCount: viewModel.weeklySummary.prCount,
+            supportingMessage: viewModel.weekInsightSupportingMessage,
+            accessibilitySummary: viewModel.weekInsightAccessibilityLabel
         )
-        .accessibilityElement(children: .combine)
     }
 
     /// Week vs prior week — labeled comparison bars (not a 6-chip dashboard).
@@ -104,6 +96,10 @@ struct ProgressOverviewView: View {
         return VStack(alignment: .leading, spacing: 14) {
             Text("Volume vs last week")
                 .font(.title3.bold())
+            Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             comparisonBar(
                 title: "This week",
@@ -301,7 +297,263 @@ struct ProgressOverviewView: View {
     }
 }
 
-#Preview {
-    ProgressOverviewView()
+/// Hero snapshot of this week's training. The labeled bars lower on the page still compare the two weeks in full.
+private struct ThisWeekHeroCard: View {
+    var workoutCount: Int
+    var volumeText: String?
+    var unitAbbreviation: String
+    var volumePercentChange: Double?
+    var thisWeekVolume: Double
+    var priorWeekVolume: Double
+    var prCount: Int
+    var supportingMessage: String?
+    var accessibilitySummary: String
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var stacksMetrics: Bool {
+        dynamicTypeSize.isAccessibilitySize
+            || (horizontalSizeClass == .compact && dynamicTypeSize >= .xxxLarge)
+    }
+
+    private var metricSpacing: CGFloat {
+        horizontalSizeClass == .regular ? 24 : 16
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            headerRow
+            metrics
+            if volumeText != nil {
+                Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
+                    .font(.caption)
+                    .foregroundStyle(Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let supportingMessage {
+                Text(supportingMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let volumePercentChange, priorWeekVolume > 0, thisWeekVolume > 0 {
+                deltaBlock(percent: volumePercentChange)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(GymTheme.card)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(GymChartPalette.primary.opacity(0.22), lineWidth: 1)
+                }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilitySummary)
+    }
+
+    private var headerRow: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text("This week")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(GymChartPalette.primary)
+                .textCase(.uppercase)
+            Spacer(minLength: 0)
+            if prCount > 0 {
+                Label(
+                    prCount == 1 ? "1 PR" : "\(prCount) PRs",
+                    systemImage: "trophy.fill"
+                )
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.statusGold)
+                .labelStyle(.titleAndIcon)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color.statusGold.opacity(0.16), in: Capsule())
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var metrics: some View {
+        let workoutMetric = metricBlock(
+            value: "\(workoutCount)",
+            caption: workoutCount == 1 ? "workout" : "workouts",
+            valueFont: .largeTitle.weight(.bold)
+        )
+
+        if let volumeText {
+            let volumeMetric = metricBlock(
+                value: volumeText,
+                caption: "\(unitAbbreviation) volume",
+                valueFont: .title.weight(.semibold)
+            )
+            if stacksMetrics {
+                VStack(alignment: .leading, spacing: metricSpacing) {
+                    workoutMetric
+                    volumeMetric
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: metricSpacing) {
+                    workoutMetric
+                    volumeMetric
+                }
+            }
+        } else {
+            workoutMetric
+        }
+    }
+
+    private func metricBlock(value: String, caption: String, valueFont: Font) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value)
+                .font(valueFont)
+                .monospacedDigit()
+                .foregroundStyle(Color.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(caption)
+                .font(.subheadline)
+                .foregroundStyle(Color.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func deltaBlock(percent: Double) -> some View {
+        let rounded = Int(abs(percent).rounded())
+        let direction = deltaDirection(percent: percent, rounded: rounded)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: direction.symbol)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(direction.tint)
+                    .frame(width: 28, height: 28)
+                    .background(direction.tint.opacity(0.16), in: Circle())
+                    .accessibilityHidden(true)
+                Text(direction.percentLabel)
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(direction.tint)
+                Text("volume vs last week")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.textSecondary)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: 44)
+
+            volumeDeltaBar
+        }
+        .padding(12)
+        .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    /// Track is the larger of the two weeks. A tick marks last week so an increase is still visible.
+    private var volumeDeltaBar: some View {
+        let ceiling = max(thisWeekVolume, priorWeekVolume, 1)
+        let thisFraction = min(1, max(0, thisWeekVolume / ceiling))
+        let priorFraction = min(1, max(0, priorWeekVolume / ceiling))
+        return GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(GymTheme.background.opacity(0.55))
+                Capsule()
+                    .fill(GymChartPalette.primary)
+                    .frame(width: max(8, geo.size.width * thisFraction))
+                Rectangle()
+                    .fill(Color.textPrimary.opacity(0.85))
+                    .frame(width: 2, height: 12)
+                    .offset(x: max(0, geo.size.width * priorFraction - 1))
+            }
+        }
+        .frame(height: 12)
+        .accessibilityHidden(true)
+    }
+
+    private func deltaDirection(percent: Double, rounded: Int) -> (symbol: String, tint: Color, percentLabel: String) {
+        if rounded == 0 {
+            return ("equal", Color.textSecondary, "0%")
+        }
+        if percent > 0 {
+            return ("arrow.up", Color.brandAccentBright, "+\(rounded)%")
+        }
+        return ("arrow.down", Color.statusGold, "−\(rounded)%")
+    }
+}
+
+#Preview("Progress") {
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(
+        for: Schema(FitnessTrackerSchema.allTypes),
+        configurations: configuration
+    )
+    return ProgressOverviewView()
+        .modelContainer(container)
         .preferredColorScheme(.dark)
+}
+
+#Preview("This week hero") {
+    ScrollView {
+        VStack(spacing: 16) {
+            ThisWeekHeroCard(
+                workoutCount: 12,
+                volumeText: "287,205",
+                unitAbbreviation: "lbs",
+                volumePercentChange: -25,
+                thisWeekVolume: 287_205,
+                priorWeekVolume: 382_940,
+                prCount: 2,
+                supportingMessage: nil,
+                accessibilitySummary: "This week. 12 workouts. 287,205 lbs volume. Volume down 25 percent versus last week. 2 personal records."
+            )
+            ThisWeekHeroCard(
+                workoutCount: 0,
+                volumeText: nil,
+                unitAbbreviation: "lbs",
+                volumePercentChange: nil,
+                thisWeekVolume: 0,
+                priorWeekVolume: 0,
+                prCount: 0,
+                supportingMessage: "Log a workout to start this week's progress.",
+                accessibilitySummary: "This week. 0 workouts. Log a workout to start this week's progress."
+            )
+            ThisWeekHeroCard(
+                workoutCount: 3,
+                volumeText: nil,
+                unitAbbreviation: "lbs",
+                volumePercentChange: nil,
+                thisWeekVolume: 0,
+                priorWeekVolume: 0,
+                prCount: 0,
+                supportingMessage: "Cardio is logged. Add strength sets to see volume.",
+                accessibilitySummary: "This week. 3 workouts. Cardio is logged. Add strength sets to see volume."
+            )
+        }
+        .padding(16)
+    }
+    .background(GymTheme.background)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("This week hero · iPad") {
+    ThisWeekHeroCard(
+        workoutCount: 12,
+        volumeText: "287,205",
+        unitAbbreviation: "lbs",
+        volumePercentChange: -25,
+        thisWeekVolume: 287_205,
+        priorWeekVolume: 382_940,
+        prCount: 2,
+        supportingMessage: nil,
+        accessibilitySummary: "This week. 12 workouts. 287,205 lbs volume. Volume down 25 percent versus last week. 2 personal records."
+    )
+    .padding(32)
+    .frame(maxWidth: 880)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(GymTheme.background)
+    .preferredColorScheme(.dark)
+    .environment(\.horizontalSizeClass, .regular)
 }

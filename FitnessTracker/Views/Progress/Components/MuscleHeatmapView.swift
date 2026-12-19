@@ -27,6 +27,10 @@ struct MuscleHeatmapView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Muscle Heatmap")
                 .font(.title3.bold())
+            Text(ProgressVolumeCopy.muscleGroupDisclaimer)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(primaryGroups, id: \.self) { group in

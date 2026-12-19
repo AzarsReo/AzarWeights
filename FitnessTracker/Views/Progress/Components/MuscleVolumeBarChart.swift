@@ -32,6 +32,10 @@ struct MuscleVolumeBarChart: View {
             Text("This week’s volume by muscle — sorted highest first.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Text(ProgressVolumeCopy.muscleGroupDisclaimer)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if sortedRows.isEmpty {
                 emptyState
@@ -116,7 +120,7 @@ struct MuscleVolumeBarChart: View {
         }.joined(separator: ", ")
         return top.isEmpty
             ? "Muscle volume chart with no data this week"
-            : "Muscle volume this week. Top: \(top)."
+            : "Muscle volume this week. Top: \(top). \(ProgressVolumeCopy.muscleGroupDisclaimer)"
     }
 }
 

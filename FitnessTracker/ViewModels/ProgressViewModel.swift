@@ -48,29 +48,71 @@ final class ProgressViewModel {
         }
     }
 
-    /// One-sentence story for the Progress landing (purpose before charts).
-    var insightHeadline: String {
+    /// Grouped volume for hero display, e.g. `287,205`. Does not change the stored number.
+    func formattedVolume(_ volume: Double) -> String {
+        Int(volume.rounded()).formatted(.number.grouping(.automatic))
+    }
+
+    var weekInsightShowsVolume: Bool { weeklySummary.totalVolume > 0 }
+
+    /// Percent change vs last week when both weeks have volume. Nil when a comparison is not possible.
+    var weekInsightVolumePercentChange: Double? {
+        let s = weeklySummary
+        guard s.totalVolume > 0, s.priorWeekVolume > 0 else { return nil }
+        return ((s.totalVolume - s.priorWeekVolume) / s.priorWeekVolume) * 100
+    }
+
+    /// Copy for empty or low-data weeks so the hero card still reads as intentional.
+    var weekInsightSupportingMessage: String? {
         let s = weeklySummary
         if s.workoutCount == 0 && liftRows.isEmpty {
             return hasCardioHistory
-                ? "Cardio is logged — add strength sets to unlock lift trends."
-                : "Log a workout to unlock your progress story."
+                ? "Cardio is logged. Add strength sets to unlock volume and lift trends."
+                : "Log a workout to start this week's progress."
         }
-        var parts: [String] = []
-        parts.append("\(s.workoutCount) workout\(s.workoutCount == 1 ? "" : "s") this week")
-        if s.totalVolume > 0 {
-            parts.append(String(format: "%.0f %@", s.totalVolume, displayUnit.abbreviation))
+        if s.workoutCount == 0 {
+            return "No workouts logged this week yet."
         }
-        if s.prCount > 0 {
-            parts.append("\(s.prCount) PR\(s.prCount == 1 ? "" : "s")")
+        if s.totalVolume <= 0 {
+            return hasCardioHistory
+                ? "Cardio is logged. Add strength sets to see volume."
+                : "Add weighted sets to see volume."
         }
-        if s.priorWeekVolume > 0, s.totalVolume > 0 {
-            let delta = ((s.totalVolume - s.priorWeekVolume) / s.priorWeekVolume) * 100
-            if abs(delta) >= 5 {
-                parts.append(String(format: "%@%.0f%% volume vs last week", delta >= 0 ? "+" : "", delta))
+        return nil
+    }
+
+    /// VoiceOver summary: workouts, volume, and week-over-week delta when those values exist.
+    var weekInsightAccessibilityLabel: String {
+        let s = weeklySummary
+        var parts: [String] = ["This week"]
+        let workoutWord = s.workoutCount == 1 ? "workout" : "workouts"
+        parts.append("\(s.workoutCount) \(workoutWord)")
+
+        if let message = weekInsightSupportingMessage, s.totalVolume <= 0 {
+            parts.append(message)
+        }
+
+        if weekInsightShowsVolume {
+            parts.append("\(formattedVolume(s.totalVolume)) \(displayUnit.abbreviation) volume")
+        }
+
+        if let delta = weekInsightVolumePercentChange {
+            let rounded = Int(abs(delta).rounded())
+            if rounded == 0 {
+                parts.append("Volume unchanged versus last week")
+            } else if delta > 0 {
+                parts.append("Volume up \(rounded) percent versus last week")
+            } else {
+                parts.append("Volume down \(rounded) percent versus last week")
             }
         }
-        return parts.joined(separator: " · ")
+
+        if s.prCount > 0 {
+            let prWord = s.prCount == 1 ? "personal record" : "personal records"
+            parts.append("\(s.prCount) \(prWord)")
+        }
+
+        return parts.joined(separator: ". ") + "."
     }
 
     func refresh(context: ModelContext, displayUnit: WeightUnit = .lbs) {
