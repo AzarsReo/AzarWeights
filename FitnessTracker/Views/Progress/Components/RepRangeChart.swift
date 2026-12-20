@@ -50,32 +50,36 @@ struct RepRangeChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Rep Range")
+            Text("Where are your working sets landing?")
                 .font(.title3.bold())
             Text(
                 totalSets == 0
-                    ? "Logged working sets by rep range."
-                    : "\(totalSets) working set\(totalSets == 1 ? "" : "s") across these sessions — counts by rep range."
+                    ? "Logged working sets by rep range: 1–5, 6–12, and 13+."
+                    : "\(totalSets) working set\(totalSets == 1 ? "" : "s") across these sessions, counted by rep range."
             )
             .font(.caption)
             .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
 
             if metrics.isEmpty || totalSets == 0 {
                 emptyState
             } else {
-                if totalSets > 0 {
-                    compositionStrip
-                }
+                compositionStrip
 
-                HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(buckets) { bucket in
-                        bucketCard(bucket)
+                        bucketRow(bucket)
                     }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(accessibilitySummary)
+
+                Text(repRangeTakeaway)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var compositionStrip: some View {
@@ -95,53 +99,48 @@ struct RepRangeChart: View {
         .accessibilityHidden(true)
     }
 
-    private func bucketCard(_ bucket: Bucket) -> some View {
+    private func bucketRow(_ bucket: Bucket) -> some View {
         let share = totalSets > 0 ? Int((Double(bucket.sets) / Double(totalSets) * 100).rounded()) : 0
-        return VStack(spacing: 8) {
+        return HStack(spacing: 12) {
             Image(systemName: bucket.symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(bucket.tint)
-                .frame(width: 32, height: 32)
+                .frame(width: 28, height: 28)
                 .background(bucket.tint.opacity(0.16), in: Circle())
                 .accessibilityHidden(true)
 
-            Text("\(bucket.sets)")
-                .font(.title2.monospacedDigit().weight(.bold))
-                .foregroundStyle(.primary)
-
-            Text("sets")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-
-            VStack(spacing: 2) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(bucket.title)
-                    .font(.caption.weight(.semibold))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
                 Text(bucket.rangeLabel)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 8)
+
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("\(bucket.sets)")
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(.primary)
                 Text("\(share)%")
-                    .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundStyle(bucket.tint)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 4)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(GymTheme.cardElevated)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(bucket.tint.opacity(0.3), lineWidth: 1)
-                }
-        )
+        .frame(minHeight: 44)
+    }
+
+    private var repRangeTakeaway: String {
+        guard totalSets > 0, let top = buckets.max(by: { $0.sets < $1.sets }), top.sets > 0 else {
+            return "No working sets logged yet."
+        }
+        return "Most working sets are \(top.title.lowercased()) (\(top.rangeLabel)): \(top.sets) of \(totalSets)."
     }
 
     private var accessibilitySummary: String {
-        "Rep range. \(strengthSets) strength sets at 1 to 5 reps, \(hypertrophySets) hypertrophy at 6 to 12, \(enduranceSets) endurance at 13 plus. \(totalSets) sets total."
+        "Rep range. \(strengthSets) strength sets at 1 to 5 reps, \(hypertrophySets) hypertrophy at 6 to 12, \(enduranceSets) endurance at 13 plus. \(totalSets) sets total. \(repRangeTakeaway)"
     }
 
     private var emptyState: some View {
@@ -161,11 +160,39 @@ struct RepRangeChart: View {
     }
 }
 
-#Preview {
+#Preview("Rep range") {
+    RepRangeChart(
+        metrics: [
+            previewRepMetric(strength: 2, hypertrophy: 6, endurance: 1),
+            previewRepMetric(strength: 1, hypertrophy: 5, endurance: 0)
+        ]
+    )
+    .padding(16)
+    .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .padding()
+    .background(GymTheme.background)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Rep range empty") {
     RepRangeChart()
         .padding(16)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding()
         .background(GymTheme.background)
         .preferredColorScheme(.dark)
+}
+
+private func previewRepMetric(strength: Int, hypertrophy: Int, endurance: Int) -> ProgressCalculator.SessionMetrics {
+    ProgressCalculator.SessionMetrics(
+        sessionExerciseID: UUID(),
+        sessionID: UUID(),
+        date: .now,
+        peakLoad: 100,
+        volumeLoad: 2400,
+        estimatedOneRepMax: 120,
+        strengthSets: strength,
+        hypertrophySets: hypertrophy,
+        enduranceSets: endurance
+    )
 }

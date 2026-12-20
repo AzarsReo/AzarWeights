@@ -10,15 +10,11 @@ struct VolumeLoadChart: View {
         LiftVolumeWeek.lastWeeks(8, metrics: metrics)
     }
 
-    private var weeksTrained: Int {
-        weeks.filter { $0.sessionCount > 0 }.count
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("How much volume are you hitting?")
                 .font(.title3.bold())
-            Text("Each bar is one week of this lift. Height is total weight × reps. A short or empty bar means less work that week.")
+            Text("Each bar is one week of this lift. Height is total weight × reps. A short or empty bar means less logged work that week.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -63,35 +59,35 @@ struct VolumeLoadChart: View {
                     .font(.subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text("Trained this lift in \(weeksTrained) of the last \(weeks.count) weeks.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
                 Text("Volume axis starts at zero. Units: \(unitAbbreviation).")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var volumeCaption: String {
-        guard let latest = metrics.sorted(by: { $0.date < $1.date }).last else {
-            return "No volume logged yet."
+        guard let latestWeek = weeks.last else { return "No volume logged yet." }
+        let latestText = "\(Self.compactVolume(latestWeek.volume)) \(unitAbbreviation) this week"
+        guard weeks.count >= 2 else { return latestText + "." }
+        let previous = weeks[weeks.count - 2]
+        if latestWeek.sessionCount == 0 && previous.volume <= 0 {
+            return "No volume logged this week or last week."
         }
-        let latestText = "\(Self.compactVolume(latest.volumeLoad)) \(unitAbbreviation) last session"
-        let ordered = metrics.sorted { $0.date < $1.date }
-        guard ordered.count >= 2 else { return latestText + "." }
-        let previous = ordered[ordered.count - 2]
-        let delta = latest.volumeLoad - previous.volumeLoad
+        if previous.volume <= 0 {
+            return latestText + ". Last week had no volume to compare."
+        }
+        let delta = latestWeek.volume - previous.volume
         if abs(delta) < 1 {
-            return latestText + ". Same as the session before."
+            return latestText + ". Same as last week."
         }
         let direction = delta > 0 ? "up" : "down"
-        return latestText + ". \(direction.capitalized) \(Self.compactVolume(abs(delta))) \(unitAbbreviation) from the session before."
+        return latestText + ". \(direction.capitalized) \(Self.compactVolume(abs(delta))) \(unitAbbreviation) from last week."
     }
 
     private var accessibilitySummary: String {
-        "Weekly volume for this lift. \(volumeCaption) Trained in \(weeksTrained) of the last \(weeks.count) weeks."
+        "Weekly volume for this lift. \(volumeCaption)"
     }
 
     private var emptyState: some View {

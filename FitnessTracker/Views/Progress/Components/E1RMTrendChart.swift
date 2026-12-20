@@ -101,6 +101,7 @@ struct E1RMTrendChart: View {
                     .foregroundStyle(.tertiary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var axisIndices: [Int] {

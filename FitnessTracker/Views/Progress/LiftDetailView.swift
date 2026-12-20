@@ -19,32 +19,31 @@ struct LiftDetailView: View {
     var body: some View {
         ScrollView {
             GymPage {
-            VStack(alignment: .leading, spacing: 24) {
-                header
+                VStack(alignment: .leading, spacing: 24) {
+                    header
+                    progressAnswers
 
-                progressAnswers
+                    chartCard {
+                        E1RMTrendChart(
+                            metrics: metrics,
+                            prDates: Set(prEvents.filter { $0.kind == .e1RM || $0.kind == .weight }.map {
+                                Calendar.current.startOfDay(for: $0.date)
+                            }),
+                            unitAbbreviation: weightUnit.abbreviation
+                        )
+                    }
 
-                chartCard {
-                    E1RMTrendChart(
-                        metrics: metrics,
-                        prDates: Set(prEvents.filter { $0.kind == .e1RM || $0.kind == .weight }.map {
-                            Calendar.current.startOfDay(for: $0.date)
-                        }),
-                        unitAbbreviation: weightUnit.abbreviation
-                    )
+                    chartCard {
+                        VolumeLoadChart(metrics: metrics, unitAbbreviation: weightUnit.abbreviation)
+                    }
+
+                    chartCard {
+                        RepRangeChart(metrics: metrics)
+                    }
+
+                    prTimeline
+                    sessionLog
                 }
-
-                chartCard {
-                    VolumeLoadChart(metrics: metrics, unitAbbreviation: weightUnit.abbreviation)
-                }
-
-                chartCard {
-                    RepRangeChart(metrics: metrics)
-                }
-
-                prTimeline
-                sessionLog
-            }
             }
         }
         .gymVerticalScroll()
@@ -67,7 +66,7 @@ struct LiftDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     /// Three answers before the charts: strength, volume, and consistency.
@@ -79,18 +78,18 @@ struct LiftDetailView: View {
         let weeksTrained = weeks.filter { $0.sessionCount > 0 }.count
         let sessionsThisMonth = weeks.reduce(0) { $0 + $1.sessionCount }
 
-        return VStack(alignment: .leading, spacing: 8) {
-            answerTile(
+        return VStack(alignment: .leading, spacing: 16) {
+            answerRow(
                 title: "Strength",
                 value: latest.map { String(format: "%.0f %@", $0.estimatedOneRepMax, weightUnit.abbreviation) } ?? "—",
                 detail: strengthDetail(latest: latest, previous: previous)
             )
-            answerTile(
+            answerRow(
                 title: "Volume",
                 value: latest.map { "\(VolumeLoadChart.compactVolume($0.volumeLoad)) \(weightUnit.abbreviation)" } ?? "—",
                 detail: volumeDetail(latest: latest, previous: previous)
             )
-            answerTile(
+            answerRow(
                 title: "Consistency",
                 value: metrics.isEmpty ? "—" : "\(sessionsThisMonth) sessions",
                 detail: metrics.isEmpty
@@ -98,9 +97,12 @@ struct LiftDetailView: View {
                     : "Trained in \(weeksTrained) of the last 4 weeks."
             )
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    private func answerTile(title: String, value: String, detail: String) -> some View {
+    private func answerRow(title: String, value: String, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.caption.weight(.semibold))
@@ -113,9 +115,7 @@ struct LiftDetailView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .combine)
     }
 
@@ -168,7 +168,7 @@ struct LiftDetailView: View {
                                     .foregroundStyle(.secondary)
                             }
                             .padding(16)
-                            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+                            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
                     }
                 }
@@ -217,7 +217,7 @@ struct LiftDetailView: View {
                     }
                 }
                 .padding(16)
-                .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+                .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
         }
     }
@@ -237,14 +237,14 @@ struct LiftDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func chartCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func reload() {
@@ -261,9 +261,15 @@ struct LiftDetailView: View {
     }
 }
 
-#Preview {
-    NavigationStack {
+#Preview("Lift detail") {
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(
+        for: Schema(FitnessTrackerSchema.allTypes),
+        configurations: configuration
+    )
+    return NavigationStack {
         LiftDetailView()
     }
+    .modelContainer(container)
     .preferredColorScheme(.dark)
 }

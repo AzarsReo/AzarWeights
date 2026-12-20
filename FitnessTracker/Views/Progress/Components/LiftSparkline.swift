@@ -16,12 +16,7 @@ struct LiftSparkline: View {
                     )
                     .interpolationMethod(.linear)
                     .foregroundStyle(GymChartPalette.primary)
-                    AreaMark(
-                        x: .value("Session", index),
-                        y: .value("e1RM", value)
-                    )
-                    .interpolationMethod(.linear)
-                    .foregroundStyle(GymChartPalette.primary.opacity(0.18))
+                    .lineStyle(StrokeStyle(lineWidth: 2))
                 }
                 .chartXAxis(.hidden)
                 .chartYAxis(.hidden)
@@ -49,9 +44,13 @@ struct LiftSparkline: View {
     }
 }
 
-#Preview {
-    LiftSparkline(values: [135, 140, 138, 145, 150], accessibilityName: "Bench")
-        .padding()
-        .background(GymTheme.background)
-        .preferredColorScheme(.dark)
+#Preview("Lift sparkline") {
+    HStack(spacing: 16) {
+        LiftSparkline(values: [135, 140, 138, 145, 150], accessibilityName: "Bench")
+        LiftSparkline(values: [185, 185, 180], accessibilityName: "Row")
+        LiftSparkline(values: [95], accessibilityName: "Curl")
+    }
+    .padding()
+    .background(GymTheme.background)
+    .preferredColorScheme(.dark)
 }

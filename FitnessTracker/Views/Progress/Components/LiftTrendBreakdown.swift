@@ -5,52 +5,61 @@ struct LiftTrendBreakdown: View {
     var rising: Int
     var flat: Int
     var dipping: Int
+    var takeaway: String? = nil
 
     private var total: Int { max(rising + flat + dipping, 0) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Lift trends")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+            Text("Where are your lifts trending?")
+                .font(.title3.bold())
+            Text("Counts of tracked lifts by recent e1RM direction. Icons and words carry the status, not color alone.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if total > 0 {
                 compositionBar
             }
 
-            HStack(spacing: 8) {
-                trendCell(
+            VStack(alignment: .leading, spacing: 0) {
+                trendRow(
                     count: rising,
                     title: "Rising",
                     systemImage: "arrow.up",
-                    tint: GymTheme.statusColor(.gettingStronger)
+                    tint: GymChartPalette.primary
                 )
-                trendCell(
+                trendRow(
                     count: flat,
                     title: "Flat",
                     systemImage: "equal",
-                    tint: GymTheme.statusColor(.plateauing)
+                    tint: GymChartPalette.yellow
                 )
-                trendCell(
+                trendRow(
                     count: dipping,
                     title: "Dipping",
                     systemImage: "arrow.down",
-                    tint: GymTheme.statusColor(.takingADip)
+                    tint: GymChartPalette.magenta
                 )
             }
+
+            Text(takeaway ?? defaultTakeaway)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Lift trends. \(rising) rising, \(flat) flat, \(dipping) dipping."
+            "Lift trends. \(rising) rising, \(flat) flat, \(dipping) dipping. \(takeaway ?? defaultTakeaway)"
         )
     }
 
     /// Part-to-whole of tracked lifts (composition). Labels below carry meaning without color alone.
     private var compositionBar: some View {
         let parts: [(Int, Color)] = [
-            (rising, GymTheme.statusColor(.gettingStronger)),
-            (flat, GymTheme.statusColor(.plateauing)),
-            (dipping, GymTheme.statusColor(.takingADip))
+            (rising, GymChartPalette.primary),
+            (flat, GymChartPalette.yellow),
+            (dipping, GymChartPalette.magenta)
         ].filter { $0.0 > 0 }
 
         return GeometryReader { geo in
@@ -68,50 +77,46 @@ struct LiftTrendBreakdown: View {
         .accessibilityHidden(true)
     }
 
-    private func trendCell(
+    private func trendRow(
         count: Int,
         title: String,
         systemImage: String,
         tint: Color
     ) -> some View {
-        VStack(spacing: 8) {
-            ZStack {
-                Circle()
-                    .fill(tint.opacity(0.18))
-                    .frame(width: 36, height: 36)
-                Image(systemName: systemImage)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(tint)
-            }
-
-            Text("\(count)")
-                .font(.title3.monospacedDigit().weight(.semibold))
-                .foregroundStyle(.primary)
-
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(tint)
+                .frame(width: 28, height: 28)
+                .background(tint.opacity(0.16), in: Circle())
+                .accessibilityHidden(true)
             Text(title)
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
+            Spacer(minLength: 8)
+            Text("\(count)")
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(.primary)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 4)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(GymTheme.cardElevated)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(tint.opacity(0.28), lineWidth: 1)
-                }
-        )
+        .frame(minHeight: 44)
+    }
+
+    private var defaultTakeaway: String {
+        guard total > 0 else { return "Lift trends appear after a few logged sessions." }
+        return "\(rising) rising, \(flat) flat, \(dipping) dipping."
     }
 }
 
-#Preview {
-    LiftTrendBreakdown(rising: 6, flat: 14, dipping: 2)
-        .padding()
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
-        .padding()
-        .background(GymTheme.background)
-        .preferredColorScheme(.dark)
+#Preview("Lift trends") {
+    LiftTrendBreakdown(
+        rising: 6,
+        flat: 14,
+        dipping: 2,
+        takeaway: "6 rising, 14 flat, 2 dipping."
+    )
+    .padding(16)
+    .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .padding()
+    .background(GymTheme.background)
+    .preferredColorScheme(.dark)
 }

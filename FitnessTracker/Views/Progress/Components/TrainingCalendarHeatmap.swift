@@ -13,6 +13,7 @@ struct TrainingCalendarHeatmap: View {
     }
 
     var days: [DayCell] = []
+    var takeaway: String? = nil
 
     private let calendar = Calendar.current
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
@@ -25,11 +26,12 @@ struct TrainingCalendarHeatmap: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Training Rhythm")
+            Text("Are you working out consistently?")
                 .font(.title3.bold())
-            Text("\(monthCaption) — filled cells are days you trained.")
+            Text("\(monthCaption). Filled cells are days you trained. Empty cells are rest days.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 4) {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
@@ -44,7 +46,7 @@ struct TrainingCalendarHeatmap: View {
                 ForEach(paddedDays) { cell in
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
                         .fill(fill(for: cell))
-                        .frame(height: 14)
+                        .frame(height: 16)
                         .overlay {
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
                                 .strokeBorder(GymChartPalette.grid, lineWidth: 0.5)
@@ -56,10 +58,15 @@ struct TrainingCalendarHeatmap: View {
             HStack(spacing: 12) {
                 legendSwatch(fill: GymTheme.cardElevated, label: "Rest")
                 legendSwatch(fill: GymChartPalette.primary, label: "Trained")
-                Spacer()
+                Spacer(minLength: 0)
             }
             .accessibilityHidden(true)
+
+            Text(takeaway ?? defaultTakeaway)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(summaryLabel)
     }
@@ -67,6 +74,12 @@ struct TrainingCalendarHeatmap: View {
     private var monthCaption: String {
         guard let first = days.first else { return "This month" }
         return first.date.formatted(.dateTime.month(.wide).year())
+    }
+
+    private var defaultTakeaway: String {
+        let trained = days.filter { $0.workoutCount > 0 }.count
+        let dayWord = trained == 1 ? "day" : "days"
+        return "\(trained) \(dayWord) trained this month."
     }
 
     /// Leading blanks so the first day aligns to the calendar weekday column.
@@ -112,11 +125,11 @@ struct TrainingCalendarHeatmap: View {
 
     private var summaryLabel: String {
         let trained = days.filter { $0.workoutCount > 0 }.count
-        return "Training rhythm for \(monthCaption). \(trained) days trained."
+        return "Training consistency for \(monthCaption). \(trained) days trained. \(takeaway ?? defaultTakeaway)"
     }
 }
 
-#Preview {
+#Preview("Training consistency") {
     let cal = Calendar.current
     let start = cal.startOfDay(for: .now)
     let sample: [TrainingCalendarHeatmap.DayCell] = (0..<28).compactMap { offset in
@@ -124,8 +137,13 @@ struct TrainingCalendarHeatmap: View {
         let count = [0, 0, 1, 0, 2, 1, 0][offset % 7]
         return .init(date: date, workoutCount: count, volume: Double(count) * 8000)
     }
-    return TrainingCalendarHeatmap(days: sample)
-        .padding()
-        .background(GymTheme.background)
-        .preferredColorScheme(.dark)
+    return TrainingCalendarHeatmap(
+        days: sample,
+        takeaway: "12 days trained this month. 4 workouts this week vs 5 workouts last week."
+    )
+    .padding(16)
+    .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .padding()
+    .background(GymTheme.background)
+    .preferredColorScheme(.dark)
 }

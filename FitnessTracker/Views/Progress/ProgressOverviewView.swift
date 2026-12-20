@@ -6,7 +6,7 @@ private enum ProgressRoute: Hashable {
     case muscle(MuscleGroup)
 }
 
-/// Progress landing — purpose-first story, then calendar rhythm, muscle comparison, lift trends.
+/// Progress landing — one reading path: this week, volume, consistency, muscle volume, lift trends.
 struct ProgressOverviewView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -23,20 +23,25 @@ struct ProgressOverviewView: View {
                 GymPage {
                     VStack(alignment: .leading, spacing: 24) {
                         insightHeader
-                        weekComparison
 
                         if plateauAlertsEnabled && !viewModel.alerts.isEmpty {
                             alertsSection
                         }
 
+                        weekComparison
+
                         chartCard {
-                            TrainingCalendarHeatmap(days: viewModel.calendarDays)
+                            TrainingCalendarHeatmap(
+                                days: viewModel.calendarDays,
+                                takeaway: viewModel.consistencyTakeaway
+                            )
                         }
 
                         chartCard {
                             MuscleVolumeBarChart(
                                 rows: viewModel.muscleBarRows,
-                                unitAbbreviation: weightUnit.abbreviation
+                                unitAbbreviation: weightUnit.abbreviation,
+                                takeaway: viewModel.muscleVolumeTakeaway
                             ) { group in
                                 path.append(ProgressRoute.muscle(group))
                             }
@@ -89,13 +94,17 @@ struct ProgressOverviewView: View {
         )
     }
 
-    /// Week vs prior week — labeled comparison bars (not a 6-chip dashboard).
+    /// Week vs prior week — labeled comparison bars. One question: how much volume?
     private var weekComparison: some View {
         let s = viewModel.weeklySummary
         let maxVolume = max(s.totalVolume, s.priorWeekVolume, 1)
-        return VStack(alignment: .leading, spacing: 14) {
-            Text("Volume vs last week")
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("How much volume versus last week?")
                 .font(.title3.bold())
+            Text("Bar length is logged volume. The longer bar is the higher week.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -103,29 +112,27 @@ struct ProgressOverviewView: View {
 
             comparisonBar(
                 title: "This week",
-                valueLabel: String(format: "%.0f %@", s.totalVolume, weightUnit.abbreviation),
+                valueLabel: "\(viewModel.formattedVolume(s.totalVolume)) \(weightUnit.abbreviation)",
                 fraction: s.totalVolume / maxVolume,
                 tint: GymChartPalette.primary
             )
             comparisonBar(
                 title: "Last week",
-                valueLabel: String(format: "%.0f %@", s.priorWeekVolume, weightUnit.abbreviation),
+                valueLabel: "\(viewModel.formattedVolume(s.priorWeekVolume)) \(weightUnit.abbreviation)",
                 fraction: s.priorWeekVolume / maxVolume,
-                tint: GymChartPalette.secondary.opacity(0.75)
+                tint: GymChartPalette.secondary
             )
 
-            HStack(spacing: 16) {
-                metricPill(title: "Workouts", value: "\(s.workoutCount)", caption: "vs \(s.priorWeekWorkoutCount) prior")
-                metricPill(title: "PRs", value: "\(s.prCount)", caption: "this week")
-            }
+            Text(viewModel.volumeComparisonTakeaway)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
 
-            LiftTrendBreakdown(
-                rising: s.trendingUp,
-                flat: s.trendingFlat,
-                dipping: s.trendingDown
-            )
+            Text("Bar length starts at zero. Units: \(weightUnit.abbreviation).")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
         }
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
@@ -136,10 +143,10 @@ struct ProgressOverviewView: View {
         tint: Color
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(title)
                     .font(.subheadline.weight(.medium))
-                Spacer()
+                Spacer(minLength: 8)
                 Text(valueLabel)
                     .font(.subheadline.monospacedDigit().weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -150,27 +157,12 @@ struct ProgressOverviewView: View {
                         .fill(GymTheme.cardElevated)
                     Capsule()
                         .fill(tint)
-                        .frame(width: max(8, geo.size.width * min(1, max(0, fraction))))
+                        .frame(width: max(fraction > 0 ? 8 : 0, geo.size.width * min(1, max(0, fraction))))
                 }
             }
             .frame(height: 10)
             .accessibilityLabel("\(title): \(valueLabel)")
         }
-    }
-
-    private func metricPill(title: String, value: String, caption: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.headline.monospacedDigit())
-            Text(caption)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var alertsSection: some View {
@@ -197,12 +189,25 @@ struct ProgressOverviewView: View {
     }
 
     private var liftsSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Lifts")
-                .font(.title3.bold())
-            Text("Sparklines show recent e1RM direction. Open a lift for full charts.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        let s = viewModel.weeklySummary
+        return VStack(alignment: .leading, spacing: 16) {
+            chartCard {
+                LiftTrendBreakdown(
+                    rising: s.trendingUp,
+                    flat: s.trendingFlat,
+                    dipping: s.trendingDown,
+                    takeaway: viewModel.liftTrendTakeaway
+                )
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Open a lift")
+                    .font(.headline)
+                Text("Each sparkline is recent e1RM, oldest to newest. Open a lift for strength, volume, and consistency charts.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if viewModel.liftRows.isEmpty {
                 emptyCard(
@@ -343,14 +348,7 @@ private struct ThisWeekHeroCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(GymTheme.card)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(GymChartPalette.primary.opacity(0.22), lineWidth: 1)
-                }
-        )
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilitySummary)
     }
