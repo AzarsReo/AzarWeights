@@ -55,6 +55,9 @@ enum SeedDataService {
             defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
             defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
         } catch {
+            if defaults.bool(forKey: SettingsKeys.hasSeededPresetData) {
+                return "The exercise library couldn't be updated. Workouts already on this phone were left as they are."
+            }
             return "The exercise library couldn't be loaded. Try opening the app again."
         }
         return nil
