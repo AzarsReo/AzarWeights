@@ -1,27 +1,27 @@
 import SwiftUI
 import Charts
 
-/// Peak load and volume as small multiples (skill: avoid dual-axis charts).
-/// Each series is its own plot so the lines never share a scale or overlap.
+/// Weekly volume for one lift. Bar height is logged volume; gaps show missed weeks.
 struct VolumeLoadChart: View {
     var metrics: [ProgressCalculator.SessionMetrics] = []
     var unitAbbreviation: String = "lbs"
 
-    private var peakDomain: ClosedRange<Double>? {
-        GymChartScale.zoomedDomain(values: metrics.map(\.peakLoad))
+    private var weeks: [LiftVolumeWeek] {
+        LiftVolumeWeek.lastWeeks(8, metrics: metrics)
     }
 
-    private var volumeDomain: ClosedRange<Double>? {
-        GymChartScale.zoomedDomain(values: metrics.map(\.volumeLoad))
+    private var weeksTrained: Int {
+        weeks.filter { $0.sessionCount > 0 }.count
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Load & Volume")
+        VStack(alignment: .leading, spacing: 12) {
+            Text("How much volume are you hitting?")
                 .font(.title3.bold())
-            Text("Peak set weight and total volume over sessions — separate scales, same dates.")
+            Text("Each bar is one week of this lift. Height is total weight × reps. A short or empty bar means less work that week.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -30,152 +30,145 @@ struct VolumeLoadChart: View {
             if metrics.isEmpty {
                 emptyState
             } else {
-                VStack(alignment: .leading, spacing: 16) {
-                    smallMultiple(
-                        title: "Peak load",
-                        unit: unitAbbreviation,
-                        accessibility: peakAccessibility,
-                        yDomain: peakDomain,
-                        tint: GymChartPalette.secondary
-                    ) { point in
-                        point.peakLoad
-                    }
-
-                    smallMultiple(
-                        title: "Session volume",
-                        unit: unitAbbreviation,
-                        accessibility: volumeAccessibility,
-                        yDomain: volumeDomain,
-                        tint: GymChartPalette.primary
-                    ) { point in
-                        point.volumeLoad
+                Chart(weeks) { week in
+                    BarMark(
+                        x: .value("Week", week.weekStart, unit: .weekOfYear),
+                        y: .value("Volume", week.volume)
+                    )
+                    .foregroundStyle(week.sessionCount == 0 ? GymTheme.cardElevated : GymChartPalette.primary)
+                    .cornerRadius(4)
+                }
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+                        AxisGridLine().foregroundStyle(GymChartPalette.grid)
+                        AxisValueLabel {
+                            if let number = value.as(Double.self) {
+                                Text(Self.compactVolume(number))
+                                    .foregroundStyle(GymChartPalette.axis)
+                            }
+                        }
                     }
                 }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
+                        AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                            .foregroundStyle(GymChartPalette.axis)
+                    }
+                }
+                .chartLegend(.hidden)
+                .frame(height: 180)
+                .accessibilityLabel(accessibilitySummary)
 
-                Text("Y-axis zoomed to your range (not from zero) so small changes read clearly.")
+                Text(volumeCaption)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("Trained this lift in \(weeksTrained) of the last \(weeks.count) weeks.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Text("Volume axis starts at zero. Units: \(unitAbbreviation).")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
         }
     }
 
-    private func smallMultiple(
-        title: String,
-        unit: String,
-        accessibility: String,
-        yDomain: ClosedRange<Double>?,
-        tint: Color,
-        value: @escaping (ProgressCalculator.SessionMetrics) -> Double
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                Spacer(minLength: 8)
-                Text(unit)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-            }
-
-            Chart(metrics) { point in
-                LineMark(
-                    x: .value("Date", point.date),
-                    y: .value(title, value(point))
-                )
-                .interpolationMethod(.monotone)
-                .foregroundStyle(tint)
-                .lineStyle(StrokeStyle(lineWidth: 2.5))
-
-                PointMark(
-                    x: .value("Date", point.date),
-                    y: .value(title, value(point))
-                )
-                .foregroundStyle(tint)
-                .symbolSize(28)
-            }
-            .chartYScale(domain: yDomain ?? 0...1)
-            .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 3)) { _ in
-                    AxisGridLine().foregroundStyle(GymChartPalette.grid)
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
-                        .foregroundStyle(GymChartPalette.axis)
-                }
-            }
-            .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
-                    AxisGridLine().foregroundStyle(GymChartPalette.grid)
-                    AxisValueLabel().foregroundStyle(GymChartPalette.axis)
-                }
-            }
-            .chartLegend(.hidden)
-            .frame(height: 168)
-            .padding(.top, 4)
-            .accessibilityLabel(accessibility)
+    private var volumeCaption: String {
+        guard let latest = metrics.sorted(by: { $0.date < $1.date }).last else {
+            return "No volume logged yet."
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .clipped()
+        let latestText = "\(Self.compactVolume(latest.volumeLoad)) \(unitAbbreviation) last session"
+        let ordered = metrics.sorted { $0.date < $1.date }
+        guard ordered.count >= 2 else { return latestText + "." }
+        let previous = ordered[ordered.count - 2]
+        let delta = latest.volumeLoad - previous.volumeLoad
+        if abs(delta) < 1 {
+            return latestText + ". Same as the session before."
+        }
+        let direction = delta > 0 ? "up" : "down"
+        return latestText + ". \(direction.capitalized) \(Self.compactVolume(abs(delta))) \(unitAbbreviation) from the session before."
     }
 
-    private var peakAccessibility: String {
-        guard let last = metrics.last else { return "Peak load chart with no data" }
-        let best = metrics.map(\.peakLoad).max() ?? last.peakLoad
-        return "Peak load trend, zoomed scale. Latest \(String(format: "%.0f", last.peakLoad)) \(unitAbbreviation), best \(String(format: "%.0f", best))."
-    }
-
-    private var volumeAccessibility: String {
-        guard let last = metrics.last else { return "Volume chart with no data" }
-        return "Session volume trend, zoomed scale. Latest \(String(format: "%.0f", last.volumeLoad)) \(unitAbbreviation)."
+    private var accessibilitySummary: String {
+        "Weekly volume for this lift. \(volumeCaption) Trained in \(weeksTrained) of the last \(weeks.count) weeks."
     }
 
     private var emptyState: some View {
         VStack(spacing: 8) {
-            Image(systemName: "chart.line.uptrend.xyaxis")
+            Image(systemName: "chart.bar.fill")
                 .font(.title2)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text("No volume yet")
                 .font(.headline)
-            Text("Log a workout to see peak load and volume.")
+            Text("Log a workout to see weekly volume for this lift.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, minHeight: 120)
     }
+
+    static func compactVolume(_ value: Double) -> String {
+        if value >= 1000 {
+            return String(format: "%.1fk", value / 1000).replacingOccurrences(of: ".0k", with: "k")
+        }
+        return String(format: "%.0f", value)
+    }
+}
+
+struct LiftVolumeWeek: Identifiable {
+    var id: Date { weekStart }
+    let weekStart: Date
+    let volume: Double
+    let sessionCount: Int
+
+    static func lastWeeks(
+        _ count: Int,
+        metrics: [ProgressCalculator.SessionMetrics],
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> [LiftVolumeWeek] {
+        let thisWeek = ProgressCalculator.weekBounds(containing: now, calendar: calendar).start
+        return (0..<count).reversed().compactMap { offset in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -offset, to: thisWeek) else { return nil }
+            let end = calendar.date(byAdding: .weekOfYear, value: 1, to: start) ?? start
+            let inWeek = metrics.filter { $0.date >= start && $0.date < end }
+            return LiftVolumeWeek(
+                weekStart: start,
+                volume: inWeek.reduce(0) { $0 + $1.volumeLoad },
+                sessionCount: inWeek.count
+            )
+        }
+    }
 }
 
 #Preview {
     VolumeLoadChart(
         metrics: [
-            sampleMetric(daysAgo: 14, peak: 185, volume: 4200, e1rm: 210),
-            sampleMetric(daysAgo: 7, peak: 195, volume: 5100, e1rm: 220),
-            sampleMetric(daysAgo: 0, peak: 205, volume: 5600, e1rm: 230)
+            previewVolumeMetric(daysAgo: 16, volume: 2400),
+            previewVolumeMetric(daysAgo: 9, volume: 2800),
+            previewVolumeMetric(daysAgo: 2, volume: 3100)
         ]
     )
     .padding(16)
     .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
     .padding()
     .background(GymTheme.background)
-        .preferredColorScheme(.dark)
+    .preferredColorScheme(.dark)
 }
 
-private func sampleMetric(
-    daysAgo: Int,
-    peak: Double,
-    volume: Double,
-    e1rm: Double
-) -> ProgressCalculator.SessionMetrics {
+private func previewVolumeMetric(daysAgo: Int, volume: Double) -> ProgressCalculator.SessionMetrics {
     ProgressCalculator.SessionMetrics(
         sessionExerciseID: UUID(),
         sessionID: UUID(),
         date: Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now,
-        peakLoad: peak,
+        peakLoad: 100,
         volumeLoad: volume,
-        estimatedOneRepMax: e1rm,
-        strengthSets: 2,
-        hypertrophySets: 3,
+        estimatedOneRepMax: 120,
+        strengthSets: 1,
+        hypertrophySets: 2,
         enduranceSets: 0
     )
 }

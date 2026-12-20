@@ -14,13 +14,13 @@ struct LiftSparkline: View {
                         x: .value("Session", index),
                         y: .value("e1RM", value)
                     )
-                    .interpolationMethod(.catmullRom)
+                    .interpolationMethod(.linear)
                     .foregroundStyle(GymChartPalette.primary)
                     AreaMark(
                         x: .value("Session", index),
                         y: .value("e1RM", value)
                     )
-                    .interpolationMethod(.catmullRom)
+                    .interpolationMethod(.linear)
                     .foregroundStyle(GymChartPalette.primary.opacity(0.18))
                 }
                 .chartXAxis(.hidden)
