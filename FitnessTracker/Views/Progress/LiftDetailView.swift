@@ -18,33 +18,33 @@ struct LiftDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
+            GymPage {
+                VStack(alignment: .leading, spacing: 24) {
+                    header
+                    progressAnswers
 
-                comparisonCards
+                    chartCard {
+                        E1RMTrendChart(
+                            metrics: metrics,
+                            prDates: Set(prEvents.filter { $0.kind == .e1RM || $0.kind == .weight }.map {
+                                Calendar.current.startOfDay(for: $0.date)
+                            }),
+                            unitAbbreviation: weightUnit.abbreviation
+                        )
+                    }
 
-                chartCard {
-                    E1RMTrendChart(
-                        metrics: metrics,
-                        prDates: Set(prEvents.filter { $0.kind == .e1RM || $0.kind == .weight }.map {
-                            Calendar.current.startOfDay(for: $0.date)
-                        }),
-                        unitAbbreviation: weightUnit.abbreviation
-                    )
+                    chartCard {
+                        VolumeLoadChart(metrics: metrics, unitAbbreviation: weightUnit.abbreviation)
+                    }
+
+                    chartCard {
+                        RepRangeChart(metrics: metrics)
+                    }
+
+                    prTimeline
+                    sessionLog
                 }
-
-                chartCard {
-                    VolumeLoadChart(metrics: metrics, unitAbbreviation: weightUnit.abbreviation)
-                }
-
-                chartCard {
-                    RepRangeChart(metrics: metrics)
-                }
-
-                prTimeline
-                sessionLog
             }
-            .padding(20)
         }
         .gymVerticalScroll()
         .background(GymTheme.background.ignoresSafeArea())
@@ -66,40 +66,81 @@ struct LiftDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    private var comparisonCards: some View {
-        let thisWeek = average(in: weekOffset(0))
-        let lastWeek = average(in: weekOffset(-1))
-        let fourWeek = average(in: fourWeekRange())
+    /// Three answers before the charts: strength, volume, and consistency.
+    private var progressAnswers: some View {
+        let ordered = metrics.sorted { $0.date < $1.date }
+        let latest = ordered.last
+        let previous = ordered.dropLast().last
+        let weeks = LiftVolumeWeek.lastWeeks(4, metrics: metrics)
+        let weeksTrained = weeks.filter { $0.sessionCount > 0 }.count
+        let sessionsThisMonth = weeks.reduce(0) { $0 + $1.sessionCount }
 
-        return HStack(alignment: .center, spacing: 12) {
-            compareCard("This Week", thisWeek)
-            compareCard("Last Week", lastWeek)
-            compareCard("4-Wk Avg", fourWeek)
+        return VStack(alignment: .leading, spacing: 16) {
+            answerRow(
+                title: "Strength",
+                value: latest.map { String(format: "%.0f %@", $0.estimatedOneRepMax, weightUnit.abbreviation) } ?? "—",
+                detail: strengthDetail(latest: latest, previous: previous)
+            )
+            answerRow(
+                title: "Volume",
+                value: latest.map { "\(VolumeLoadChart.compactVolume($0.volumeLoad)) \(weightUnit.abbreviation)" } ?? "—",
+                detail: volumeDetail(latest: latest, previous: previous)
+            )
+            answerRow(
+                title: "Consistency",
+                value: metrics.isEmpty ? "—" : "\(sessionsThisMonth) sessions",
+                detail: metrics.isEmpty
+                    ? "Log this lift to see how regularly you train it."
+                    : "Trained in \(weeksTrained) of the last 4 weeks."
+            )
         }
-    }
-
-    private func compareCard(_ title: String, _ value: Double?) -> some View {
-        VStack(alignment: .center, spacing: 4) {
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(value.map { String(format: "%.0f", $0) } ?? "—")
-                .font(.headline.monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text("e1RM")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
         .padding(16)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private func answerRow(title: String, value: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(GymChartPalette.primary)
+                .textCase(.uppercase)
+            Text(value)
+                .font(.title3.monospacedDigit().weight(.semibold))
+            Text(detail)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func strengthDetail(
+        latest: ProgressCalculator.SessionMetrics?,
+        previous: ProgressCalculator.SessionMetrics?
+    ) -> String {
+        guard let latest else { return "Estimated 1RM appears after you log this lift." }
+        guard let previous else { return "Estimated 1RM from your latest session." }
+        let delta = latest.estimatedOneRepMax - previous.estimatedOneRepMax
+        if abs(delta) < 0.5 { return "Estimated 1RM is flat versus the session before." }
+        let direction = delta > 0 ? "up" : "down"
+        return "Estimated 1RM \(direction) \(String(format: "%.0f", abs(delta))) \(weightUnit.abbreviation) versus the session before."
+    }
+
+    private func volumeDetail(
+        latest: ProgressCalculator.SessionMetrics?,
+        previous: ProgressCalculator.SessionMetrics?
+    ) -> String {
+        guard latest != nil else { return "Volume is weight × reps for this lift." }
+        guard let latest, let previous else { return "Weight × reps from your latest session." }
+        let delta = latest.volumeLoad - previous.volumeLoad
+        if abs(delta) < 1 { return "Same volume as the session before." }
+        let direction = delta > 0 ? "Up" : "Down"
+        return "\(direction) \(VolumeLoadChart.compactVolume(abs(delta))) \(weightUnit.abbreviation) versus the session before."
     }
 
     private var prTimeline: some View {
@@ -127,7 +168,7 @@ struct LiftDetailView: View {
                                     .foregroundStyle(.secondary)
                             }
                             .padding(16)
-                            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+                            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         }
                     }
                 }
@@ -176,7 +217,7 @@ struct LiftDetailView: View {
                     }
                 }
                 .padding(16)
-                .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+                .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
         }
     }
@@ -196,37 +237,14 @@ struct LiftDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity)
-        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func chartCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private func weekOffset(_ weeks: Int) -> (Date, Date) {
-        let calendar = Calendar.current
-        let bounds = ProgressCalculator.weekBounds()
-        let start = calendar.date(byAdding: .weekOfYear, value: weeks, to: bounds.start) ?? bounds.start
-        let end = calendar.date(byAdding: .weekOfYear, value: weeks, to: bounds.end) ?? bounds.end
-        return (start, end)
-    }
-
-    private func fourWeekRange() -> (Date, Date) {
-        let calendar = Calendar.current
-        let end = ProgressCalculator.weekBounds().end
-        let start = calendar.date(byAdding: .weekOfYear, value: -4, to: end) ?? end
-        return (start, end)
-    }
-
-    private func average(in range: (Date, Date)) -> Double? {
-        let values = metrics
-            .filter { $0.date >= range.0 && $0.date < range.1 }
-            .map(\.estimatedOneRepMax)
-        guard !values.isEmpty else { return nil }
-        return values.reduce(0, +) / Double(values.count)
+            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func reload() {
@@ -243,9 +261,15 @@ struct LiftDetailView: View {
     }
 }
 
-#Preview {
-    NavigationStack {
+#Preview("Lift detail") {
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(
+        for: Schema(FitnessTrackerSchema.allTypes),
+        configurations: configuration
+    )
+    return NavigationStack {
         LiftDetailView()
     }
+    .modelContainer(container)
     .preferredColorScheme(.dark)
 }

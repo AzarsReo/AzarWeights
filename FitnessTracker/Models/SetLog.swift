@@ -66,25 +66,17 @@ final class SetLog {
         }
     }
 
-    /// True when this completed working set dropped load or matched weight with fewer reps vs baseline.
+    /// True when this completed working set is lighter than the same set number from the prior session.
+    /// Same-day set-to-set drops are normal (fatigue / straight sets) and are not flagged.
     func isRegression(previousInSession: SetLog?, ghostSet: SetLog?, displayUnit: WeightUnit) -> Bool {
         guard countsTowardStrengthAnalytics else { return false }
-        let baseline: SetLog?
-        if let previousInSession, previousInSession.countsTowardStrengthAnalytics {
-            baseline = previousInSession
-        } else if let ghostSet, ghostSet.countsTowardStrengthAnalytics {
-            baseline = ghostSet
-        } else {
-            baseline = nil
-        }
-        guard let baseline else { return false }
+        // `previousInSession` is ignored on purpose — comparing set 2 to set 1 painted normal workouts red.
+        _ = previousInSession
+        guard let ghostSet, ghostSet.countsTowardStrengthAnalytics else { return false }
 
         let currentWeight = unit.convert(weight, to: displayUnit)
-        let baselineWeight = baseline.unit.convert(baseline.weight, to: displayUnit)
-        if currentWeight + 0.001 < baselineWeight { return true }
-        let compareReps = previousInSession != nil && previousInSession?.countsTowardStrengthAnalytics == true
-        if compareReps, abs(currentWeight - baselineWeight) <= 0.001, reps < baseline.reps { return true }
-        return false
+        let baselineWeight = ghostSet.unit.convert(ghostSet.weight, to: displayUnit)
+        return currentWeight + 0.001 < baselineWeight
     }
 
     var unit: WeightUnit {

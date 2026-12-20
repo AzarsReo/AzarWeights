@@ -51,6 +51,18 @@ final class SessionExercise {
 
     var isCardio: Bool { exercise?.isCardio == true }
 
+    /// Compact plan label for the active logger (e.g. `3×10` or `3×8–12`).
+    var plannedSetsRepsLabel: String {
+        if isCardio { return "Enter duration when you log" }
+        if plannedRepsMin <= 0, plannedRepsMax <= 0 {
+            return "\(plannedSets) sets"
+        }
+        if plannedRepsMin == plannedRepsMax {
+            return "\(plannedSets)×\(plannedRepsMin)"
+        }
+        return "\(plannedSets)×\(plannedRepsMin)–\(plannedRepsMax)"
+    }
+
     init(
         id: UUID = UUID(),
         order: Int,

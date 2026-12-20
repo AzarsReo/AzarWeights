@@ -2,9 +2,17 @@ import SwiftUI
 
 /// Body diagram colored by weekly volume / progress status per muscle group.
 struct MuscleHeatmapView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     var volumes: [MuscleGroup: Double] = [:]
     var statuses: [MuscleGroup: ProgressStatus] = [:]
     var onSelect: ((MuscleGroup) -> Void)?
+
+    /// Two columns on the phone. Three once there is room for names like Quadriceps.
+    private var columns: [GridItem] {
+        let count = horizontalSizeClass == .regular ? 3 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: 16), count: count)
+    }
 
     private let primaryGroups: [MuscleGroup] = [
         .chest, .back, .shoulders, .biceps, .triceps,
@@ -19,8 +27,12 @@ struct MuscleHeatmapView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Muscle Heatmap")
                 .font(.title3.bold())
+            Text(ProgressVolumeCopy.muscleGroupDisclaimer)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+            LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(primaryGroups, id: \.self) { group in
                     Button {
                         onSelect?(group)
@@ -30,6 +42,8 @@ struct MuscleHeatmapView: View {
                                 Text(group.rawValue)
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.primary)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
                                 Text(volumeLabel(group))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)

@@ -5,6 +5,7 @@ import SwiftData
 struct HomeView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(filter: #Predicate<WorkoutSplit> { $0.isActive == true })
     private var activeSplits: [WorkoutSplit]
     @Query(sort: \WorkoutSession.checkedInAt, order: .reverse)
@@ -17,6 +18,7 @@ struct HomeView: View {
     @State private var navigateToSession = false
     @State private var sessionVM = SessionViewModel()
     @State private var showingTemplatePicker = false
+    @State private var showingSplitPicker = false
     @State private var cardsVisible = false
 
     private var weightUnit: WeightUnit { WeightUnit(rawValue: weightUnitRaw) ?? .lbs }
@@ -55,16 +57,16 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    statsRow
-                    todayCard
-                    ForEach(inProgressSessions, id: \.id) { inProgress in
-                        resumeBanner(inProgress)
+                GymPage {
+                    if horizontalSizeClass == .regular {
+                        regularDashboard
+                    } else {
+                        compactDashboard
                     }
                 }
-                .padding(16)
             }
             .gymVerticalScroll()
+            .azarArcWatermark()
             .background(GymTheme.background.ignoresSafeArea())
             .navigationTitle("Home")
             .onAppear {
@@ -92,7 +94,6 @@ struct HomeView: View {
                 NavigationStack {
                     SettingsView()
                 }
-                .azarArcWatermark()
                 .presentationDetents([.medium, .large])
                 .gymScrollingSheet()
                 .presentationCornerRadius(24)
@@ -102,6 +103,9 @@ struct HomeView: View {
                     .presentationDetents([.medium, .large])
                     .gymScrollingSheet()
                     .presentationCornerRadius(24)
+            }
+            .navigationDestination(isPresented: $showingSplitPicker) {
+                SplitPickerView()
             }
             .navigationDestination(isPresented: $navigateToSession) {
                 if let session = sessionVM.session {
@@ -115,23 +119,52 @@ struct HomeView: View {
         }
     }
 
+    private var compactDashboard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            statsRow
+            inProgressBanners
+            todayCard
+        }
+    }
+
+    /// Stats sit beside today's workout so the primary action stays in the reading column.
+    private var regularDashboard: some View {
+        HStack(alignment: .top, spacing: 24) {
+            VStack(spacing: 16) {
+                animatedStat(delay: 0.05, title: "Streak", value: "\(streak.count)", subtitle: streak.unit)
+                animatedStat(delay: 0.12, title: "This Week", value: "\(completedThisWeek)", subtitle: "workouts")
+            }
+            .frame(minWidth: 168, idealWidth: 200, maxWidth: 240)
+
+            VStack(alignment: .leading, spacing: 16) {
+                inProgressBanners
+                todayCard
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var inProgressBanners: some View {
+        ForEach(inProgressSessions, id: \.id) { inProgress in
+            resumeBanner(inProgress)
+        }
+    }
+
     private var statsRow: some View {
         HStack(spacing: 8) {
-            statCard(title: "Streak", value: "\(streak.count)", subtitle: streak.unit)
-                .opacity(cardsVisible ? 1 : 0)
-                .offset(y: cardsVisible ? 0 : 18)
-                .animation(
-                    reduceMotion ? .linear(duration: 0) : .spring(response: 0.42, dampingFraction: 0.75).delay(0.05),
-                    value: cardsVisible
-                )
-            statCard(title: "This Week", value: "\(completedThisWeek)", subtitle: "workouts")
-                .opacity(cardsVisible ? 1 : 0)
-                .offset(y: cardsVisible ? 0 : 18)
-                .animation(
-                    reduceMotion ? .linear(duration: 0) : .spring(response: 0.42, dampingFraction: 0.75).delay(0.12),
-                    value: cardsVisible
-                )
+            animatedStat(delay: 0.05, title: "Streak", value: "\(streak.count)", subtitle: streak.unit)
+            animatedStat(delay: 0.12, title: "This Week", value: "\(completedThisWeek)", subtitle: "workouts")
         }
+    }
+
+    private func animatedStat(delay: Double, title: String, value: String, subtitle: String) -> some View {
+        statCard(title: title, value: value, subtitle: subtitle)
+            .opacity(cardsVisible ? 1 : 0)
+            .offset(y: cardsVisible ? 0 : 18)
+            .animation(
+                reduceMotion ? .linear(duration: 0) : .spring(response: 0.42, dampingFraction: 0.75).delay(delay),
+                value: cardsVisible
+            )
     }
 
     private func statCard(title: String, value: String, subtitle: String) -> some View {
@@ -140,11 +173,13 @@ struct HomeView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .foregroundStyle(GymTheme.accent)
+                .lineLimit(2)
             Text(subtitle)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
@@ -153,10 +188,23 @@ struct HomeView: View {
 
     private var todayCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(activeSplit?.name ?? "No active split")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(GymTheme.accent)
-                .textCase(.uppercase)
+            Button {
+                showingSplitPicker = true
+            } label: {
+                HStack(spacing: 6) {
+                    Text(activeSplit?.name ?? "No active split")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(GymTheme.accent)
+                        .textCase(.uppercase)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(GymTheme.accent.opacity(0.8))
+                    Spacer(minLength: 0)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(activeSplit == nil ? "Choose a split" : "Change split, \(activeSplit?.name ?? "")")
+            .accessibilityHint("Opens your training plan and weekday assignments")
 
             if !todaysTemplates.isEmpty {
                 ForEach(todaysTemplates, id: \.id) { template in
@@ -179,10 +227,37 @@ struct HomeView: View {
                     .tint(GymTheme.accent)
                     .disabled(!inProgressSessions.isEmpty)
                 }
+
+                Button {
+                    showingSplitPicker = true
+                } label: {
+                    Text("Wrong day? Change plan or weekdays")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GymTheme.accent)
+                }
+                .buttonStyle(.plain)
+            } else if activeSplit == nil {
+                Text("No training plan")
+                    .font(.title.bold())
+                Text("Choose a split so Home knows which workout is today. You can also change it anytime under Workouts → Active Split.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+                Button {
+                    showingSplitPicker = true
+                } label: {
+                    Label("Choose a Split", systemImage: "calendar")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                }
+                .buttonStyle(BounceButtonStyle())
+                .buttonStyle(.borderedProminent)
+                .tint(GymTheme.accent)
             } else {
                 Text("Rest Day")
                     .font(.title.bold())
-                Text("No workout scheduled for today. Pick a custom workout or browse Workouts.")
+                Text("No workout scheduled for today. Pick a custom workout, or change which days this plan uses.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
@@ -197,6 +272,15 @@ struct HomeView: View {
                 .buttonStyle(BounceButtonStyle())
                 .buttonStyle(.borderedProminent)
                 .tint(GymTheme.accent)
+
+                Button {
+                    showingSplitPicker = true
+                } label: {
+                    Text("Change plan or weekdays")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GymTheme.accent)
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(16)
@@ -215,22 +299,27 @@ struct HomeView: View {
             sessionVM.resume(session)
             navigateToSession = true
         } label: {
-            HStack {
+            HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Workout in progress")
                         .font(.headline)
                     Text(session.displayName)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .lineLimit(2)
                     TimelineView(.periodic(from: .now, by: 1)) { timeline in
                         Text(DurationFormat.string(from: SessionViewModel.elapsed(since: session.checkedInAt, now: timeline.date)) + " elapsed")
                             .font(.caption)
                             .foregroundStyle(GymTheme.info)
                     }
                 }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text("Resume")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .background(GymTheme.accent, in: RoundedRectangle(cornerRadius: 10))
             }
             .padding(16)
             .background(GymTheme.cardElevated, in: RoundedRectangle(cornerRadius: 16))
@@ -239,9 +328,10 @@ struct HomeView: View {
         .opacity(cardsVisible ? 1 : 0)
         .offset(y: cardsVisible ? 0 : 18)
         .animation(
-            reduceMotion ? .linear(duration: 0) : .spring(response: 0.42, dampingFraction: 0.75).delay(0.28),
+            reduceMotion ? .linear(duration: 0) : .spring(response: 0.42, dampingFraction: 0.75).delay(0.16),
             value: cardsVisible
         )
+        .accessibilityLabel("Resume \(session.displayName)")
     }
 
     private var templatePicker: some View {
@@ -276,7 +366,6 @@ struct HomeView: View {
                 }
             }
         }
-        .azarArcWatermark()
         .presentationDetents([.medium, .large])
     }
 

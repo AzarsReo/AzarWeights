@@ -28,40 +28,33 @@ struct ExerciseEditorSheet: View {
                 }
 
                 Section {
-                    Picker(selection: $muscleGroup) {
+                    Picker("Muscle Group", selection: $muscleGroup) {
                         ForEach(MuscleGroup.allCases) { group in
-                            Text(group.rawValue)
-                                .lineLimit(2)
-                                .tag(group)
+                            Text(group.rawValue).tag(group)
                         }
-                    } label: {
-                        Text("Muscle Group")
-                            .lineLimit(2)
                     }
-                    Picker(selection: $equipment) {
+                    .pickerStyle(.wheel)
+                    .gymWheelHeight()
+
+                    Picker("Equipment", selection: $equipment) {
                         ForEach(EquipmentType.allCases) { type in
-                            Text(type.rawValue)
-                                .lineLimit(2)
-                                .tag(type)
+                            Text(type.rawValue).tag(type)
                         }
-                    } label: {
-                        Text("Equipment")
-                            .lineLimit(2)
                     }
-                    Picker(selection: $movementPattern) {
+                    .pickerStyle(.wheel)
+                    .gymWheelHeight()
+
+                    Picker("Movement", selection: $movementPattern) {
                         ForEach(MovementPattern.allCases) { pattern in
-                            Text(pattern.displayName)
-                                .lineLimit(2)
-                                .tag(pattern)
+                            Text(pattern.displayName).tag(pattern)
                         }
-                    } label: {
-                        Text("Movement")
-                            .lineLimit(2)
                     }
+                    .pickerStyle(.wheel)
+                    .gymWheelHeight()
                 } header: {
                     Text("Details")
                 } footer: {
-                    Text("Cardio movements are logged by duration instead of weight and reps.")
+                    Text("Scroll each wheel to pick. Cardio movements are logged by duration instead of weight and reps.")
                         .font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
                 }

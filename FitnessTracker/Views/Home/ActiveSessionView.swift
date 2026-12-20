@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 /// Check-in → log sets/reps/weight (or cardio duration) → check-out.
 struct ActiveSessionView: View {
@@ -11,6 +12,9 @@ struct ActiveSessionView: View {
     @State private var expandedExerciseID: UUID?
     @State private var showDiscardConfirm = false
     @State private var swapTarget: SessionExercise?
+    @State private var pendingSwapConfirm: SessionExercise?
+    @State private var showAddExercise = false
+    @State private var pendingRemoveExercise: SessionExercise?
     @State private var showSaveWorkoutAlert = false
     @State private var saveWorkoutName = ""
     /// Last logged sets, loaded once per exercise so the logging screen does not re-fetch history on every redraw.
@@ -49,10 +53,16 @@ struct ActiveSessionView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Finish") {
+                        hideKeyboard()
                         viewModel.checkOut(context: modelContext, weightUnit: weightUnit)
                     }
                     .fontWeight(.semibold)
                     .foregroundStyle(GymTheme.accent)
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { hideKeyboard() }
+                        .fontWeight(.semibold)
                 }
             }
         }
@@ -69,13 +79,40 @@ struct ActiveSessionView: View {
         } message: {
             Text("All logged sets for this session will be permanently deleted.")
         }
+        .confirmationDialog(
+            "Replace this exercise?",
+            isPresented: Binding(
+                get: { pendingSwapConfirm != nil },
+                set: { if !$0 { pendingSwapConfirm = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Replace and Clear Sets", role: .destructive) {
+                if let pendingSwapConfirm {
+                    swapTarget = pendingSwapConfirm
+                }
+                pendingSwapConfirm = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingSwapConfirm = nil
+            }
+        } message: {
+            Text(
+                "Logged sets for \(pendingSwapConfirm?.exercise?.name ?? "this exercise") will be removed."
+            )
+        }
         .saveFailureAlert(Binding(
             get: { viewModel.saveError },
             set: { viewModel.saveError = $0 }
         ))
-        .onAppear { reloadGhosts() }
+        .onAppear {
+            reloadGhosts()
+            expandFirstIncompleteIfNeeded()
+        }
         .onChange(of: viewModel.session?.id) { _, _ in
             reloadGhosts()
+            expandedExerciseID = nil
+            expandFirstIncompleteIfNeeded()
         }
         .onReceive(NotificationCenter.default.publisher(for: WorkoutDataChange.notification)) { _ in
             if viewModel.session?.isDeleted == true {
@@ -96,8 +133,142 @@ struct ActiveSessionView: View {
                     weightUnit: weightUnit
                 )
                 reloadGhosts()
+                expandedExerciseID = target.id
             }
         }
+        .sheet(isPresented: $showAddExercise) {
+            ExercisePickerSheet(title: "Add Exercise") { exercise in
+                viewModel.addExercise(exercise, context: modelContext, weightUnit: weightUnit)
+                reloadGhosts()
+                if let added = viewModel.session?.orderedExercises.last {
+                    expandedExerciseID = added.id
+                }
+            }
+        }
+        .confirmationDialog(
+            "Remove this exercise?",
+            isPresented: Binding(
+                get: { pendingRemoveExercise != nil },
+                set: { if !$0 { pendingRemoveExercise = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Remove Exercise", role: .destructive) {
+                if let pendingRemoveExercise {
+                    let removedID = pendingRemoveExercise.id
+                    if viewModel.removeExercise(pendingRemoveExercise, context: modelContext) {
+                        if expandedExerciseID == removedID {
+                            expandedExerciseID = nil
+                            expandFirstIncompleteIfNeeded()
+                        }
+                        reloadGhosts()
+                    }
+                }
+                pendingRemoveExercise = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingRemoveExercise = nil
+            }
+        } message: {
+            Text(
+                "Removes \(pendingRemoveExercise?.exercise?.name ?? "this exercise") and its sets from today's workout only. Your split template stays the same."
+            )
+        }
+    }
+
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
+    }
+
+    /// Opens the first exercise that still has work to log so the gym UI is never an empty accordion.
+    private func expandFirstIncompleteIfNeeded() {
+        guard expandedExerciseID == nil else { return }
+        guard let session = viewModel.session else { return }
+        let firstIncomplete = session.orderedExercises.first { sessionExercise in
+            sessionExercise.orderedSets.contains { $0.completedAt == nil }
+        }
+        expandedExerciseID = (firstIncomplete ?? session.orderedExercises.first)?.id
+    }
+
+    private func advanceExpansionIfNeeded(after sessionExercise: SessionExercise) {
+        let stillOpen = sessionExercise.orderedSets.contains { $0.completedAt == nil }
+        guard !stillOpen, let session = viewModel.session else { return }
+        if let next = session.orderedExercises.first(where: { candidate in
+            candidate.id != sessionExercise.id
+                && candidate.orderedSets.contains(where: { $0.completedAt == nil })
+        }) {
+            withAnimation {
+                expandedExerciseID = next.id
+            }
+        }
+    }
+
+    private func requestSwap(for sessionExercise: SessionExercise) {
+        let hasLoggedSets = sessionExercise.sets.contains { $0.completedAt != nil }
+        if hasLoggedSets {
+            pendingSwapConfirm = sessionExercise
+        } else {
+            swapTarget = sessionExercise
+        }
+    }
+
+    /// String-backed so the field can be fully cleared and retyped (Int/Double format bindings block delete).
+    private func repsTextBinding(for set: SetLog) -> Binding<String> {
+        Binding(
+            get: { set.reps == 0 ? "" : "\(set.reps)" },
+            set: { newValue in
+                let digits = newValue.filter(\.isNumber)
+                if digits.isEmpty {
+                    set.reps = 0
+                } else if let value = Int(digits) {
+                    set.reps = min(max(value, 0), SetLog.maxReps)
+                }
+            }
+        )
+    }
+
+    private func weightTextBinding(for set: SetLog) -> Binding<String> {
+        Binding(
+            get: {
+                let shown = set.unit.convert(set.weight, to: weightUnit)
+                if shown == 0 { return "" }
+                if shown.rounded() == shown {
+                    return String(format: "%.0f", shown)
+                }
+                return String(format: "%.1f", shown)
+            },
+            set: { newValue in
+                let filtered = newValue.filter { $0.isNumber || $0 == "." || $0 == "," }
+                let normalized = filtered.replacingOccurrences(of: ",", with: ".")
+                if normalized.isEmpty {
+                    set.weight = 0
+                    set.weightUnit = weightUnit.rawValue
+                    return
+                }
+                guard let value = Double(normalized) else { return }
+                set.weight = min(max(value, 0), SetLog.maxWeight)
+                set.weightUnit = weightUnit.rawValue
+            }
+        )
+    }
+
+    private func durationMinutesTextBinding(for set: SetLog) -> Binding<String> {
+        Binding(
+            get: { set.durationMinutes == 0 ? "" : "\(set.durationMinutes)" },
+            set: { newValue in
+                let digits = newValue.filter(\.isNumber)
+                if digits.isEmpty {
+                    set.durationMinutes = 0
+                } else if let value = Int(digits) {
+                    set.durationMinutes = min(max(value, 0), SetLog.maxCardioMinutes)
+                }
+            }
+        )
     }
 
     private func ghosts(for sessionExercise: SessionExercise) -> [SetLog] {
@@ -152,9 +323,24 @@ struct ActiveSessionView: View {
             ForEach(session.orderedExercises, id: \.id) { exercise in
                 exerciseSection(exercise)
             }
+
+            Section {
+                Button {
+                    showAddExercise = true
+                } label: {
+                    Label("Add Exercise", systemImage: "plus.circle.fill")
+                        .foregroundStyle(GymTheme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .listRowBackground(GymTheme.card)
+            } footer: {
+                Text("Adds to today's workout only. Your preset split is unchanged.")
+            }
         }
         .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .gymVerticalScroll()
+        .gymColumn()
     }
 
     private func exerciseSection(_ sessionExercise: SessionExercise) -> some View {
@@ -174,16 +360,11 @@ struct ActiveSessionView: View {
                             Text(sessionExercise.exercise?.name ?? "Exercise")
                                 .font(.headline)
                                 .foregroundStyle(.primary)
-                            HStack(spacing: 8) {
-                                if isCardio {
-                                    Text("Enter duration when you log")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                } else {
-                                    Text("\(sessionExercise.plannedSets)×\(sessionExercise.plannedRepsMin)–\(sessionExercise.plannedRepsMax)")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
+                                .fixedSize(horizontal: false, vertical: true)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(sessionExercise.plannedSetsRepsLabel)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                                 if let ghost {
                                     Text(ghost)
                                         .font(.caption)
@@ -200,26 +381,49 @@ struct ActiveSessionView: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    swapTarget = sessionExercise
+                    requestSwap(for: sessionExercise)
                 } label: {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(GymTheme.info)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 44, height: 44)
                         .background(GymTheme.cardElevated, in: Circle())
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Replace \(sessionExercise.exercise?.name ?? "exercise")")
+
+                if (viewModel.session?.exercises.count ?? 0) > 1 {
+                    Button {
+                        pendingRemoveExercise = sessionExercise
+                    } label: {
+                        Image(systemName: "minus.circle.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(GymTheme.danger)
+                            .frame(width: 44, height: 44)
+                            .background(GymTheme.cardElevated, in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove \(sessionExercise.exercise?.name ?? "exercise")")
+                }
             }
             .listRowBackground(GymTheme.card)
             .contextMenu {
                 Button {
-                    swapTarget = sessionExercise
+                    requestSwap(for: sessionExercise)
                 } label: {
                     Label(
                         "Replace \(sessionExercise.exercise?.name ?? "Exercise")",
                         systemImage: "arrow.triangle.2.circlepath"
                     )
+                }
+                if (viewModel.session?.exercises.count ?? 0) > 1 {
+                    Button(role: .destructive) {
+                        pendingRemoveExercise = sessionExercise
+                    } label: {
+                        Label("Remove from Today", systemImage: "minus.circle")
+                    }
                 }
             }
 
@@ -249,69 +453,45 @@ struct ActiveSessionView: View {
 
     private func cardioSetRow(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
         @Bindable var set = set
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        return VStack(alignment: .leading, spacing: GymLayout.Logging.rowSpacing) {
+            HStack(spacing: 8) {
                 Text("Duration")
                     .font(.subheadline.weight(.semibold))
-                Spacer()
+                Spacer(minLength: 8)
                 if set.completedAt != nil {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(GymTheme.accent)
                         .emphasizeOnAppear()
+                        .accessibilityHidden(true)
                 }
             }
 
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Minutes")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    TextField(
-                        "0",
-                        value: Binding(
-                            get: { set.durationMinutes },
-                            set: { set.durationMinutes = $0 }
-                        ),
-                        format: .number
-                    )
-                        .keyboardType(.numberPad)
-                        .font(.title3.monospacedDigit().weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .frame(width: 72)
-                        .padding(.vertical, 8)
-                        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
-                }
-
-                Spacer()
-
-                Button {
-                    viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
-                } label: {
-                    Text(set.completedAt == nil ? "Log" : "Done")
-                        .font(.subheadline.weight(.bold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(
-                            set.completedAt == nil ? GymTheme.accent : GymTheme.accent.opacity(0.3),
-                            in: RoundedRectangle(cornerRadius: 10)
-                        )
-                        .foregroundStyle(.black)
-                }
-                .buttonStyle(.plain)
-                .disabled(set.completedAt == nil && !set.isValidToLog(isCardio: true))
+            setLoggingControls(
+                primary: metricField(
+                    title: "Minutes",
+                    accessibilityLabel: "Minutes",
+                    text: durationMinutesTextBinding(for: set),
+                    keyboard: .numberPad
+                ),
+                logged: set.completedAt != nil,
+                canLog: set.isValidToLog(isCardio: true)
+            ) {
+                hideKeyboard()
+                viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
+                advanceExpansionIfNeeded(after: sessionExercise)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, GymLayout.Logging.rowVerticalPadding)
+        .listRowInsets(GymLayout.Logging.rowInsets)
     }
 
     @ViewBuilder
     private func strengthSetRowBackground(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
         let ghostSets = ghosts(for: sessionExercise)
         let ghost = ghostSets.first { $0.setNumber == set.setNumber }
-        let previousInSession = sessionExercise.previousLoggedWorkingSet(before: set)
         let regressed = set.completedAt != nil
             && set.isRegression(
-                previousInSession: previousInSession,
+                previousInSession: nil,
                 ghostSet: ghost,
                 displayUnit: weightUnit
             )
@@ -330,110 +510,85 @@ struct ActiveSessionView: View {
         }
     }
 
+    private func isLighterThanLastSession(_ set: SetLog, sessionExercise: SessionExercise) -> Bool {
+        guard set.completedAt != nil else { return false }
+        let ghost = ghosts(for: sessionExercise).first { $0.setNumber == set.setNumber }
+        return set.isRegression(previousInSession: nil, ghostSet: ghost, displayUnit: weightUnit)
+    }
+
     private func strengthSetRow(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
         @Bindable var set = set
         let previous = ghosts(for: sessionExercise)
         let ghost = previous.first { $0.setNumber == set.setNumber }
+        let ghostLine: String? = {
+            guard let ghost, !ghost.hasLoggedDuration else { return nil }
+            return String(
+                format: "Prev  %.0f %@ × %d",
+                ghost.unit.convert(ghost.weight, to: weightUnit),
+                weightUnit.abbreviation,
+                ghost.reps
+            )
+        }()
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        return VStack(alignment: .leading, spacing: GymLayout.Logging.rowSpacing) {
+            HStack(spacing: 8) {
                 Text("Set \(set.setNumber)")
                     .font(.subheadline.weight(.semibold))
                 if set.isWarmup {
                     Text("W")
                         .font(.caption2.weight(.bold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.secondary.opacity(0.3), in: Capsule())
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Color.secondary.opacity(0.3), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .accessibilityLabel("Warm-up")
                 }
-                Spacer()
+                if let ghostLine {
+                    Text(ghostLine)
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                Spacer(minLength: 8)
                 if set.completedAt != nil {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(GymTheme.accent)
                         .emphasizeOnAppear()
+                        .accessibilityHidden(true)
                 }
             }
 
-            if let ghost, !ghost.hasLoggedDuration {
-                Text(
-                    String(
-                        format: "Prev  %.0f %@ × %d",
-                        ghost.unit.convert(ghost.weight, to: weightUnit),
-                        weightUnit.abbreviation,
-                        ghost.reps
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+            if isLighterThanLastSession(set, sessionExercise: sessionExercise) {
+                Text("Lighter than last session")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(GymTheme.danger)
+                    .accessibilityLabel("Lighter than last session")
             }
 
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Weight (\(weightUnit.abbreviation))")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    TextField(
-                        "0",
-                        value: Binding(
-                            get: { set.unit.convert(set.weight, to: weightUnit) },
-                            set: { newDisplay in
-                                let shown = set.unit.convert(set.weight, to: weightUnit)
-                                guard abs(newDisplay - shown) >= 0.5 else { return }
-                                let clamped = min(max(newDisplay, 0), SetLog.maxWeight)
-                                set.weight = clamped
-                                set.weightUnit = weightUnit.rawValue
-                            }
-                        ),
-                        format: .number
-                    )
-                        .keyboardType(.decimalPad)
-                        .font(.title3.monospacedDigit().weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .frame(width: 72)
-                        .padding(.vertical, 8)
-                        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Reps")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    TextField(
-                        "0",
-                        value: Binding(
-                            get: { set.reps },
-                            set: { set.reps = min(max($0, 0), SetLog.maxReps) }
-                        ),
-                        format: .number
-                    )
-                        .keyboardType(.numberPad)
-                        .font(.title3.monospacedDigit().weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .frame(width: 56)
-                        .padding(.vertical, 8)
-                        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
-                }
-
-                rpeField(for: set)
-
-                Button {
-                    viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
-                } label: {
-                    Text(set.completedAt == nil ? "Log" : "Done")
-                        .font(.subheadline.weight(.bold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(
-                            set.completedAt == nil ? GymTheme.accent : GymTheme.accent.opacity(0.3),
-                            in: RoundedRectangle(cornerRadius: 10)
-                        )
-                        .foregroundStyle(.black)
-                }
-                .buttonStyle(.plain)
-                .disabled(set.completedAt == nil && !set.isValidToLog(isCardio: false))
+            setLoggingControls(
+                primary: metricField(
+                    title: "Weight (\(weightUnit.abbreviation))",
+                    accessibilityLabel: "Weight",
+                    text: weightTextBinding(for: set),
+                    keyboard: .decimalPad
+                ),
+                secondary: metricField(
+                    title: "Reps",
+                    accessibilityLabel: "Reps",
+                    text: repsTextBinding(for: set),
+                    keyboard: .numberPad
+                ),
+                accessory: rpeField(for: set),
+                logged: set.completedAt != nil,
+                canLog: set.isValidToLog(isCardio: false)
+            ) {
+                hideKeyboard()
+                viewModel.markSetComplete(set, for: sessionExercise, context: modelContext)
+                advanceExpansionIfNeeded(after: sessionExercise)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, GymLayout.Logging.rowVerticalPadding)
+        .listRowInsets(GymLayout.Logging.rowInsets)
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 viewModel.removeSet(set, from: sessionExercise, context: modelContext)
@@ -445,75 +600,72 @@ struct ActiveSessionView: View {
 
     private var summaryView: some View {
         GeometryReader { geo in
-        ScrollView {
-        VStack(spacing: 24) {
-            Spacer()
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(GymTheme.accent)
-                .emphasizeOnAppear()
-            Text("Workout Complete")
-                .font(.largeTitle.bold())
+            ZStack {
+                // Atmospheric backdrop — soft radial glow behind the mascot.
+                RadialGradient(
+                    colors: [
+                        Color.brandAccent.opacity(0.22),
+                        Color.brandAccent.opacity(0.06),
+                        GymTheme.background
+                    ],
+                    center: .top,
+                    startRadius: 40,
+                    endRadius: max(geo.size.height * 0.55, 280)
+                )
+                .ignoresSafeArea()
 
-            VStack(spacing: 12) {
-                summaryRow("Duration", DurationFormat.string(from: viewModel.summaryDuration))
-                if viewModel.summaryVolume > 0 {
-                    summaryRow(
-                        "Volume",
-                        String(format: "%.0f %@", viewModel.summaryVolume, weightUnit.abbreviation)
-                    )
-                }
-                if let session = viewModel.session, session.totalCardioSeconds > 0 {
-                    summaryRow("Cardio", CardioFormat.minutesLabel(session.totalCardioSeconds))
-                }
-                summaryRow("PRs", "\(viewModel.summaryPRCount)")
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity)
-            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal, 24)
+                ScrollView {
+                    VStack(spacing: 20) {
+                        WorkoutVictoryStage(prCount: viewModel.summaryPRCount)
+                            .padding(.top, 12)
 
-            if viewModel.shouldOfferSaveWorkout {
-                if viewModel.workoutSaveCompleted {
-                    Label("Saved to My Workouts", systemImage: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GymTheme.accent)
+                        summaryStatsBlock
+                            .padding(.horizontal, 24)
+
+                        if viewModel.shouldOfferSaveWorkout {
+                            if viewModel.workoutSaveCompleted {
+                                Label("Saved to My Workouts", systemImage: "checkmark.circle.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(GymTheme.accent)
+                                    .padding(.horizontal, 24)
+                            } else {
+                                Button {
+                                    saveWorkoutName = viewModel.suggestedWorkoutName
+                                    showSaveWorkoutAlert = true
+                                } label: {
+                                    Label("Save for Later", systemImage: "square.and.arrow.down")
+                                        .font(.headline)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 16)
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(GymTheme.accent)
+                                .padding(.horizontal, 24)
+                            }
+                        }
+
+                        Spacer(minLength: 12)
+
+                        Button {
+                            viewModel.showSummary = false
+                            viewModel.session = nil
+                            dismiss()
+                        } label: {
+                            Text("Done")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(GymTheme.accent)
                         .padding(.horizontal, 24)
-                } else {
-                    Button {
-                        saveWorkoutName = viewModel.suggestedWorkoutName
-                        showSaveWorkoutAlert = true
-                    } label: {
-                        Label("Save for Later", systemImage: "square.and.arrow.down")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
+                        .padding(.bottom, 28)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(GymTheme.accent)
-                    .padding(.horizontal, 24)
+                    .frame(maxWidth: GymLayout.readableMaxWidth)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
+                .gymVerticalScroll()
             }
-
-            Spacer(minLength: 0)
-
-            Button {
-                viewModel.showSummary = false
-                viewModel.session = nil
-                dismiss()
-            } label: {
-                Text("Done")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(GymTheme.accent)
-            .padding(24)
-        }
-        .frame(maxWidth: .infinity, minHeight: geo.size.height)
-        }
-        .gymVerticalScroll()
         }
         .alert("Save Workout", isPresented: $showSaveWorkoutAlert) {
             TextField("Workout name", text: $saveWorkoutName)
@@ -526,27 +678,175 @@ struct ActiveSessionView: View {
         }
     }
 
+    private var summaryStatsBlock: some View {
+        VStack(spacing: 0) {
+            summaryRow("Duration", DurationFormat.string(from: viewModel.summaryDuration))
+            summaryDivider
+            if viewModel.summaryVolume > 0 {
+                summaryRow(
+                    "Volume",
+                    String(format: "%.0f %@", viewModel.summaryVolume, weightUnit.abbreviation)
+                )
+                summaryDivider
+            }
+            if let session = viewModel.session, session.totalCardioSeconds > 0 {
+                summaryRow("Cardio", CardioFormat.minutesLabel(session.totalCardioSeconds))
+                summaryDivider
+            }
+            summaryRow("PRs", "\(viewModel.summaryPRCount)")
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(GymTheme.card.opacity(0.85))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(Color.brandAccent.opacity(0.22), lineWidth: 1)
+                }
+        )
+    }
+
+    private var summaryDivider: some View {
+        Rectangle()
+            .fill(Color.white.opacity(0.06))
+            .frame(height: 1)
+            .padding(.vertical, 10)
+    }
+
+    /// Prefer one control row when width allows; stack Log only when Dynamic Type / narrow width forces it.
+    @ViewBuilder
+    private func setLoggingControls<Primary: View, Secondary: View, Accessory: View>(
+        primary: Primary,
+        secondary: Secondary,
+        accessory: Accessory,
+        logged: Bool,
+        canLog: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        let spacing = GymLayout.Logging.controlSpacing
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .bottom, spacing: spacing) {
+                primary.frame(maxWidth: 120)
+                secondary.frame(maxWidth: 72)
+                accessory
+                logControl(logged: logged, enabled: logged || canLog, expands: false, action: action)
+            }
+            VStack(alignment: .leading, spacing: spacing) {
+                HStack(alignment: .bottom, spacing: spacing) {
+                    primary.frame(maxWidth: .infinity)
+                    secondary.frame(maxWidth: .infinity)
+                    accessory
+                }
+                logControl(logged: logged, enabled: logged || canLog, expands: true, action: action)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func setLoggingControls<Primary: View>(
+        primary: Primary,
+        logged: Bool,
+        canLog: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        let spacing = GymLayout.Logging.controlSpacing
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .bottom, spacing: spacing) {
+                primary.frame(maxWidth: 140)
+                logControl(logged: logged, enabled: logged || canLog, expands: false, action: action)
+            }
+            VStack(alignment: .leading, spacing: spacing) {
+                primary.frame(maxWidth: .infinity)
+                logControl(logged: logged, enabled: logged || canLog, expands: true, action: action)
+            }
+        }
+    }
+
+    private func loggingFieldChrome() -> some View {
+        RoundedRectangle(cornerRadius: GymLayout.Logging.fieldCornerRadius, style: .continuous)
+            .fill(GymTheme.card)
+            .overlay {
+                RoundedRectangle(cornerRadius: GymLayout.Logging.fieldCornerRadius, style: .continuous)
+                    .strokeBorder(Color.border, lineWidth: 1)
+            }
+    }
+
+    private func metricField(
+        title: String,
+        accessibilityLabel: String,
+        text: Binding<String>,
+        keyboard: UIKeyboardType
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            TextField("0", text: text)
+                .keyboardType(keyboard)
+                .font(.body.monospacedDigit().weight(.semibold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, minHeight: GymLayout.Logging.fieldMinHeight)
+                .background { loggingFieldChrome() }
+                .accessibilityLabel(accessibilityLabel)
+        }
+    }
+
+    private func logControl(logged: Bool, enabled: Bool, expands: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(logged ? "Done" : "Log")
+                .font(.subheadline.weight(.bold))
+                .frame(
+                    minWidth: 64,
+                    maxWidth: expands ? .infinity : nil,
+                    minHeight: GymLayout.Logging.fieldMinHeight
+                )
+                .padding(.horizontal, 12)
+                .background(
+                    logged ? GymTheme.accent.opacity(0.35) : GymTheme.accent,
+                    in: RoundedRectangle(cornerRadius: GymLayout.Logging.controlCornerRadius, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: GymLayout.Logging.controlCornerRadius, style: .continuous)
+                        .strokeBorder(
+                            logged ? Color.brandAccentBright.opacity(0.45) : Color.border,
+                            lineWidth: 1
+                        )
+                }
+                .foregroundStyle(logged ? Color.primary : Color.white)
+        }
+        .buttonStyle(BounceButtonStyle())
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
+    }
+
     private func rpeField(for set: SetLog) -> some View {
         @Bindable var set = set
-        return VStack(alignment: .leading, spacing: 4) {
+        // Compact menu (not wheel) so one set stays short while keeping a 44pt target.
+        return VStack(alignment: .leading, spacing: 2) {
             Text("RPE")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-            Menu {
+            Picker(
+                "RPE",
+                selection: Binding(
+                    get: { set.rpe ?? 0 },
+                    set: { set.rpe = $0 == 0 ? nil : $0 }
+                )
+            ) {
+                Text("—").tag(0)
                 ForEach(1...10, id: \.self) { value in
-                    Button("\(value)") { set.rpe = value }
+                    Text("\(value)").tag(value)
                 }
-                if set.rpe != nil {
-                    Button("Clear", role: .destructive) { set.rpe = nil }
-                }
-            } label: {
-                Text(set.rpe.map(String.init) ?? "—")
-                    .font(.title3.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(set.rpe == nil ? .secondary : .primary)
-                    .frame(width: 44)
-                    .padding(.vertical, 8)
-                    .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 8))
             }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .frame(minWidth: 52, minHeight: GymLayout.Logging.fieldMinHeight)
+            .background { loggingFieldChrome() }
+            .accessibilityLabel("RPE")
+            .accessibilityValue(set.rpe.map(String.init) ?? "None")
         }
     }
 
@@ -557,13 +857,15 @@ struct ActiveSessionView: View {
             Spacer()
             Text(value)
                 .font(.headline.monospacedDigit())
+                .foregroundStyle(.primary)
         }
+        .padding(.vertical, 4)
     }
 }
 
 extension SessionExercise: Identifiable {}
 
-#Preview {
+#Preview("Active session logging") {
     NavigationStack {
         ActiveSessionView(session: WorkoutSession(), viewModel: SessionViewModel())
     }

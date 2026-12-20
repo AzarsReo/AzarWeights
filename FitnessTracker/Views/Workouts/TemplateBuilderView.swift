@@ -105,6 +105,7 @@ struct TemplateBuilderView: View {
                     )
                 )
             }
+            .gymScrollingSheet()
         }
         .onAppear {
             bootstrapFromSource()
@@ -114,78 +115,17 @@ struct TemplateBuilderView: View {
     @ViewBuilder
     private func setRepControls(_ draft: Binding<DraftExercise>) -> some View {
         if horizontalSizeClass == .regular {
-            HStack(alignment: .top, spacing: 16) {
-                stepperField("Sets", value: draft.targetSets, range: 1...10)
-                stepperField("Min reps", value: draft.targetRepsMin, range: 1...30)
-                stepperField("Max reps", value: draft.targetRepsMax, range: 1...30)
+            HStack(alignment: .top, spacing: 12) {
+                GymIntWheelPicker(title: "Sets", value: draft.targetSets, range: 1...10)
+                GymIntWheelPicker(title: "Min reps", value: draft.targetRepsMin, range: 1...30)
+                GymIntWheelPicker(title: "Max reps", value: draft.targetRepsMax, range: 1...30)
             }
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                stepperField("Sets", value: draft.targetSets, range: 1...10)
-                stepperField("Min reps", value: draft.targetRepsMin, range: 1...30)
-                stepperField("Max reps", value: draft.targetRepsMax, range: 1...30)
+            VStack(alignment: .leading, spacing: 8) {
+                GymIntWheelPicker(title: "Sets", value: draft.targetSets, range: 1...10)
+                GymIntWheelPicker(title: "Min reps", value: draft.targetRepsMin, range: 1...30)
+                GymIntWheelPicker(title: "Max reps", value: draft.targetRepsMax, range: 1...30)
             }
-        }
-    }
-
-    private func stepperLabel(_ title: String) -> some View {
-        Text(title)
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .lineLimit(2)
-            .minimumScaleFactor(0.85)
-            .multilineTextAlignment(.leading)
-    }
-
-    private func stepperControls(_ title: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        HStack(spacing: 0) {
-            Button {
-                value.wrappedValue = max(range.lowerBound, value.wrappedValue - 1)
-            } label: {
-                Image(systemName: "minus.circle.fill")
-                    .font(.body)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Decrease \(title)")
-            .accessibilityValue("\(value.wrappedValue)")
-
-            Text("\(value.wrappedValue)")
-                .font(.subheadline.monospacedDigit().weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(minWidth: 24)
-                .accessibilityHidden(true)
-
-            Button {
-                value.wrappedValue = min(range.upperBound, value.wrappedValue + 1)
-            } label: {
-                Image(systemName: "plus.circle.fill")
-                    .font(.body)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Increase \(title)")
-            .accessibilityValue("\(value.wrappedValue)")
-        }
-    }
-
-    @ViewBuilder
-    private func stepperField(_ title: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        if horizontalSizeClass == .regular {
-            VStack(alignment: .leading, spacing: 4) {
-                stepperLabel(title)
-                stepperControls(title, value: value, range: range)
-            }
-        } else {
-            HStack(alignment: .center, spacing: 8) {
-                stepperLabel(title)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                stepperControls(title, value: value, range: range)
-            }
-            .frame(minHeight: 44)
         }
     }
 

@@ -25,6 +25,32 @@ targets:
       - path: FitnessTracker
         excludes:
           - "**/.DS_Store"
+          - "skills/**"
+          - "Skills/**"
+          - "node_modules/**"
+          - "my_crew_name/**"
+          - "**/.venv/**"
+          - "**/__pycache__/**"
+          - "package.json"
+          - "package-lock.json"
+          - "**/*.md"
+          - "**/*.js"
+          - "**/*.ts"
+          - "**/*.tsx"
+          - "**/*.jsx"
+          - "**/*.css"
+          - "**/*.html"
+          - "**/*.yml"
+          - "**/*.yaml"
+          - "**/*.py"
+          - "**/*.pyc"
+          - "**/*.toml"
+          - "**/*.pxi"
+          - "**/*.pyi"
+    resources:
+      - path: FitnessTracker/Resources/Images
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.Azarfitnesstracker.app
@@ -37,7 +63,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
-        INFOPLIST_KEY_NSFaceIDUsageDescription: Fitness Tracker uses Face ID to show your progress photos.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Fitness Tracker uses Face ID to show your progress photos and videos.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         SWIFT_EMIT_LOC_STRINGS: YES

@@ -54,6 +54,85 @@ enum GymTheme {
     }
 }
 
+/// Zoomed Y domains for strength trends so small changes are readable.
+/// Skill note: truncated axes must be labeled — callers should show a “zoomed” caption.
+enum GymChartScale {
+    /// Domain padded around the data. Does not force a zero baseline.
+    static func zoomedDomain(values: [Double], paddingFraction: Double = 0.15) -> ClosedRange<Double>? {
+        let finite = values.filter(\.isFinite)
+        guard let rawMin = finite.min(), let rawMax = finite.max() else { return nil }
+
+        if rawMin == rawMax {
+            let pad = max(abs(rawMin) * 0.08, rawMin >= 1000 ? 250 : 5)
+            let lower = max(0, rawMin - pad)
+            return lower...(rawMax + pad)
+        }
+
+        let span = rawMax - rawMin
+        // Prefer at least a “thousand-ish” window for large volume, else ~15% pad.
+        let pad = max(span * paddingFraction, rawMax >= 1000 ? min(span * 0.5, 1000) : 5)
+        let lower = max(0, rawMin - pad)
+        let upper = rawMax + pad
+        guard upper > lower else { return nil }
+        return lower...upper
+    }
+}
+
+/// Colorblind-safe chart tokens (IBM palette) for Progress visualizations.
+/// Prefer these over red/green pairs; always pair color with labels or shapes.
+enum GymChartPalette {
+    static let blue = Color(red: 0.39, green: 0.56, blue: 1.0)       // #648FFF
+    static let purple = Color(red: 0.47, green: 0.37, blue: 0.94)    // #785EF0
+    static let magenta = Color(red: 0.86, green: 0.15, blue: 0.50)   // #DC267F
+    static let orange = Color(red: 0.996, green: 0.38, blue: 0.0)    // #FE6100
+    static let yellow = Color(red: 1.0, green: 0.69, blue: 0.0)      // #FFB000
+
+    static let primary = blue
+    static let secondary = purple
+    static let tertiary = orange
+    static let emphasis = yellow
+    static let alert = magenta
+
+    static let grid = Color.white.opacity(0.08)
+    static let axis = Color.secondary
+
+    /// Single-hue sequential scale for heatmaps / volume intensity (colorblind-safe).
+    static func volumeFill(intensity: Double) -> Color {
+        let t = min(1, max(0, intensity))
+        return blue.opacity(0.12 + t * 0.78)
+    }
+}
+
+/// Page widths and margins. Phone stays full width; iPad and landscape stop stretching a phone column.
+enum GymLayout {
+    /// Cards and dashboards. Uses the width without running edge to edge.
+    static let dashboardMaxWidth: CGFloat = 880
+    /// Body copy, about 65 characters at the body size.
+    static let readableMaxWidth: CGFloat = 640
+    /// Month grid. Seven columns stay close to square.
+    static let calendarMaxWidth: CGFloat = 720
+
+    /// Page inset. 16 on the phone, 32 when the size class is regular.
+    static func margin(horizontalSizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        horizontalSizeClass == .regular ? 32 : 16
+    }
+
+    /// Dense set-logging chrome on `ActiveSessionView`. Sharper than dashboard cards so rows read as tools, not soft panels.
+    enum Logging {
+        /// Metric fields and Log / RPE chrome. Squarer than 10–16pt dashboard radii.
+        static let fieldCornerRadius: CGFloat = 6
+        static let controlCornerRadius: CGFloat = 6
+        /// Stack spacing inside one set row (header → ghost → controls).
+        static let rowSpacing: CGFloat = 6
+        /// Gap between weight / reps / RPE / Log.
+        static let controlSpacing: CGFloat = 8
+        static let rowVerticalPadding: CGFloat = 2
+        /// Keep 44pt targets; visual density comes from spacing and type, not shrinking hit areas.
+        static let fieldMinHeight: CGFloat = 44
+        static let rowInsets = EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)
+    }
+}
+
 enum WeekdayLabel {
     static func name(_ weekday: Int) -> String {
         let symbols = Calendar.current.weekdaySymbols
@@ -132,16 +211,16 @@ struct BounceButtonStyle: ButtonStyle {
     }
 }
 
-/// Subtle Azar Arc trademark watermark shown on app screens.
+/// Small Azar Arc trademark, used only on Home. Inset so it stays off every screen edge.
 struct AzarArcWatermark: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 1) {
             Text("Azar Arc")
-                .font(.system(size: 11, weight: .bold))
-                .tracking(0.9)
+                .font(.system(size: 8, weight: .semibold))
+                .tracking(0.4)
             Text("™")
-                .font(.system(size: 7, weight: .bold))
-                .baselineOffset(3)
+                .font(.system(size: 5, weight: .semibold))
+                .baselineOffset(2)
         }
         .foregroundStyle(Color.white.opacity(0.22))
         .allowsHitTesting(false)
@@ -150,32 +229,46 @@ struct AzarArcWatermark: View {
 }
 
 private struct AzarArcWatermarkModifier: ViewModifier {
-    var aboveTabBar: Bool = false
-
     func body(content: Content) -> some View {
         content.overlay(alignment: .bottomTrailing) {
             AzarArcWatermark()
-                .padding(.trailing, 12)
-                .padding(.bottom, aboveTabBar ? 54 : 10)
+                .padding(.trailing, 24)
+                .padding(.bottom, 24)
         }
     }
 }
 
 extension View {
-    /// Overlays a small Azar Arc™ watermark in the bottom-trailing corner.
-    func azarArcWatermark(aboveTabBar: Bool = false) -> some View {
-        modifier(AzarArcWatermarkModifier(aboveTabBar: aboveTabBar))
+    /// Home-only Azar Arc™ mark, held 24pt inside the trailing and bottom edges.
+    func azarArcWatermark() -> some View {
+        modifier(AzarArcWatermarkModifier())
     }
 
-    /// Keeps the vertical scroll indicator visible on lists and scroll views.
+    /// Centers a column so a phone layout does not stretch across iPad or landscape.
+    func gymColumn(maxWidth: CGFloat = GymLayout.dashboardMaxWidth) -> some View {
+        frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// Keeps vertical scrolling enabled with a visible indicator on lists and scroll views.
     func gymVerticalScroll() -> some View {
-        scrollIndicators(.visible, axes: .vertical)
+        scrollDisabled(false)
+            .scrollIndicators(.visible, axes: .vertical)
+            // Prefer automatic bounce — basedOnSize can under-measure nested List content and feel stuck.
+            .scrollBounceBehavior(.automatic)
     }
 
     /// Scrolls sheet content before the sheet resizes, and shows the drag handle.
     func gymScrollingSheet() -> some View {
         presentationContentInteraction(.scrolls)
             .presentationDragIndicator(.visible)
+    }
+
+    /// Standard wheel height for compact pickers embedded in forms and lists.
+    func gymWheelHeight(_ height: CGFloat = 120) -> some View {
+        frame(maxWidth: .infinity)
+            .frame(height: height)
+            .clipped()
     }
 
     /// Explains a failed `ModelContext.save()` and clears the message when dismissed.
@@ -190,6 +283,57 @@ extension View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(message.wrappedValue ?? ModelSave.failureMessage)
+        }
+    }
+}
+
+/// Inset page column: size-class margin, then a max width so wide screens stay readable.
+struct GymPage<Content: View>: View {
+    var maxWidth: CGFloat
+    var alignment: Alignment
+    @ViewBuilder var content: () -> Content
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    init(
+        maxWidth: CGFloat = GymLayout.dashboardMaxWidth,
+        alignment: Alignment = .top,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.maxWidth = maxWidth
+        self.alignment = alignment
+        self.content = content
+    }
+
+    var body: some View {
+        content()
+            .padding(GymLayout.margin(horizontalSizeClass: horizontalSizeClass))
+            .frame(maxWidth: maxWidth, alignment: alignment)
+            .frame(maxWidth: .infinity, alignment: alignment)
+    }
+}
+
+/// Integer value chosen with a scrollable wheel (sets, reps, and similar).
+struct GymIntWheelPicker: View {
+    var title: String
+    @Binding var value: Int
+    var range: ClosedRange<Int>
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Picker(title, selection: $value) {
+                ForEach(Array(range), id: \.self) { option in
+                    Text("\(option)").tag(option)
+                }
+            }
+            .pickerStyle(.wheel)
+            .labelsHidden()
+            .gymWheelHeight()
+            .accessibilityLabel(title)
+            .accessibilityValue("\(value)")
         }
     }
 }

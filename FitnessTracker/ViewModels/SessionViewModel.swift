@@ -240,12 +240,13 @@ final class SessionViewModel {
         guard !sessionExercise.isCardio else { return }
         let nextNumber = (sessionExercise.orderedSets.last?.setNumber ?? 0) + 1
         let last = sessionExercise.orderedSets.last
+        // Carry weight forward for convenience; leave reps empty so the user types what they did.
         let set = SetLog(
             setNumber: nextNumber,
             weight: last?.weight ?? 0,
-            weightUnit: weightUnit.rawValue,
-            reps: last?.reps ?? sessionExercise.plannedRepsMin,
-            rpe: last?.rpe,
+            weightUnit: last?.weightUnit ?? weightUnit.rawValue,
+            reps: 0,
+            rpe: nil,
             isWarmup: false,
             completedAt: nil,
             sessionExercise: sessionExercise
@@ -257,6 +258,60 @@ final class SessionViewModel {
             return
         }
         saveError = nil
+    }
+
+    /// Appends an exercise to today's session only (does not rewrite the split template).
+    func addExercise(
+        _ exercise: Exercise,
+        context: ModelContext,
+        weightUnit: WeightUnit
+    ) {
+        guard let session else { return }
+        let nextOrder = (session.orderedExercises.last?.order ?? -1) + 1
+        let sessionExercise = SessionExercise(
+            order: nextOrder,
+            plannedSets: exercise.isCardio ? 1 : 3,
+            plannedRepsMin: 0,
+            plannedRepsMax: 0,
+            session: session,
+            exercise: exercise
+        )
+        context.insert(sessionExercise)
+        seedSets(
+            for: sessionExercise,
+            exercise: exercise,
+            context: context,
+            weightUnit: weightUnit
+        )
+        sessionStructureModified = true
+        guard ModelSave.persist(context) else {
+            context.rollback()
+            saveError = ModelSave.failureMessage
+            return
+        }
+        saveError = nil
+    }
+
+    /// Removes an exercise from today's session. Keeps at least one exercise.
+    @discardableResult
+    func removeExercise(_ sessionExercise: SessionExercise, context: ModelContext) -> Bool {
+        guard let session else { return false }
+        guard session.exercises.count > 1 else {
+            saveError = "Keep at least one exercise in this workout."
+            return false
+        }
+        context.delete(sessionExercise)
+        for (index, item) in session.orderedExercises.enumerated() {
+            item.order = index
+        }
+        sessionStructureModified = true
+        guard ModelSave.persist(context) else {
+            context.rollback()
+            saveError = ModelSave.failureMessage
+            return false
+        }
+        saveError = nil
+        return true
     }
 
     func removeSet(_ set: SetLog, from sessionExercise: SessionExercise, context: ModelContext) {
@@ -353,7 +408,8 @@ final class SessionViewModel {
                     setNumber: index + 1,
                     weight: prior.map { $0.unit.convert($0.weight, to: weightUnit) } ?? 0,
                     weightUnit: weightUnit.rawValue,
-                    reps: prior?.reps ?? sessionExercise.plannedRepsMin,
+                    // Leave reps blank — the user logs what they did; do not prefill a hard target.
+                    reps: 0,
                     isWarmup: false,
                     completedAt: nil,
                     sessionExercise: sessionExercise
