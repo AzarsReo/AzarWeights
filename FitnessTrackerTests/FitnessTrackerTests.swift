@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 @testable import FitnessTracker
 
@@ -98,11 +99,130 @@ final class FitnessTrackerTests: XCTestCase {
         XCTAssertEqual(session.displayName, "Push A")
     }
 
+    func testDropsetCountsTowardVolumeButNotPeakOrRegression() {
+        let session = WorkoutSession(status: .completed)
+        let exercise = SessionExercise(order: 0, session: session)
+        let working = SetLog(setNumber: 1, weight: 185, reps: 8, completedAt: .now, sessionExercise: exercise)
+        let drop = SetLog(
+            setNumber: 2,
+            weight: 145,
+            reps: 12,
+            isDropset: true,
+            completedAt: .now,
+            sessionExercise: exercise
+        )
+        exercise.sets = [working, drop]
+        session.exercises = [exercise]
+
+        XCTAssertTrue(drop.countsTowardStrengthAnalytics)
+        XCTAssertFalse(drop.countsTowardPeakAndEstimatedMax)
+        XCTAssertFalse(drop.isWarmup)
+        XCTAssertEqual(ProgressCalculator.sessionExerciseVolume(exercise, in: .lbs), 185 * 8 + 145 * 12, accuracy: 0.01)
+        XCTAssertEqual(ProgressCalculator.peakLoad(for: exercise, displayUnit: .lbs), 185, accuracy: 0.01)
+        XCTAssertEqual(
+            ProgressCalculator.bestEstimatedOneRepMax(for: exercise, displayUnit: .lbs),
+            ProgressCalculator.estimatedOneRepMax(weight: 185, reps: 8),
+            accuracy: 0.01
+        )
+
+        let ghost = SetLog(setNumber: 2, weight: 185, reps: 8, completedAt: .now)
+        XCTAssertFalse(drop.isRegression(previousInSession: nil, ghostSet: ghost, displayUnit: .lbs))
+        XCTAssertEqual(SetLog(setNumber: 3, weight: 100, reps: 8, isWarmup: true, isDropset: true).isDropset, false)
+    }
+
+    func testSuggestedDropWeightIsLighterAndEditableStep() {
+        XCTAssertEqual(SetLog.suggestedDropWeight(from: 185, unit: .lbs), 150, accuracy: 0.01)
+        XCTAssertEqual(SetLog.suggestedDropWeight(from: 80, unit: .kg), 65, accuracy: 0.01)
+        XCTAssertLessThan(SetLog.suggestedDropWeight(from: 10, unit: .lbs), 10)
+        XCTAssertEqual(SetLog.suggestedDropWeight(from: 0, unit: .lbs), 0, accuracy: 0.01)
+    }
+
+    func testDropsetPropertyDefaultsOffForExistingSets() {
+        let set = SetLog(setNumber: 1, weight: 135, reps: 8, completedAt: nil)
+        XCTAssertFalse(set.isDropset)
+    }
+
+    @MainActor
+    func testAddDropsetInsertsAfterLastLoggedStraightSet() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let exercise = Exercise(
+            name: "Bench Press",
+            muscleGroup: MuscleGroup.chest.rawValue,
+            equipment: EquipmentType.barbell.rawValue,
+            movementPattern: MovementPattern.push.rawValue
+        )
+        let session = WorkoutSession(status: .inProgress)
+        let sessionExercise = SessionExercise(order: 0, plannedSets: 3, session: session, exercise: exercise)
+        let set1 = SetLog(setNumber: 1, weight: 185, reps: 8, completedAt: .now, sessionExercise: sessionExercise)
+        let set2 = SetLog(setNumber: 2, weight: 185, reps: 0, completedAt: nil, sessionExercise: sessionExercise)
+        let set3 = SetLog(setNumber: 3, weight: 135, reps: 0, completedAt: nil, sessionExercise: sessionExercise)
+        sessionExercise.sets = [set1, set2, set3]
+        session.exercises = [sessionExercise]
+        context.insert(exercise)
+        context.insert(session)
+        try context.save()
+
+        let viewModel = SessionViewModel(session: session)
+        viewModel.addDropset(to: sessionExercise, weightUnit: .lbs, context: context)
+
+        let ordered = sessionExercise.orderedSets
+        XCTAssertEqual(ordered.map(\.setNumber), [1, 2, 3, 4])
+        XCTAssertEqual(ordered[0].id, set1.id)
+        XCTAssertTrue(ordered[1].isDropset)
+        XCTAssertEqual(ordered[1].weight, SetLog.suggestedDropWeight(from: 185, unit: .lbs), accuracy: 0.01)
+        XCTAssertEqual(ordered[2].id, set2.id)
+        XCTAssertEqual(ordered[3].id, set3.id)
+        XCTAssertEqual(ordered[3].weight, 135, accuracy: 0.01)
+    }
+
+    @MainActor
+    func testPreviousWorkingSetsSkipDropsetsAndKeepStraightOrder() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let exercise = Exercise(
+            name: "Bench Press",
+            muscleGroup: MuscleGroup.chest.rawValue,
+            equipment: EquipmentType.barbell.rawValue,
+            movementPattern: MovementPattern.push.rawValue
+        )
+        let session = WorkoutSession(status: .completed)
+        let sessionExercise = SessionExercise(order: 0, session: session, exercise: exercise)
+        let set1 = SetLog(setNumber: 1, weight: 185, reps: 8, completedAt: .now, sessionExercise: sessionExercise)
+        let drop = SetLog(
+            setNumber: 2,
+            weight: 150,
+            reps: 12,
+            isDropset: true,
+            completedAt: .now,
+            sessionExercise: sessionExercise
+        )
+        let set3 = SetLog(setNumber: 3, weight: 175, reps: 8, completedAt: .now, sessionExercise: sessionExercise)
+        sessionExercise.sets = [set1, drop, set3]
+        session.exercises = [sessionExercise]
+        context.insert(exercise)
+        context.insert(session)
+        try context.save()
+
+        let ghosts = SessionViewModel().previousWorkingSets(for: exercise, context: context)
+        XCTAssertEqual(ghosts.map(\.id), [set1.id, set3.id])
+        XCTAssertEqual(ghosts.map(\.setNumber), [1, 3])
+        XCTAssertEqual(ghosts[1].weight, 175, accuracy: 0.01)
+    }
+
     func testCardioValidationRejectsHugeDurations() {
         let set = SetLog(setNumber: 1, weight: 0, reps: 0, durationSeconds: 60, completedAt: nil)
         XCTAssertTrue(set.isValidToLog(isCardio: true))
         set.durationMinutes = 9_999
         XCTAssertEqual(set.durationMinutes, SetLog.maxCardioMinutes)
         XCTAssertTrue(set.isValidToLog(isCardio: true))
+    }
+
+    private func makeInMemoryContainer() throws -> ModelContainer {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        return try ModelContainer(
+            for: Schema(FitnessTrackerSchema.allTypes),
+            configurations: configuration
+        )
     }
 }
