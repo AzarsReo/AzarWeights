@@ -75,4 +75,24 @@ extension Color {
     static let microMagnesium = Color(red: 0.65, green: 0.45, blue: 0.95)
     static let microZinc      = Color(red: 0.35, green: 0.65, blue: 0.65)
     static let microB12       = Color(red: 0.75, green: 0.35, blue: 0.85)
+
+    // MARK: - Body heatmap
+    // Neutral mass, shade, and rim on the lift-detail figure. Pair heat with a muscle name.
+
+    /// Unlit muscle and silhouette fill on the body diagram.
+    static let bodyMuscleNeutral = Color(red: 0.30, green: 0.30, blue: 0.33)
+    /// Top-left sheen so the figure reads as rounded, not a flat cutout.
+    static let bodyMuscleHighlight = Color(red: 0.44, green: 0.44, blue: 0.48)
+    /// Underside and right-edge shade for depth.
+    static let bodyMuscleShade = Color(red: 0.13, green: 0.13, blue: 0.15)
+    /// Outer stroke. Clears 3:1 against the card and the neutral fill.
+    static let bodyOutline = Color(red: 0.55, green: 0.55, blue: 0.58)
+    /// Ground contact shadow under each figure.
+    static let bodyGroundShadow = Color.black.opacity(0.55)
+    /// Lit primary muscle. IBM yellow — colorblind-safe against the grey body. Pair with a label.
+    static let bodyHeat = Color(red: 1.00, green: 0.69, blue: 0.00)
+    /// Specular on the lit muscle.
+    static let bodyHeatHighlight = Color(red: 1.00, green: 0.84, blue: 0.38)
+    /// Shaded edge of the lit muscle so the heat still looks dimensional.
+    static let bodyHeatShade = Color(red: 0.70, green: 0.40, blue: 0.00)
 }

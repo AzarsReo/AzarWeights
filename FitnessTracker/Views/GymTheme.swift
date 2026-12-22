@@ -12,6 +12,16 @@ enum GymTheme {
     static let danger        = Color.statusRed
     static let info          = Color.macroProtein
 
+    // MARK: - Body heatmap (lift detail). Heat is always paired with the muscle name.
+    static let bodyNeutral   = Color.bodyMuscleNeutral
+    static let bodyHighlight = Color.bodyMuscleHighlight
+    static let bodyShade     = Color.bodyMuscleShade
+    static let bodyOutline   = Color.bodyOutline
+    static let bodyShadow    = Color.bodyGroundShadow
+    static let bodyHeat      = Color.bodyHeat
+    static let bodyHeatHighlight = Color.bodyHeatHighlight
+    static let bodyHeatShade = Color.bodyHeatShade
+
     // MARK: - Gradient helpers
     /// Primary interactive gradient used on buttons, pill badges, and highlights.
     static let accentGradient = LinearGradient(

@@ -21,6 +21,7 @@ struct LiftDetailView: View {
             GymPage {
                 VStack(alignment: .leading, spacing: 24) {
                     header
+                    muscleCard
                     progressAnswers
 
                     chartCard {
@@ -67,6 +68,14 @@ struct LiftDetailView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    /// Primary muscle for this lift, drawn on a front and back figure.
+    private var muscleCard: some View {
+        LiftBodyHeatmapView(muscleGroup: exercise?.muscleGroupEnum)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     /// Three answers before the charts: strength, volume, and consistency.
@@ -267,8 +276,15 @@ struct LiftDetailView: View {
         for: Schema(FitnessTrackerSchema.allTypes),
         configurations: configuration
     )
+    let exercise = Exercise(
+        name: "Bench Press",
+        muscleGroup: MuscleGroup.chest.rawValue,
+        equipment: EquipmentType.barbell.rawValue,
+        movementPattern: MovementPattern.push.rawValue
+    )
+    container.mainContext.insert(exercise)
     return NavigationStack {
-        LiftDetailView()
+        LiftDetailView(exercise: exercise)
     }
     .modelContainer(container)
     .preferredColorScheme(.dark)
