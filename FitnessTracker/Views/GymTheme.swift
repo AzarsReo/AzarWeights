@@ -21,6 +21,7 @@ enum GymTheme {
     static let bodyHeat      = Color.bodyHeat
     static let bodyHeatHighlight = Color.bodyHeatHighlight
     static let bodyHeatShade = Color.bodyHeatShade
+    static let bodyPlate     = Color.bodyPlate
 
     // MARK: - Gradient helpers
     /// Primary interactive gradient used on buttons, pill badges, and highlights.

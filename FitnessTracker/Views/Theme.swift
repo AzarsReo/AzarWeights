@@ -89,10 +89,13 @@ extension Color {
     static let bodyOutline = Color(red: 0.55, green: 0.55, blue: 0.58)
     /// Ground contact shadow under each figure.
     static let bodyGroundShadow = Color.black.opacity(0.55)
-    /// Lit primary muscle. IBM yellow — colorblind-safe against the grey body. Pair with a label.
-    static let bodyHeat = Color(red: 1.00, green: 0.69, blue: 0.00)
+    /// Lit primary muscle. Bright cyan against the grayscale anatomy. Pair with a label.
+    /// Clears 3:1 against the charcoal body and 4.5:1 against black.
+    static let bodyHeat = Color(red: 0.15, green: 0.86, blue: 1.00)
     /// Specular on the lit muscle.
-    static let bodyHeatHighlight = Color(red: 1.00, green: 0.84, blue: 0.38)
+    static let bodyHeatHighlight = Color(red: 0.55, green: 0.96, blue: 1.00)
     /// Shaded edge of the lit muscle so the heat still looks dimensional.
-    static let bodyHeatShade = Color(red: 0.70, green: 0.40, blue: 0.00)
+    static let bodyHeatShade = Color(red: 0.00, green: 0.52, blue: 0.72)
+    /// Black plate behind the anatomical figures so the grayscale body reads as a lit volume.
+    static let bodyPlate = Color.black
 }
