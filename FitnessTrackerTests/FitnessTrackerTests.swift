@@ -177,6 +177,37 @@ final class FitnessTrackerTests: XCTestCase {
     }
 
     @MainActor
+    func testAddDropsetAfterLoggedSetNestsUnderThatSet() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let exercise = Exercise(
+            name: "Bench Press",
+            muscleGroup: MuscleGroup.chest.rawValue,
+            equipment: EquipmentType.barbell.rawValue,
+            movementPattern: MovementPattern.push.rawValue
+        )
+        let session = WorkoutSession(status: .inProgress)
+        let sessionExercise = SessionExercise(order: 0, plannedSets: 3, session: session, exercise: exercise)
+        let set1 = SetLog(setNumber: 1, weight: 185, reps: 8, completedAt: .now, sessionExercise: sessionExercise)
+        let set2 = SetLog(setNumber: 2, weight: 185, reps: 0, completedAt: nil, sessionExercise: sessionExercise)
+        sessionExercise.sets = [set1, set2]
+        session.exercises = [sessionExercise]
+        context.insert(exercise)
+        context.insert(session)
+        try context.save()
+
+        let viewModel = SessionViewModel(session: session)
+        viewModel.addDropset(after: set2, to: sessionExercise, weightUnit: .lbs, context: context)
+        XCTAssertEqual(sessionExercise.orderedSets.count, 2)
+
+        viewModel.addDropset(after: set1, to: sessionExercise, weightUnit: .lbs, context: context)
+        let ordered = sessionExercise.orderedSets
+        XCTAssertEqual(ordered.map(\.setNumber), [1, 2, 3])
+        XCTAssertTrue(ordered[1].isDropset)
+        XCTAssertEqual(ordered[2].id, set2.id)
+    }
+
+    @MainActor
     func testPreviousWorkingSetsSkipDropsetsAndKeepStraightOrder() throws {
         let container = try makeInMemoryContainer()
         let context = container.mainContext

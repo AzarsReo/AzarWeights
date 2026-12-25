@@ -198,6 +198,8 @@ struct ActiveSessionView: View {
     private func advanceExpansionIfNeeded(after sessionExercise: SessionExercise) {
         let stillOpen = sessionExercise.orderedSets.contains { $0.completedAt == nil }
         guard !stillOpen, let session = viewModel.session else { return }
+        // Stay on a finished strength exercise so the drop-set menu under the logged set remains reachable.
+        if !sessionExercise.isCardio { return }
         if let next = session.orderedExercises.first(where: { candidate in
             candidate.id != sessionExercise.id
                 && candidate.orderedSets.contains(where: { $0.completedAt == nil })
@@ -443,24 +445,19 @@ struct ActiveSessionView: View {
                         cardioSetRow(set, sessionExercise: sessionExercise)
                             .listRowBackground(GymTheme.cardElevated)
                     } else {
-                        strengthSetRow(set, sessionExercise: sessionExercise)
-                            .listRowBackground(strengthSetRowBackground(set, sessionExercise: sessionExercise))
+                        VStack(alignment: .leading, spacing: 0) {
+                            strengthSetRow(set, sessionExercise: sessionExercise)
+                            if showsDropsetMenu(for: set, in: sessionExercise) {
+                                dropsetMenu(for: set, sessionExercise: sessionExercise)
+                            }
+                        }
+                        .listRowBackground(strengthSetRowBackground(set, sessionExercise: sessionExercise))
                     }
                 }
 
                 if !isCardio {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 16) {
-                            addSetButton(for: sessionExercise)
-                            addDropsetButton(for: sessionExercise)
-                            Spacer(minLength: 0)
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            addSetButton(for: sessionExercise)
-                            addDropsetButton(for: sessionExercise)
-                        }
-                    }
-                    .listRowBackground(GymTheme.card)
+                    addSetButton(for: sessionExercise)
+                        .listRowBackground(GymTheme.card)
                 }
             }
         }
@@ -480,18 +477,47 @@ struct ActiveSessionView: View {
         .accessibilityHint("Adds another working set to this exercise")
     }
 
-    private func addDropsetButton(for sessionExercise: SessionExercise) -> some View {
-        Button {
-            viewModel.addDropset(to: sessionExercise, weightUnit: weightUnit, context: modelContext)
+    /// Drop sets are offered only after that set is logged, nested under the last set in its chain.
+    private func showsDropsetMenu(for set: SetLog, in sessionExercise: SessionExercise) -> Bool {
+        guard set.completedAt != nil, !set.isWarmup else { return false }
+        let ordered = sessionExercise.orderedSets
+        guard let index = ordered.firstIndex(where: { $0.id == set.id }) else { return false }
+        let nextIsDrop = index + 1 < ordered.count && ordered[index + 1].isDropset
+        return !nextIsDrop
+    }
+
+    private func dropsetMenu(for set: SetLog, sessionExercise: SessionExercise) -> some View {
+        Menu {
+            Button {
+                viewModel.addDropset(
+                    after: set,
+                    to: sessionExercise,
+                    weightUnit: weightUnit,
+                    context: modelContext
+                )
+            } label: {
+                Label("Add Drop Set", systemImage: "arrow.down.right")
+            }
         } label: {
-            Label("Add Drop Set", systemImage: "arrow.down.right.circle.fill")
-                .foregroundStyle(GymTheme.accent)
-                .frame(minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.turn.down.right")
+                    .foregroundStyle(Color.brandAccentBright)
+                    .accessibilityHidden(true)
+                Text("Drop set")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.brandAccentBright)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.leading, set.isDropset ? 28 : 12)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Add Drop Set")
-        .accessibilityHint("Adds a lighter dropset after the last set. You can edit weight and reps before logging.")
+        .accessibilityLabel("Drop set options for set \(set.setNumber)")
+        .accessibilityHint("Opens the option to add a lighter drop set nested under this set.")
     }
 
     private func cardioSetRow(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
@@ -649,6 +675,7 @@ struct ActiveSessionView: View {
                 advanceExpansionIfNeeded(after: sessionExercise)
             }
         }
+        .padding(.leading, set.isDropset ? 16 : 0)
         .padding(.vertical, GymLayout.Logging.rowVerticalPadding)
         .listRowInsets(GymLayout.Logging.rowInsets)
         .swipeActions(edge: .trailing) {
