@@ -70,9 +70,9 @@ struct LiftDetailView: View {
         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    /// Primary muscle for this lift, drawn on a front and back figure.
+    /// Target muscles for this lift, drawn on a front and back figure.
     private var muscleCard: some View {
-        LiftBodyHeatmapView(muscleGroup: exercise?.muscleGroupEnum)
+        LiftBodyHeatmapView(exercise: exercise)
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -285,7 +285,9 @@ struct LiftDetailView: View {
         name: "Bench Press",
         muscleGroup: MuscleGroup.chest.rawValue,
         equipment: EquipmentType.barbell.rawValue,
-        movementPattern: MovementPattern.push.rawValue
+        movementPattern: MovementPattern.push.rawValue,
+        secondaryMuscleGroups: [MuscleGroup.shoulders.rawValue, MuscleGroup.triceps.rawValue],
+        emphasisRegion: MuscleEmphasis.midChest.rawValue
     )
     container.mainContext.insert(exercise)
     return NavigationStack {

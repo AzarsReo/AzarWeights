@@ -66,6 +66,117 @@ enum MuscleGroup: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// A named part of a muscle group that a lift can bias. Stored as `rawValue` on `Exercise`.
+enum MuscleEmphasis: String, Codable, CaseIterable, Identifiable {
+    case upperChest = "Upper chest"
+    case midChest = "Mid chest"
+    case lowerChest = "Lower chest"
+    case upperBack = "Upper back"
+    case lats = "Lats"
+    case lowerBack = "Lower back"
+    case frontShoulders = "Front shoulders"
+    case sideShoulders = "Side shoulders"
+    case rearShoulders = "Rear shoulders"
+    case bicepsLongHead = "Biceps long head"
+    case bicepsShortHead = "Biceps short head"
+    case tricepsLongHead = "Triceps long head"
+    case tricepsLateralHead = "Triceps lateral head"
+    case gluteMax = "Glute max"
+    case gluteMedius = "Glute medius"
+    case gastrocnemius = "Gastrocnemius"
+    case soleus = "Soleus"
+    case upperAbs = "Upper abs"
+    case lowerAbs = "Lower abs"
+    case obliques = "Obliques"
+    case forearmFlexors = "Forearm flexors"
+    case forearmExtensors = "Forearm extensors"
+    case neckFlexors = "Neck flexors"
+    case neckExtensors = "Neck extensors"
+
+    var id: String { rawValue }
+
+    /// Muscle group this region belongs to.
+    var muscleGroup: MuscleGroup {
+        switch self {
+        case .upperChest, .midChest, .lowerChest: return .chest
+        case .upperBack, .lats, .lowerBack: return .back
+        case .frontShoulders, .sideShoulders, .rearShoulders: return .shoulders
+        case .bicepsLongHead, .bicepsShortHead: return .biceps
+        case .tricepsLongHead, .tricepsLateralHead: return .triceps
+        case .gluteMax, .gluteMedius: return .glutes
+        case .gastrocnemius, .soleus: return .calves
+        case .upperAbs, .lowerAbs, .obliques: return .core
+        case .forearmFlexors, .forearmExtensors: return .forearms
+        case .neckFlexors, .neckExtensors: return .neck
+        }
+    }
+
+    static func regions(for group: MuscleGroup) -> [MuscleEmphasis] {
+        allCases.filter { $0.muscleGroup == group }
+    }
+
+    /// Asset suffix for the emphasis mask on a given plate. Nil when that side has no mask.
+    func heatmapAssetName(front: Bool) -> String? {
+        switch (self, front) {
+        case (.upperChest, true): return "UpperChest"
+        case (.midChest, true): return "MidChest"
+        case (.lowerChest, true): return "LowerChest"
+        case (.upperBack, false): return "UpperBack"
+        case (.lats, false): return "Lats"
+        case (.lowerBack, false): return "LowerBack"
+        case (.frontShoulders, true): return "FrontShoulders"
+        case (.sideShoulders, _): return "SideShoulders"
+        case (.rearShoulders, false): return "RearShoulders"
+        case (.bicepsLongHead, true): return "BicepsLongHead"
+        case (.bicepsShortHead, true): return "BicepsShortHead"
+        case (.tricepsLongHead, false): return "TricepsLongHead"
+        case (.tricepsLateralHead, false): return "TricepsLateralHead"
+        case (.gluteMax, false): return "GluteMax"
+        case (.gluteMedius, false): return "GluteMedius"
+        case (.gastrocnemius, _): return "Gastrocnemius"
+        case (.soleus, _): return "Soleus"
+        case (.upperAbs, true): return "UpperAbs"
+        case (.lowerAbs, true): return "LowerAbs"
+        case (.obliques, true): return "Obliques"
+        case (.forearmFlexors, true): return "ForearmFlexors"
+        case (.forearmExtensors, false): return "ForearmExtensors"
+        case (.neckFlexors, true): return "NeckFlexors"
+        case (.neckExtensors, false): return "NeckExtensors"
+        default: return nil
+        }
+    }
+
+    /// Source-pixel Y span of this region's mask, unioned across the plates that show it.
+    var maskVerticalBounds: (CGFloat, CGFloat) {
+        switch self {
+        case .upperChest: return (231, 278)
+        case .midChest: return (254, 310)
+        case .lowerChest: return (286, 333)
+        case .upperBack: return (175, 312)
+        case .lats: return (242, 450)
+        case .lowerBack: return (380, 517)
+        case .frontShoulders: return (210, 292)
+        case .sideShoulders: return (209, 295)
+        case .rearShoulders: return (207, 293)
+        case .bicepsLongHead: return (287, 425)
+        case .bicepsShortHead: return (285, 423)
+        case .tricepsLongHead: return (283, 429)
+        case .tricepsLateralHead: return (285, 431)
+        case .gluteMax: return (583, 623)
+        case .gluteMedius: return (495, 524)
+        case .gastrocnemius: return (787, 925)
+        case .soleus: return (865, 1013)
+        case .upperAbs: return (333, 419)
+        case .lowerAbs: return (432, 523)
+        case .obliques: return (335, 515)
+        case .forearmFlexors: return (419, 547)
+        case .forearmExtensors: return (421, 569)
+        case .neckFlexors: return (159, 229)
+        case .neckExtensors: return (141, 223)
+        }
+    }
+}
+
 /// Equipment tag used in the exercise picker.
 enum EquipmentType: String, Codable, CaseIterable, Identifiable {
     case barbell = "Barbell"

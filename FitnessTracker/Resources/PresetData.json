@@ -8,7 +8,12 @@
       "aliases": [
         "Barbell Bench Press",
         "Flat Bench"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Incline Bench Press",
@@ -17,14 +22,24 @@
       "movementPattern": "push",
       "aliases": [
         "Incline Barbell Press"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Upper chest"
     },
     {
       "name": "Decline Bench Press",
       "muscleGroup": "Chest",
       "equipment": "Barbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Lower chest"
     },
     {
       "name": "Close-Grip Bench Press",
@@ -33,28 +48,48 @@
       "movementPattern": "push",
       "aliases": [
         "CGBP"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Triceps",
+        "Shoulders"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Floor Press",
       "muscleGroup": "Chest",
       "equipment": "Barbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Smith Machine Bench Press",
       "muscleGroup": "Chest",
       "equipment": "Smith Machine",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Smith Machine Incline Bench Press",
       "muscleGroup": "Chest",
       "equipment": "Smith Machine",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Upper chest"
     },
     {
       "name": "Dumbbell Chest Press",
@@ -63,7 +98,12 @@
       "movementPattern": "push",
       "aliases": [
         "DB Bench Press"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Incline Dumbbell Press",
@@ -72,21 +112,36 @@
       "movementPattern": "push",
       "aliases": [
         "Incline DB Press"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Upper chest"
     },
     {
       "name": "Dumbbell Decline Chest Press",
       "muscleGroup": "Chest",
       "equipment": "Dumbbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Lower chest"
     },
     {
       "name": "Dumbbell Floor Press",
       "muscleGroup": "Chest",
       "equipment": "Dumbbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Dumbbell Chest Fly",
@@ -95,28 +150,45 @@
       "movementPattern": "push",
       "aliases": [
         "DB Fly"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Shoulders"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Dumbbell Pullover",
       "muscleGroup": "Chest",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Back",
+        "Triceps"
+      ]
     },
     {
       "name": "Cable Chest Press",
       "muscleGroup": "Chest",
       "equipment": "Cable",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Seated Cable Chest Fly",
       "muscleGroup": "Chest",
       "equipment": "Cable",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Standing Cable Chest Fly",
@@ -125,21 +197,34 @@
       "movementPattern": "push",
       "aliases": [
         "Cable Fly"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Shoulders"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Machine Chest Press",
       "muscleGroup": "Chest",
       "equipment": "Machine",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Machine Chest Fly",
       "muscleGroup": "Chest",
       "equipment": "Machine",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Pec Deck",
@@ -148,7 +233,9 @@
       "movementPattern": "push",
       "aliases": [
         "Pec Deck Fly"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Push-Up",
@@ -158,42 +245,72 @@
       "aliases": [
         "Push Up",
         "Pushup"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Incline Push-Up",
       "muscleGroup": "Chest",
       "equipment": "Bodyweight",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Upper chest"
     },
     {
       "name": "Decline Push-Up",
       "muscleGroup": "Chest",
       "equipment": "Bodyweight",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Lower chest"
     },
     {
       "name": "Close-Grip Push-Up",
       "muscleGroup": "Chest",
       "equipment": "Bodyweight",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Shoulders"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Kneeling Push-Up",
       "muscleGroup": "Chest",
       "equipment": "Bodyweight",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Clap Push-Up",
       "muscleGroup": "Chest",
       "equipment": "Bodyweight",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Bar Dip",
@@ -203,56 +320,93 @@
       "aliases": [
         "Dips",
         "Parallel Bar Dip"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Triceps",
+        "Shoulders"
+      ],
+      "emphasisRegion": "Lower chest"
     },
     {
       "name": "Assisted Dip",
       "muscleGroup": "Chest",
       "equipment": "Machine",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Shoulders"
+      ],
+      "emphasisRegion": "Lower chest"
     },
     {
       "name": "Ring Dip",
       "muscleGroup": "Chest",
       "equipment": "Suspension",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Shoulders"
+      ],
+      "emphasisRegion": "Lower chest"
     },
     {
       "name": "Resistance Band Chest Fly",
       "muscleGroup": "Chest",
       "equipment": "Band",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Medicine Ball Chest Pass",
       "muscleGroup": "Chest",
       "equipment": "Medicine Ball",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Kettlebell Floor Press",
       "muscleGroup": "Chest",
       "equipment": "Kettlebell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders",
+        "Triceps"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Low Cable Crossover",
       "muscleGroup": "Chest",
       "equipment": "Cable",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders"
+      ],
+      "emphasisRegion": "Lower chest"
     },
     {
       "name": "High Cable Crossover",
       "muscleGroup": "Chest",
       "equipment": "Cable",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders"
+      ],
+      "emphasisRegion": "Upper chest"
     },
     {
       "name": "Cable Crossover",
@@ -261,7 +415,11 @@
       "movementPattern": "push",
       "aliases": [
         "Mid Cable Crossover"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Shoulders"
+      ],
+      "emphasisRegion": "Mid chest"
     },
     {
       "name": "Deadlift",
@@ -270,14 +428,28 @@
       "movementPattern": "hinge",
       "aliases": [
         "Conventional Deadlift"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Glutes",
+        "Quadriceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Sumo Deadlift",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Quadriceps",
+        "Hamstrings",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Trap Bar Deadlift",
@@ -288,28 +460,56 @@
         "Hex Bar Deadlift",
         "High Handles",
         "Low Handles"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Glutes",
+        "Quadriceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Deficit Deadlift",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Glutes",
+        "Quadriceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Pause Deadlift",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Glutes",
+        "Quadriceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Snatch Grip Deadlift",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Glutes",
+        "Quadriceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Stiff-Legged Deadlift",
@@ -318,6 +518,10 @@
       "movementPattern": "hinge",
       "aliases": [
         "SLDL"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Back"
       ]
     },
     {
@@ -325,21 +529,42 @@
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Glutes",
+        "Quadriceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Smith Machine Deadlift",
       "muscleGroup": "Back",
       "equipment": "Smith Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Glutes",
+        "Quadriceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Dumbbell Deadlift",
       "muscleGroup": "Back",
       "equipment": "Dumbbell",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Glutes",
+        "Quadriceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Barbell Row",
@@ -349,14 +574,26 @@
       "aliases": [
         "Bent-Over Row",
         "Barbell Bent Over Row"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Pendlay Row",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "T-Bar Row",
@@ -365,7 +602,13 @@
       "movementPattern": "pull",
       "aliases": [
         "Landmine Row"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Dumbbell Row",
@@ -375,14 +618,26 @@
       "aliases": [
         "One-Arm Dumbbell Row",
         "DB Row"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Kroc Row",
       "muscleGroup": "Back",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Chest-Supported Dumbbell Row",
@@ -391,28 +646,52 @@
       "movementPattern": "pull",
       "aliases": [
         "Incline DB Row"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Gorilla Row",
       "muscleGroup": "Back",
       "equipment": "Kettlebell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Renegade Row",
       "muscleGroup": "Back",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Seal Row",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "One-Handed Cable Row",
@@ -421,21 +700,39 @@
       "movementPattern": "pull",
       "aliases": [
         "Single-Arm Cable Row"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Cable Close Grip Seated Row",
       "muscleGroup": "Back",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Cable Wide Grip Seated Row",
       "muscleGroup": "Back",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Seated Machine Row",
@@ -444,7 +741,13 @@
       "movementPattern": "pull",
       "aliases": [
         "Chest-Supported Machine Row"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Inverted Row",
@@ -453,14 +756,26 @@
       "movementPattern": "pull",
       "aliases": [
         "Bodyweight Row"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Ring Row",
       "muscleGroup": "Back",
       "equipment": "Suspension",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Pull-Up",
@@ -470,7 +785,12 @@
       "aliases": [
         "Pull Up",
         "Pullup"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Chin-Up",
@@ -479,14 +799,24 @@
       "movementPattern": "pull",
       "aliases": [
         "Chin Up"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Close-Grip Chin-Up",
       "muscleGroup": "Back",
       "equipment": "Bodyweight",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Pull-Up With Neutral Grip",
@@ -495,28 +825,48 @@
       "movementPattern": "pull",
       "aliases": [
         "Neutral Grip Pull-Up"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Ring Pull-Up",
       "muscleGroup": "Back",
       "equipment": "Suspension",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Assisted Pull-Up",
       "muscleGroup": "Back",
       "equipment": "Machine",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Assisted Chin-Up",
       "muscleGroup": "Back",
       "equipment": "Machine",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Lat Pulldown",
@@ -525,7 +875,12 @@
       "movementPattern": "pull",
       "aliases": [
         "Lat Pull Down"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Lat Pulldown Pronated",
@@ -534,7 +889,12 @@
       "movementPattern": "pull",
       "aliases": [
         "Lat Pulldown With Pronated Grip"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Lat Pulldown Supinated",
@@ -543,21 +903,36 @@
       "movementPattern": "pull",
       "aliases": [
         "Reverse Grip Lat Pulldown"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Lat Pulldown Neutral Grip",
       "muscleGroup": "Back",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Close-Grip Lat Pulldown",
       "muscleGroup": "Back",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "One-Handed Lat Pulldown",
@@ -566,21 +941,36 @@
       "movementPattern": "pull",
       "aliases": [
         "Single-Arm Lat Pulldown"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Machine Lat Pulldown",
       "muscleGroup": "Back",
       "equipment": "Machine",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Rope Pulldown",
       "muscleGroup": "Back",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Straight Arm Lat Pulldown",
@@ -589,21 +979,33 @@
       "movementPattern": "pull",
       "aliases": [
         "Straight-Arm Pulldown"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Barbell Shrug",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Forearms"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Dumbbell Shrug",
       "muscleGroup": "Back",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Forearms"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Back Extension",
@@ -613,14 +1015,23 @@
       "aliases": [
         "Hyperextension",
         "45 Degree Back Extension"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Good Morning",
       "muscleGroup": "Hamstrings",
       "equipment": "Barbell",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Back"
+      ]
     },
     {
       "name": "Superman Raise",
@@ -629,7 +1040,12 @@
       "movementPattern": "hinge",
       "aliases": [
         "Superman"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Lower back"
     },
     {
       "name": "Clean",
@@ -638,42 +1054,90 @@
       "movementPattern": "olympic",
       "aliases": [
         "Barbell Clean"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Power Clean",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Hang Clean",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Snatch",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Power Snatch",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Hang Snatch",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Clean and Jerk",
@@ -682,28 +1146,60 @@
       "movementPattern": "olympic",
       "aliases": [
         "C&J"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Hang Power Clean",
       "muscleGroup": "Back",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Kettlebell Clean",
       "muscleGroup": "Back",
       "equipment": "Kettlebell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Kettlebell Snatch",
       "muscleGroup": "Back",
       "equipment": "Kettlebell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Quadriceps",
+        "Glutes",
+        "Hamstrings",
+        "Shoulders",
+        "Core"
+      ],
+      "emphasisRegion": "Upper back"
     },
     {
       "name": "Kettlebell Swing",
@@ -712,6 +1208,11 @@
       "movementPattern": "hinge",
       "aliases": [
         "KB Swing"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Back",
+        "Core"
       ]
     },
     {
@@ -719,28 +1220,53 @@
       "muscleGroup": "Hamstrings",
       "equipment": "Kettlebell",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Back",
+        "Core"
+      ]
     },
     {
       "name": "Kettlebell Row",
       "muscleGroup": "Back",
       "equipment": "Kettlebell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Shoulders",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Kettlebell Clean & Press",
       "muscleGroup": "Shoulders",
       "equipment": "Kettlebell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Quadriceps",
+        "Glutes",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Kettlebell Clean & Jerk",
       "muscleGroup": "Shoulders",
       "equipment": "Kettlebell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Quadriceps",
+        "Glutes",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Muscle-Up (Bar)",
@@ -749,7 +1275,12 @@
       "movementPattern": "pull",
       "aliases": [
         "Bar Muscle-Up"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Muscle-Up (Rings)",
@@ -758,7 +1289,12 @@
       "movementPattern": "pull",
       "aliases": [
         "Ring Muscle-Up"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Chest to Bar",
@@ -767,28 +1303,47 @@
       "movementPattern": "pull",
       "aliases": [
         "Chest-to-Bar Pull-Up"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Wide-Grip Pull-Up",
       "muscleGroup": "Back",
       "equipment": "Bodyweight",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Weighted Pull-Up",
       "muscleGroup": "Back",
       "equipment": "Bodyweight",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Band-Assisted Pull-Up",
       "muscleGroup": "Back",
       "equipment": "Band",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Biceps",
+        "Forearms"
+      ],
+      "emphasisRegion": "Lats"
     },
     {
       "name": "Face Pull",
@@ -797,7 +1352,11 @@
       "movementPattern": "pull",
       "aliases": [
         "Cable Face Pull"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Overhead Press",
@@ -808,7 +1367,11 @@
         "OHP",
         "Military Press",
         "Barbell Overhead Press"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Seated Barbell Overhead Press",
@@ -817,28 +1380,45 @@
       "movementPattern": "push",
       "aliases": [
         "Seated OHP"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Push Press",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Behind the Neck Press",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Side shoulders"
     },
     {
       "name": "Z Press",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Dumbbell Shoulder Press",
@@ -847,70 +1427,111 @@
       "movementPattern": "push",
       "aliases": [
         "DB OHP"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Seated Dumbbell Shoulder Press",
       "muscleGroup": "Shoulders",
       "equipment": "Dumbbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Arnold Press",
       "muscleGroup": "Shoulders",
       "equipment": "Dumbbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Machine Shoulder Press",
       "muscleGroup": "Shoulders",
       "equipment": "Machine",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Seated Smith Machine Shoulder Press",
       "muscleGroup": "Shoulders",
       "equipment": "Smith Machine",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Kettlebell Press",
       "muscleGroup": "Shoulders",
       "equipment": "Kettlebell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Seated Kettlebell Press",
       "muscleGroup": "Shoulders",
       "equipment": "Kettlebell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Kettlebell Push Press",
       "muscleGroup": "Shoulders",
       "equipment": "Kettlebell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Landmine Press",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "One-Arm Landmine Press",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Lateral Raise",
@@ -920,84 +1541,116 @@
       "aliases": [
         "Side Raise",
         "Dumbbell Lateral Raise"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Side shoulders"
     },
     {
       "name": "Cable Lateral Raise",
       "muscleGroup": "Shoulders",
       "equipment": "Cable",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Side shoulders"
     },
     {
       "name": "Machine Lateral Raise",
       "muscleGroup": "Shoulders",
       "equipment": "Machine",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Side shoulders"
     },
     {
       "name": "Resistance Band Lateral Raise",
       "muscleGroup": "Shoulders",
       "equipment": "Band",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Side shoulders"
     },
     {
       "name": "Dumbbell Front Raise",
       "muscleGroup": "Shoulders",
       "equipment": "Dumbbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Barbell Front Raise",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Cable Front Raise",
       "muscleGroup": "Shoulders",
       "equipment": "Cable",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Plate Front Raise",
       "muscleGroup": "Shoulders",
       "equipment": "Other",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Banded Face Pull",
       "muscleGroup": "Shoulders",
       "equipment": "Band",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Cable Rear Delt Row",
       "muscleGroup": "Shoulders",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Dumbbell Rear Delt Row",
       "muscleGroup": "Shoulders",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Barbell Rear Delt Row",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Reverse Dumbbell Flyes",
@@ -1006,14 +1659,22 @@
       "movementPattern": "pull",
       "aliases": [
         "Rear Delt Fly"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Reverse Dumbbell Flyes on Incline Bench",
       "muscleGroup": "Shoulders",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Reverse Cable Flyes",
@@ -1022,7 +1683,11 @@
       "movementPattern": "pull",
       "aliases": [
         "Cable Reverse Fly"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Reverse Machine Fly",
@@ -1031,7 +1696,11 @@
       "movementPattern": "pull",
       "aliases": [
         "Reverse Pec Deck"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Barbell Upright Row",
@@ -1040,49 +1709,68 @@
       "movementPattern": "pull",
       "aliases": [
         "Upright Row"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Biceps",
+        "Back"
+      ],
+      "emphasisRegion": "Side shoulders"
     },
     {
       "name": "Band Pull-Apart",
       "muscleGroup": "Shoulders",
       "equipment": "Band",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Back"
+      ],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Cuban Press",
       "muscleGroup": "Shoulders",
       "equipment": "Dumbbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Band External/Internal Shoulder Rotation",
       "muscleGroup": "Shoulders",
       "equipment": "Band",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Cable External/Internal Shoulder Rotation",
       "muscleGroup": "Shoulders",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Dumbbell Horizontal External/Internal Rotation",
       "muscleGroup": "Shoulders",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Lying Dumbbell External/Internal Rotation",
       "muscleGroup": "Shoulders",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Rear shoulders"
     },
     {
       "name": "Handstand Push-Up",
@@ -1091,35 +1779,60 @@
       "movementPattern": "push",
       "aliases": [
         "HSPU"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Jerk",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Power Jerk",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Split Jerk",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Squat Jerk",
       "muscleGroup": "Shoulders",
       "equipment": "Barbell",
       "movementPattern": "olympic",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Devils Press",
@@ -1128,7 +1841,12 @@
       "movementPattern": "push",
       "aliases": [
         "Devil Press"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Turkish Get-Up",
@@ -1137,42 +1855,65 @@
       "movementPattern": "core",
       "aliases": [
         "TGU"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Core",
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Kettlebell Halo",
       "muscleGroup": "Shoulders",
       "equipment": "Kettlebell",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Core",
+        "Triceps"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Wall Walk",
       "muscleGroup": "Shoulders",
       "equipment": "Bodyweight",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Pike Push-Up",
       "muscleGroup": "Shoulders",
       "equipment": "Bodyweight",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Triceps",
+        "Core"
+      ],
+      "emphasisRegion": "Front shoulders"
     },
     {
       "name": "Leaning Lateral Raise",
       "muscleGroup": "Shoulders",
       "equipment": "Dumbbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Side shoulders"
     },
     {
       "name": "Barbell Curl",
       "muscleGroup": "Biceps",
       "equipment": "Barbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "EZ Curl",
@@ -1181,7 +1922,8 @@
       "movementPattern": "pull",
       "aliases": [
         "EZ Bar Curl"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Dumbbell Curl",
@@ -1190,21 +1932,27 @@
       "movementPattern": "pull",
       "aliases": [
         "DB Curl"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Hammer Curl",
       "muscleGroup": "Biceps",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Forearms"
+      ]
     },
     {
       "name": "Concentration Curl",
       "muscleGroup": "Biceps",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Biceps short head"
     },
     {
       "name": "Preacher Curl",
@@ -1213,105 +1961,134 @@
       "movementPattern": "pull",
       "aliases": [
         "Barbell Preacher Curl"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Biceps short head"
     },
     {
       "name": "Dumbbell Preacher Curl",
       "muscleGroup": "Biceps",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Biceps short head"
     },
     {
       "name": "Spider Curl",
       "muscleGroup": "Biceps",
       "equipment": "EZ Bar",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Biceps short head"
     },
     {
       "name": "Incline Dumbbell Curl",
       "muscleGroup": "Biceps",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Biceps long head"
     },
     {
       "name": "Drag Curl",
       "muscleGroup": "Biceps",
       "equipment": "Barbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Biceps short head"
     },
     {
       "name": "Bayesian Curl",
       "muscleGroup": "Biceps",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Biceps long head"
     },
     {
       "name": "Reverse Barbell Curl",
       "muscleGroup": "Biceps",
       "equipment": "Barbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Forearms"
+      ]
     },
     {
       "name": "Reverse Dumbbell Curl",
       "muscleGroup": "Biceps",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Forearms"
+      ]
     },
     {
       "name": "Zottman Curl",
       "muscleGroup": "Biceps",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Forearms"
+      ]
     },
     {
       "name": "Cable Curl With Bar",
       "muscleGroup": "Biceps",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Cable Curl With Rope",
       "muscleGroup": "Biceps",
       "equipment": "Cable",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Machine Bicep Curl",
       "muscleGroup": "Biceps",
       "equipment": "Machine",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Kettlebell Curl",
       "muscleGroup": "Biceps",
       "equipment": "Kettlebell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Resistance Band Curl",
       "muscleGroup": "Biceps",
       "equipment": "Band",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Cross-Body Hammer Curl",
       "muscleGroup": "Biceps",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Forearms"
+      ]
     },
     {
       "name": "Tricep Pushdown",
@@ -1321,7 +2098,9 @@
       "aliases": [
         "Tricep Pushdown With Bar",
         "Pushdown"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps lateral head"
     },
     {
       "name": "Tricep Pushdown With Rope",
@@ -1330,21 +2109,27 @@
       "movementPattern": "push",
       "aliases": [
         "Rope Pushdown"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps lateral head"
     },
     {
       "name": "Overhead Cable Triceps Extension",
       "muscleGroup": "Triceps",
       "equipment": "Cable",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps long head"
     },
     {
       "name": "Crossbody Cable Triceps Extension",
       "muscleGroup": "Triceps",
       "equipment": "Cable",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps lateral head"
     },
     {
       "name": "Barbell Lying Triceps Extension",
@@ -1353,7 +2138,9 @@
       "movementPattern": "push",
       "aliases": [
         "Skull Crusher"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps long head"
     },
     {
       "name": "Barbell Standing Triceps Extension",
@@ -1362,7 +2149,9 @@
       "movementPattern": "push",
       "aliases": [
         "French Press"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps long head"
     },
     {
       "name": "EZ Bar Lying Triceps Extension",
@@ -1371,14 +2160,18 @@
       "movementPattern": "push",
       "aliases": [
         "EZ Skull Crusher"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps long head"
     },
     {
       "name": "Dumbbell Lying Triceps Extension",
       "muscleGroup": "Triceps",
       "equipment": "Dumbbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps long head"
     },
     {
       "name": "Dumbbell Standing Triceps Extension",
@@ -1387,35 +2180,46 @@
       "movementPattern": "push",
       "aliases": [
         "Overhead DB Extension"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps long head"
     },
     {
       "name": "Tate Press",
       "muscleGroup": "Triceps",
       "equipment": "Dumbbell",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps lateral head"
     },
     {
       "name": "Bench Dip",
       "muscleGroup": "Triceps",
       "equipment": "Bodyweight",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Chest",
+        "Shoulders"
+      ]
     },
     {
       "name": "Tricep Bodyweight Extension",
       "muscleGroup": "Triceps",
       "equipment": "Bodyweight",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Machine Overhead Triceps Extension",
       "muscleGroup": "Triceps",
       "equipment": "Machine",
       "movementPattern": "push",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps long head"
     },
     {
       "name": "Dumbbell Kickback",
@@ -1424,7 +2228,9 @@
       "movementPattern": "push",
       "aliases": [
         "Tricep Kickback"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Triceps lateral head"
     },
     {
       "name": "Squat",
@@ -1434,6 +2240,11 @@
       "aliases": [
         "Back Squat",
         "Barbell Squat"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core"
       ]
     },
     {
@@ -1441,28 +2252,46 @@
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Core"
+      ]
     },
     {
       "name": "Pause Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core"
+      ]
     },
     {
       "name": "Pin Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core"
+      ]
     },
     {
       "name": "Box Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Goblet Squat",
@@ -1471,6 +2300,10 @@
       "movementPattern": "squat",
       "aliases": [
         "Kettlebell Goblet Squat"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Core"
       ]
     },
     {
@@ -1478,7 +2311,12 @@
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core"
+      ]
     },
     {
       "name": "Safety Bar Squat",
@@ -1487,6 +2325,11 @@
       "movementPattern": "squat",
       "aliases": [
         "SSB Squat"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core"
       ]
     },
     {
@@ -1494,7 +2337,10 @@
       "muscleGroup": "Quadriceps",
       "equipment": "Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Air Squat",
@@ -1503,6 +2349,9 @@
       "movementPattern": "squat",
       "aliases": [
         "Bodyweight Squat"
+      ],
+      "secondaryMuscles": [
+        "Glutes"
       ]
     },
     {
@@ -1510,7 +2359,10 @@
       "muscleGroup": "Quadriceps",
       "equipment": "Bodyweight",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Bulgarian Split Squat",
@@ -1519,6 +2371,10 @@
       "movementPattern": "squat",
       "aliases": [
         "Rear Foot Elevated Split Squat"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
       ]
     },
     {
@@ -1526,14 +2382,20 @@
       "muscleGroup": "Quadriceps",
       "equipment": "Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Vertical Leg Press",
       "muscleGroup": "Quadriceps",
       "equipment": "Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Hack Squat",
@@ -1542,6 +2404,9 @@
       "movementPattern": "squat",
       "aliases": [
         "Hack Squat Machine"
+      ],
+      "secondaryMuscles": [
+        "Glutes"
       ]
     },
     {
@@ -1549,105 +2414,165 @@
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Pendulum Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Landmine Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core"
+      ]
     },
     {
       "name": "Landmine Hack Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Smith Machine Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Smith Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core"
+      ]
     },
     {
       "name": "Smith Machine Front Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Smith Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Core"
+      ]
     },
     {
       "name": "Smith Machine Bulgarian Split Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Smith Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Dumbbell Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Dumbbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core"
+      ]
     },
     {
       "name": "Kettlebell Front Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Kettlebell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Core"
+      ]
     },
     {
       "name": "Barbell Lunge",
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Dumbbell Lunge",
       "muscleGroup": "Quadriceps",
       "equipment": "Dumbbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Walking Lunge",
       "muscleGroup": "Quadriceps",
       "equipment": "Dumbbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Barbell Walking Lunge",
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Reverse Lunge",
       "muscleGroup": "Quadriceps",
       "equipment": "Dumbbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Barbell Reverse Lunge",
       "muscleGroup": "Quadriceps",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Body Weight Lunge",
@@ -1656,6 +2581,10 @@
       "movementPattern": "squat",
       "aliases": [
         "Bodyweight Lunge"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
       ]
     },
     {
@@ -1665,6 +2594,10 @@
       "movementPattern": "squat",
       "aliases": [
         "Lateral Lunge"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
       ]
     },
     {
@@ -1672,14 +2605,22 @@
       "muscleGroup": "Quadriceps",
       "equipment": "Dumbbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Jumping Lunge",
       "muscleGroup": "Quadriceps",
       "equipment": "Bodyweight",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Step Up",
@@ -1688,6 +2629,10 @@
       "movementPattern": "squat",
       "aliases": [
         "Step-Up"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
       ]
     },
     {
@@ -1695,7 +2640,8 @@
       "muscleGroup": "Quadriceps",
       "equipment": "Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "One-Legged Leg Extension",
@@ -1704,63 +2650,84 @@
       "movementPattern": "squat",
       "aliases": [
         "Single-Leg Extension"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Standing Cable Leg Extension",
       "muscleGroup": "Quadriceps",
       "equipment": "Cable",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Box Jump",
       "muscleGroup": "Quadriceps",
       "equipment": "Bodyweight",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Depth Jump",
       "muscleGroup": "Quadriceps",
       "equipment": "Bodyweight",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Lateral Bound",
       "muscleGroup": "Quadriceps",
       "equipment": "Bodyweight",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes"
+      ]
     },
     {
       "name": "Sled Push",
       "muscleGroup": "Quadriceps",
       "equipment": "Other",
       "movementPattern": "carry",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Calves"
+      ]
     },
     {
       "name": "Cossack Squat",
       "muscleGroup": "Quadriceps",
       "equipment": "Bodyweight",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Tibialis Raise",
       "muscleGroup": "Calves",
       "equipment": "Other",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Heel Walk",
       "muscleGroup": "Calves",
       "equipment": "Bodyweight",
       "movementPattern": "carry",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Kettlebell Thrusters",
@@ -1769,6 +2736,12 @@
       "movementPattern": "squat",
       "aliases": [
         "KB Thruster"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Shoulders",
+        "Triceps",
+        "Core"
       ]
     },
     {
@@ -1778,6 +2751,10 @@
       "movementPattern": "hinge",
       "aliases": [
         "RDL"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Back"
       ]
     },
     {
@@ -1785,7 +2762,11 @@
       "muscleGroup": "Hamstrings",
       "equipment": "Smith Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Back"
+      ]
     },
     {
       "name": "Dumbbell Romanian Deadlift",
@@ -1794,6 +2775,10 @@
       "movementPattern": "hinge",
       "aliases": [
         "DB RDL"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Back"
       ]
     },
     {
@@ -1803,6 +2788,10 @@
       "movementPattern": "hinge",
       "aliases": [
         "SL RDL"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Back"
       ]
     },
     {
@@ -1812,7 +2801,8 @@
       "movementPattern": "hinge",
       "aliases": [
         "Prone Leg Curl"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Leg Curl",
@@ -1821,42 +2811,48 @@
       "movementPattern": "hinge",
       "aliases": [
         "Seated or Lying Leg Curl"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Seated Leg Curl",
       "muscleGroup": "Hamstrings",
       "equipment": "Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Standing Leg Curl",
       "muscleGroup": "Hamstrings",
       "equipment": "Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "One-Legged Lying Leg Curl",
       "muscleGroup": "Hamstrings",
       "equipment": "Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "One-Legged Seated Leg Curl",
       "muscleGroup": "Hamstrings",
       "equipment": "Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Bodyweight Leg Curl",
       "muscleGroup": "Hamstrings",
       "equipment": "Bodyweight",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Leg Curl On Ball",
@@ -1865,7 +2861,8 @@
       "movementPattern": "hinge",
       "aliases": [
         "Stability Ball Leg Curl"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Nordic Hamstring Eccentric",
@@ -1874,14 +2871,16 @@
       "movementPattern": "hinge",
       "aliases": [
         "Nordic Curl"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Reverse Nordic",
       "muscleGroup": "Quadriceps",
       "equipment": "Bodyweight",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Glute Ham Raise",
@@ -1890,6 +2889,9 @@
       "movementPattern": "hinge",
       "aliases": [
         "GHR"
+      ],
+      "secondaryMuscles": [
+        "Glutes"
       ]
     },
     {
@@ -1897,7 +2899,11 @@
       "muscleGroup": "Hamstrings",
       "equipment": "Band",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Glutes",
+        "Back"
+      ]
     },
     {
       "name": "Cable Pull Through",
@@ -1906,7 +2912,12 @@
       "movementPattern": "hinge",
       "aliases": [
         "Pull-Through"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Back"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Hip Thrust",
@@ -1915,35 +2926,55 @@
       "movementPattern": "hinge",
       "aliases": [
         "Barbell Hip Thrust"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Hip Thrust Machine",
       "muscleGroup": "Glutes",
       "equipment": "Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Smith Machine Hip Thrust",
       "muscleGroup": "Glutes",
       "equipment": "Smith Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Glute Bridge",
       "muscleGroup": "Glutes",
       "equipment": "Bodyweight",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "One-Legged Glute Bridge",
       "muscleGroup": "Glutes",
       "equipment": "Bodyweight",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "One-Legged Hip Thrust",
@@ -1952,63 +2983,95 @@
       "movementPattern": "hinge",
       "aliases": [
         "Single-Leg Hip Thrust"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Hip Thrust With Band Around Knees",
       "muscleGroup": "Glutes",
       "equipment": "Band",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Cable Glute Kickback",
       "muscleGroup": "Glutes",
       "equipment": "Cable",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Machine Glute Kickbacks",
       "muscleGroup": "Glutes",
       "equipment": "Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Donkey Kicks",
       "muscleGroup": "Glutes",
       "equipment": "Bodyweight",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Fire Hydrants",
       "muscleGroup": "Glutes",
       "equipment": "Bodyweight",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Glute medius"
     },
     {
       "name": "Frog Pumps",
       "muscleGroup": "Glutes",
       "equipment": "Bodyweight",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Dumbbell Frog Pumps",
       "muscleGroup": "Glutes",
       "equipment": "Dumbbell",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Clamshells",
       "muscleGroup": "Glutes",
       "equipment": "Band",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Glute medius"
     },
     {
       "name": "Reverse Hyperextension",
@@ -2017,35 +3080,48 @@
       "movementPattern": "hinge",
       "aliases": [
         "Reverse Hyper"
-      ]
+      ],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Back"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Hip Abduction Machine",
       "muscleGroup": "Glutes",
       "equipment": "Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Glute medius"
     },
     {
       "name": "Cable Machine Hip Abduction",
       "muscleGroup": "Glutes",
       "equipment": "Cable",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Glute medius"
     },
     {
       "name": "Hip Abduction Against Band",
       "muscleGroup": "Glutes",
       "equipment": "Band",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Glute medius"
     },
     {
       "name": "Standing Hip Abduction Against Band",
       "muscleGroup": "Glutes",
       "equipment": "Band",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Glute medius"
     },
     {
       "name": "Lateral Walk With Band",
@@ -2054,28 +3130,41 @@
       "movementPattern": "carry",
       "aliases": [
         "Monster Walk"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Glute medius"
     },
     {
       "name": "Banded Side Kicks",
       "muscleGroup": "Glutes",
       "equipment": "Band",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Glute medius"
     },
     {
       "name": "Standing Glute Kickback in Machine",
       "muscleGroup": "Glutes",
       "equipment": "Machine",
       "movementPattern": "hinge",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Hamstrings"
+      ],
+      "emphasisRegion": "Glute max"
     },
     {
       "name": "Kettlebell Windmill",
       "muscleGroup": "Glutes",
       "equipment": "Kettlebell",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Core",
+        "Shoulders",
+        "Hamstrings"
+      ]
     },
     {
       "name": "Calf Raise",
@@ -2084,119 +3173,153 @@
       "movementPattern": "squat",
       "aliases": [
         "Standing Calf Raise"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Gastrocnemius"
     },
     {
       "name": "Standing Calf Raise",
       "muscleGroup": "Calves",
       "equipment": "Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Gastrocnemius"
     },
     {
       "name": "Seated Calf Raise",
       "muscleGroup": "Calves",
       "equipment": "Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Soleus"
     },
     {
       "name": "Barbell Standing Calf Raise",
       "muscleGroup": "Calves",
       "equipment": "Barbell",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Gastrocnemius"
     },
     {
       "name": "Calf Raise in Leg Press",
       "muscleGroup": "Calves",
       "equipment": "Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Gastrocnemius"
     },
     {
       "name": "Donkey Calf Raise",
       "muscleGroup": "Calves",
       "equipment": "Machine",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Gastrocnemius"
     },
     {
       "name": "Heel Raise",
       "muscleGroup": "Calves",
       "equipment": "Bodyweight",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Gastrocnemius"
     },
     {
       "name": "Eccentric Heel Drop",
       "muscleGroup": "Calves",
       "equipment": "Bodyweight",
       "movementPattern": "squat",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Gastrocnemius"
     },
     {
       "name": "Crunch",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Upper abs"
     },
     {
       "name": "Sit-Up",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Upper abs"
     },
     {
       "name": "Bicycle Crunch",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Oblique Crunch",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Oblique Sit-Up",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Cable Crunch",
       "muscleGroup": "Core",
       "equipment": "Cable",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Upper abs"
     },
     {
       "name": "Machine Crunch",
       "muscleGroup": "Core",
       "equipment": "Machine",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Upper abs"
     },
     {
       "name": "Hanging Leg Raise",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Lower abs"
     },
     {
       "name": "Hanging Knee Raise",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Lower abs"
     },
     {
       "name": "Captain's Chair Knee/Leg Raise",
@@ -2205,98 +3328,119 @@
       "movementPattern": "core",
       "aliases": [
         "Captain's Chair"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Lower abs"
     },
     {
       "name": "Lying Leg Raise",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Lower abs"
     },
     {
       "name": "Dragon Flag",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Lower abs"
     },
     {
       "name": "Hollow Hold",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Hollow Body Crunch",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Upper abs"
     },
     {
       "name": "Dead Bug",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Dead Bug With Dumbbells",
       "muscleGroup": "Core",
       "equipment": "Dumbbell",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Plank",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Side Plank",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Plank with Leg Lifts",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Plank with Shoulder Taps",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Weighted Plank",
       "muscleGroup": "Core",
       "equipment": "Other",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Copenhagen Plank",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "L-Sit",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Lower abs"
     },
     {
       "name": "Ab Wheel Roll-Out",
@@ -2306,14 +3450,17 @@
       "aliases": [
         "Ab Wheel",
         "Kneeling Rollout"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Pallof Press",
       "muscleGroup": "Core",
       "equipment": "Cable",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Wood Chop",
@@ -2326,7 +3473,9 @@
         "Horizontal",
         "Cable Wood Chop",
         "Band Wood Chop"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Landmine Rotation",
@@ -2335,7 +3484,9 @@
       "movementPattern": "core",
       "aliases": [
         "Landmine Twist"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Core Twist",
@@ -2344,42 +3495,52 @@
       "movementPattern": "core",
       "aliases": [
         "Russian Twist"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Mountain Climbers",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Hanging Windshield Wiper",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Lying Windshield Wiper",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Dumbbell Side Bend",
       "muscleGroup": "Core",
       "equipment": "Dumbbell",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Obliques"
     },
     {
       "name": "Kettlebell Plank Pull Through",
       "muscleGroup": "Core",
       "equipment": "Kettlebell",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Ball Slams",
@@ -2388,7 +3549,8 @@
       "movementPattern": "core",
       "aliases": [
         "Medicine Ball Slam"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Toes to Bar",
@@ -2397,49 +3559,62 @@
       "movementPattern": "core",
       "aliases": [
         "T2B"
-      ]
+      ],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Lower abs"
     },
     {
       "name": "V-Up",
       "muscleGroup": "Core",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Barbell Wrist Curl",
       "muscleGroup": "Forearms",
       "equipment": "Barbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Forearm flexors"
     },
     {
       "name": "Barbell Wrist Extension",
       "muscleGroup": "Forearms",
       "equipment": "Barbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Forearm extensors"
     },
     {
       "name": "Dumbbell Wrist Curl",
       "muscleGroup": "Forearms",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Forearm flexors"
     },
     {
       "name": "Dumbbell Wrist Extension",
       "muscleGroup": "Forearms",
       "equipment": "Dumbbell",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Forearm extensors"
     },
     {
       "name": "Wrist Roller",
       "muscleGroup": "Forearms",
       "equipment": "Other",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Forearm flexors"
     },
     {
       "name": "Farmers Walk",
@@ -2449,6 +3624,9 @@
       "aliases": [
         "Farmer's Carry",
         "Farmer Walk"
+      ],
+      "secondaryMuscles": [
+        "Shoulders"
       ]
     },
     {
@@ -2458,14 +3636,16 @@
       "movementPattern": "carry",
       "aliases": [
         "Dead Hang"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Plate Pinch",
       "muscleGroup": "Forearms",
       "equipment": "Other",
       "movementPattern": "carry",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Gripper",
@@ -2474,7 +3654,8 @@
       "movementPattern": "pull",
       "aliases": [
         "Hand Gripper"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Fat Bar Deadlift",
@@ -2483,6 +3664,11 @@
       "movementPattern": "hinge",
       "aliases": [
         "Axle Deadlift"
+      ],
+      "secondaryMuscles": [
+        "Back",
+        "Hamstrings",
+        "Glutes"
       ]
     },
     {
@@ -2490,42 +3676,57 @@
       "muscleGroup": "Forearms",
       "equipment": "Bodyweight",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Back",
+        "Biceps"
+      ]
     },
     {
       "name": "Suitcase Carry",
       "muscleGroup": "Forearms",
       "equipment": "Dumbbell",
       "movementPattern": "carry",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [
+        "Shoulders"
+      ]
     },
     {
       "name": "Lying Neck Curl",
       "muscleGroup": "Neck",
       "equipment": "Other",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Neck flexors"
     },
     {
       "name": "Lying Neck Extension",
       "muscleGroup": "Neck",
       "equipment": "Other",
       "movementPattern": "pull",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Neck extensors"
     },
     {
       "name": "Prone Neck Bridge",
       "muscleGroup": "Neck",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Neck extensors"
     },
     {
       "name": "Supine Neck Bridge",
       "muscleGroup": "Neck",
       "equipment": "Bodyweight",
       "movementPattern": "core",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": [],
+      "emphasisRegion": "Neck flexors"
     },
     {
       "name": "Rowing Machine",
@@ -2535,7 +3736,8 @@
       "aliases": [
         "Erg",
         "Concept2"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Stationary Bike",
@@ -2544,21 +3746,24 @@
       "movementPattern": "cardio",
       "aliases": [
         "Exercise Bike"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Treadmill Run",
       "muscleGroup": "Cardio",
       "equipment": "Machine",
       "movementPattern": "cardio",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Elliptical",
       "muscleGroup": "Cardio",
       "equipment": "Machine",
       "movementPattern": "cardio",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Stair Climber",
@@ -2567,7 +3772,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "Stairmaster"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Jump Rope",
@@ -2576,14 +3782,16 @@
       "movementPattern": "cardio",
       "aliases": [
         "Skipping Rope"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Battle Ropes",
       "muscleGroup": "Cardio",
       "equipment": "Other",
       "movementPattern": "cardio",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Prowler Push",
@@ -2592,7 +3800,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "Sled Push Finisher"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Assault Bike",
@@ -2602,21 +3811,24 @@
       "aliases": [
         "Air Bike",
         "Fan Bike"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "SkiErg",
       "muscleGroup": "Cardio",
       "equipment": "Machine",
       "movementPattern": "cardio",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Burpees",
       "muscleGroup": "Cardio",
       "equipment": "Bodyweight",
       "movementPattern": "cardio",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Jacob's Ladder",
@@ -2625,7 +3837,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "Ladder Climber"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "VersaClimber",
@@ -2634,7 +3847,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "Vertical Climber"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "ARC Trainer",
@@ -2643,7 +3857,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "Cybex ARC"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Lateral Elliptical",
@@ -2653,7 +3868,8 @@
       "aliases": [
         "Helix",
         "Octane"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Incline Treadmill Walk",
@@ -2662,7 +3878,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "Incline Walk"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Curved Treadmill",
@@ -2672,7 +3889,8 @@
       "aliases": [
         "Woodway",
         "Manual Treadmill"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Precor AMT",
@@ -2681,7 +3899,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "Adaptive Motion Trainer"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Spin Bike",
@@ -2690,14 +3909,16 @@
       "movementPattern": "cardio",
       "aliases": [
         "Indoor Cycle"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Recumbent Bike",
       "muscleGroup": "Cardio",
       "equipment": "Machine",
       "movementPattern": "cardio",
-      "aliases": []
+      "aliases": [],
+      "secondaryMuscles": []
     },
     {
       "name": "Kettlebell Swing Intervals",
@@ -2706,7 +3927,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "KB Swing Intervals"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Medicine Ball Slam Intervals",
@@ -2715,7 +3937,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "Ball Slam Intervals"
-      ]
+      ],
+      "secondaryMuscles": []
     },
     {
       "name": "Box Step-Ups",
@@ -2724,7 +3947,8 @@
       "movementPattern": "cardio",
       "aliases": [
         "Step Ups"
-      ]
+      ],
+      "secondaryMuscles": []
     }
   ],
   "splits": [

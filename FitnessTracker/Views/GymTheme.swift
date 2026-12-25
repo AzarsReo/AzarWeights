@@ -21,6 +21,8 @@ enum GymTheme {
     static let bodyHeat      = Color.bodyHeat
     static let bodyHeatHighlight = Color.bodyHeatHighlight
     static let bodyHeatShade = Color.bodyHeatShade
+    static let bodyHeatSecondary = Color.bodyHeatSecondary
+    static let bodyHeatEmphasis = Color.bodyHeatEmphasis
     static let bodyPlate     = Color.bodyPlate
 
     // MARK: - Gradient helpers

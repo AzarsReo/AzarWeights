@@ -96,6 +96,11 @@ extension Color {
     static let bodyHeatHighlight = Color(red: 0.55, green: 0.96, blue: 1.00)
     /// Shaded edge of the lit muscle so the heat still looks dimensional.
     static let bodyHeatShade = Color(red: 0.00, green: 0.52, blue: 0.72)
+    /// Secondary muscle heat. Same cyan family as the primary, quieter so the primary still leads.
+    static let bodyHeatSecondary = Color(red: 0.12, green: 0.62, blue: 0.78)
+    /// Emphasized region. Darker than the surrounding lit muscle and darker than the gray body.
+    /// Pair with a text label; the darker fill is not the only signal.
+    static let bodyHeatEmphasis = Color(red: 0.00, green: 0.24, blue: 0.36)
     /// Black plate behind the anatomical figures so the grayscale body reads as a lit volume.
     static let bodyPlate = Color.black
 }
