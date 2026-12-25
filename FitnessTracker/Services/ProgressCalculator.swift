@@ -68,7 +68,7 @@ enum ProgressCalculator {
     }
 
     static func sessionExercisePeakLoad(_ sessionExercise: SessionExercise, in displayUnit: WeightUnit) -> Double {
-        sessionExercise.loggedWorkingSets
+        sessionExercise.loggedPeakSets
             .map { $0.unit.convert($0.weight, to: displayUnit) }
             .max() ?? 0
     }
@@ -88,7 +88,7 @@ enum ProgressCalculator {
     }
 
     static func bestEstimatedOneRepMax(for sessionExercise: SessionExercise, displayUnit: WeightUnit = .lbs) -> Double {
-        sessionExercise.loggedWorkingSets.map { set in
+        sessionExercise.loggedPeakSets.map { set in
             let weight = set.unit.convert(set.weight, to: displayUnit)
             return estimatedOneRepMax(weight: weight, reps: set.reps)
         }.max() ?? 0
@@ -124,16 +124,17 @@ enum ProgressCalculator {
             var endurance = 0
 
             for set in working {
-                let weight = set.unit.convert(set.weight, to: displayUnit)
-                let e1rm = estimatedOneRepMax(weight: weight, reps: set.reps)
-                peak = max(peak, weight)
                 volume += setVolume(set, in: displayUnit)
-                bestE1RM = max(bestE1RM, e1rm)
                 switch set.reps {
                 case 1...5: strength += 1
                 case 6...12: hypertrophy += 1
                 default: endurance += 1
                 }
+                guard set.countsTowardPeakAndEstimatedMax else { continue }
+                let weight = set.unit.convert(set.weight, to: displayUnit)
+                let e1rm = estimatedOneRepMax(weight: weight, reps: set.reps)
+                peak = max(peak, weight)
+                bestE1RM = max(bestE1RM, e1rm)
             }
 
             return SessionMetrics(

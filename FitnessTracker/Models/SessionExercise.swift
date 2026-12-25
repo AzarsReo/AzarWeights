@@ -34,6 +34,11 @@ final class SessionExercise {
         }
     }
 
+    /// Logged straight sets used for peak load, estimated 1RM, ghosts, and seeding.
+    var loggedPeakSets: [SetLog] {
+        loggedWorkingSets.filter(\.countsTowardPeakAndEstimatedMax)
+    }
+
     /// Last logged working strength set before `set` in this exercise (same session).
     func previousLoggedWorkingSet(before set: SetLog) -> SetLog? {
         guard !isCardio else { return nil }

@@ -28,7 +28,7 @@ struct TrainingCalendarHeatmap: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Are you working out consistently?")
                 .font(.title3.bold())
-            Text("\(monthCaption). Filled cells are days you trained. Empty cells are rest days.")
+            Text(monthCaption)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -125,7 +125,7 @@ struct TrainingCalendarHeatmap: View {
 
     private var summaryLabel: String {
         let trained = days.filter { $0.workoutCount > 0 }.count
-        return "Training consistency for \(monthCaption). \(trained) days trained. \(takeaway ?? defaultTakeaway)"
+        return "Training consistency for \(monthCaption). \(takeaway ?? defaultTakeaway)"
     }
 }
 
@@ -139,7 +139,7 @@ struct TrainingCalendarHeatmap: View {
     }
     return TrainingCalendarHeatmap(
         days: sample,
-        takeaway: "12 days trained this month. 4 workouts this week vs 5 workouts last week."
+        takeaway: "12 days trained."
     )
     .padding(16)
     .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))

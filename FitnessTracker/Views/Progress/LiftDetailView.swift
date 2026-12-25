@@ -205,6 +205,11 @@ struct LiftDetailView: View {
                 ) {
                     ForEach(se.loggedWorkingSets, id: \.id) { set in
                         Text(SetLogFormat.line(for: set, weightUnit: weightUnit) + (set.isWarmup ? " (W)" : ""))
+                            .accessibilityLabel(
+                                SetLogFormat.line(for: set, weightUnit: weightUnit)
+                                    + (set.isWarmup ? ", warm-up" : "")
+                                    + (set.isDropset ? ", dropset" : "")
+                            )
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .padding(.vertical, 2)

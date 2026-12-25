@@ -276,6 +276,16 @@ struct ActiveSessionView: View {
         return ghostSetsByExercise[id] ?? []
     }
 
+    /// Pairs a straight set with last session by working-set order, not `setNumber`.
+    /// Dropset rows have no ghost. `previousWorkingSets` omits drops, so set numbers can skip.
+    private func ghost(for set: SetLog, in sessionExercise: SessionExercise) -> SetLog? {
+        guard !set.isDropset else { return nil }
+        let straight = sessionExercise.orderedSets.filter { !$0.isDropset && !$0.isWarmup }
+        guard let index = straight.firstIndex(where: { $0.id == set.id }) else { return nil }
+        let previous = ghosts(for: sessionExercise)
+        return previous.indices.contains(index) ? previous[index] : nil
+    }
+
     private func ghostCaption(for sessionExercise: SessionExercise) -> String? {
         let sets = ghosts(for: sessionExercise)
         guard let exercise = sessionExercise.exercise else { return nil }
@@ -439,16 +449,49 @@ struct ActiveSessionView: View {
                 }
 
                 if !isCardio {
-                    Button {
-                        viewModel.addSet(to: sessionExercise, weightUnit: weightUnit, context: modelContext)
-                    } label: {
-                        Label("Add Set", systemImage: "plus.circle.fill")
-                            .foregroundStyle(GymTheme.accent)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 16) {
+                            addSetButton(for: sessionExercise)
+                            addDropsetButton(for: sessionExercise)
+                            Spacer(minLength: 0)
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            addSetButton(for: sessionExercise)
+                            addDropsetButton(for: sessionExercise)
+                        }
                     }
                     .listRowBackground(GymTheme.card)
                 }
             }
         }
+    }
+
+    private func addSetButton(for sessionExercise: SessionExercise) -> some View {
+        Button {
+            viewModel.addSet(to: sessionExercise, weightUnit: weightUnit, context: modelContext)
+        } label: {
+            Label("Add Set", systemImage: "plus.circle.fill")
+                .foregroundStyle(GymTheme.accent)
+                .frame(minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Add Set")
+        .accessibilityHint("Adds another working set to this exercise")
+    }
+
+    private func addDropsetButton(for sessionExercise: SessionExercise) -> some View {
+        Button {
+            viewModel.addDropset(to: sessionExercise, weightUnit: weightUnit, context: modelContext)
+        } label: {
+            Label("Add Drop Set", systemImage: "arrow.down.right.circle.fill")
+                .foregroundStyle(GymTheme.accent)
+                .frame(minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Add Drop Set")
+        .accessibilityHint("Adds a lighter dropset after the last set. You can edit weight and reps before logging.")
     }
 
     private func cardioSetRow(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
@@ -487,8 +530,7 @@ struct ActiveSessionView: View {
 
     @ViewBuilder
     private func strengthSetRowBackground(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
-        let ghostSets = ghosts(for: sessionExercise)
-        let ghost = ghostSets.first { $0.setNumber == set.setNumber }
+        let ghost = ghost(for: set, in: sessionExercise)
         let regressed = set.completedAt != nil
             && set.isRegression(
                 previousInSession: nil,
@@ -512,14 +554,16 @@ struct ActiveSessionView: View {
 
     private func isLighterThanLastSession(_ set: SetLog, sessionExercise: SessionExercise) -> Bool {
         guard set.completedAt != nil else { return false }
-        let ghost = ghosts(for: sessionExercise).first { $0.setNumber == set.setNumber }
-        return set.isRegression(previousInSession: nil, ghostSet: ghost, displayUnit: weightUnit)
+        return set.isRegression(
+            previousInSession: nil,
+            ghostSet: ghost(for: set, in: sessionExercise),
+            displayUnit: weightUnit
+        )
     }
 
     private func strengthSetRow(_ set: SetLog, sessionExercise: SessionExercise) -> some View {
         @Bindable var set = set
-        let previous = ghosts(for: sessionExercise)
-        let ghost = previous.first { $0.setNumber == set.setNumber }
+        let ghost = ghost(for: set, in: sessionExercise)
         let ghostLine: String? = {
             guard let ghost, !ghost.hasLoggedDuration else { return nil }
             return String(
@@ -528,6 +572,13 @@ struct ActiveSessionView: View {
                 weightUnit.abbreviation,
                 ghost.reps
             )
+        }()
+        let headerLabel: String = {
+            var parts = ["Set \(set.setNumber)"]
+            if set.isDropset { parts.append("dropset") }
+            if set.isWarmup { parts.append("warm-up") }
+            if let ghostLine { parts.append(ghostLine) }
+            return parts.joined(separator: ", ")
         }()
 
         return VStack(alignment: .leading, spacing: GymLayout.Logging.rowSpacing) {
@@ -540,7 +591,16 @@ struct ActiveSessionView: View {
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
                         .background(Color.secondary.opacity(0.3), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        .accessibilityLabel("Warm-up")
+                        .accessibilityHidden(true)
+                }
+                if set.isDropset {
+                    Label("Drop", systemImage: "arrow.down.right")
+                        .font(.caption2.weight(.bold))
+                        .labelStyle(.titleAndIcon)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.secondary.opacity(0.3), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .accessibilityHidden(true)
                 }
                 if let ghostLine {
                     Text(ghostLine)
@@ -557,6 +617,8 @@ struct ActiveSessionView: View {
                         .accessibilityHidden(true)
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(headerLabel)
 
             if isLighterThanLastSession(set, sessionExercise: sessionExercise) {
                 Text("Lighter than last session")
@@ -866,8 +928,36 @@ struct ActiveSessionView: View {
 extension SessionExercise: Identifiable {}
 
 #Preview("Active session logging") {
-    NavigationStack {
-        ActiveSessionView(session: WorkoutSession(), viewModel: SessionViewModel())
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(
+        for: Schema(FitnessTrackerSchema.allTypes),
+        configurations: configuration
+    )
+    let session = WorkoutSession(status: .inProgress)
+    let exercise = Exercise(
+        name: "Bench Press",
+        muscleGroup: MuscleGroup.chest.rawValue,
+        equipment: EquipmentType.barbell.rawValue,
+        movementPattern: MovementPattern.push.rawValue
+    )
+    let sessionExercise = SessionExercise(order: 0, plannedSets: 3, session: session, exercise: exercise)
+    let set1 = SetLog(setNumber: 1, weight: 185, reps: 8, completedAt: .now, sessionExercise: sessionExercise)
+    let drop = SetLog(
+        setNumber: 2,
+        weight: 150,
+        reps: 0,
+        isDropset: true,
+        completedAt: nil,
+        sessionExercise: sessionExercise
+    )
+    sessionExercise.sets = [set1, drop]
+    session.exercises = [sessionExercise]
+    container.mainContext.insert(exercise)
+    container.mainContext.insert(session)
+
+    return NavigationStack {
+        ActiveSessionView(session: session, viewModel: SessionViewModel(session: session))
     }
+    .modelContainer(container)
     .preferredColorScheme(.dark)
 }

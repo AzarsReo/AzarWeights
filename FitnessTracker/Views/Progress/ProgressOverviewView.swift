@@ -101,10 +101,6 @@ struct ProgressOverviewView: View {
         return VStack(alignment: .leading, spacing: 12) {
             Text("How much volume versus last week?")
                 .font(.title3.bold())
-            Text("Bar length is logged volume. The longer bar is the higher week.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -126,10 +122,6 @@ struct ProgressOverviewView: View {
             Text(viewModel.volumeComparisonTakeaway)
                 .font(.subheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
-
-            Text("Bar length starts at zero. Units: \(weightUnit.abbreviation).")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -203,7 +195,7 @@ struct ProgressOverviewView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Open a lift")
                     .font(.headline)
-                Text("Each sparkline is recent e1RM, oldest to newest. Open a lift for strength, volume, and consistency charts.")
+                Text("Recent e1RM.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -330,12 +322,6 @@ private struct ThisWeekHeroCard: View {
         VStack(alignment: .leading, spacing: 16) {
             headerRow
             metrics
-            if volumeText != nil {
-                Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
-                    .font(.caption)
-                    .foregroundStyle(Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if let supportingMessage {
                 Text(supportingMessage)
                     .font(.subheadline)

@@ -19,6 +19,8 @@ final class SetLog {
     /// Logged duration for cardio exercises (`nil` for strength sets).
     var durationSeconds: Int?
     var isWarmup: Bool
+    /// Dropset continuation after a working set. Default keeps older stores open after this property was added.
+    var isDropset: Bool = false
     var completedAt: Date?
 
     var sessionExercise: SessionExercise?
@@ -40,9 +42,15 @@ final class SetLog {
     var hasLoggedDuration: Bool { (durationSeconds ?? 0) > 0 }
 
     /// User tapped Log and entered valid strength data (bodyweight may be 0).
+    /// Dropsets count: they are logged work and add volume. Warm-ups do not.
     var countsTowardStrengthAnalytics: Bool {
         guard completedAt != nil, !isWarmup else { return false }
         return reps > 0 && weight >= 0
+    }
+
+    /// Peak load and estimated 1RM. A drop is supposed to be lighter, so dropsets stay out of those PRs.
+    var countsTowardPeakAndEstimatedMax: Bool {
+        countsTowardStrengthAnalytics && !isDropset
     }
 
     /// User tapped Log and entered cardio duration.
@@ -68,11 +76,12 @@ final class SetLog {
 
     /// True when this completed working set is lighter than the same set number from the prior session.
     /// Same-day set-to-set drops are normal (fatigue / straight sets) and are not flagged.
+    /// Dropsets are lighter on purpose and never show this warning.
     func isRegression(previousInSession: SetLog?, ghostSet: SetLog?, displayUnit: WeightUnit) -> Bool {
-        guard countsTowardStrengthAnalytics else { return false }
+        guard countsTowardStrengthAnalytics, !isDropset else { return false }
         // `previousInSession` is ignored on purpose — comparing set 2 to set 1 painted normal workouts red.
         _ = previousInSession
-        guard let ghostSet, ghostSet.countsTowardStrengthAnalytics else { return false }
+        guard let ghostSet, ghostSet.countsTowardPeakAndEstimatedMax else { return false }
 
         let currentWeight = unit.convert(weight, to: displayUnit)
         let baselineWeight = ghostSet.unit.convert(ghostSet.weight, to: displayUnit)
@@ -90,6 +99,34 @@ final class SetLog {
         return weight * (1 + Double(reps) / 30.0)
     }
 
+    /// About 20% lighter than `weight`, snapped to a gym plate step, and always below the source when possible.
+    static func suggestedDropWeight(from weight: Double, unit: WeightUnit) -> Double {
+        guard weight > 0 else { return 0 }
+        let step = unit == .kg ? 2.5 : 5.0
+        let reduced = weight * 0.8
+        var suggested = (reduced / step).rounded() * step
+        if suggested >= weight {
+            suggested = weight - step
+        }
+        return max(suggested, 0)
+    }
+
+    /// Warm-up and dropset cannot both be true.
+    func applyDropset(_ dropset: Bool) {
+        isDropset = dropset
+        if dropset {
+            isWarmup = false
+        }
+    }
+
+    /// Warm-up and dropset cannot both be true.
+    func applyWarmup(_ warmup: Bool) {
+        isWarmup = warmup
+        if warmup {
+            isDropset = false
+        }
+    }
+
     init(
         id: UUID = UUID(),
         setNumber: Int,
@@ -99,6 +136,7 @@ final class SetLog {
         rpe: Int? = nil,
         durationSeconds: Int? = nil,
         isWarmup: Bool = false,
+        isDropset: Bool = false,
         completedAt: Date? = .now,
         sessionExercise: SessionExercise? = nil
     ) {
@@ -110,6 +148,7 @@ final class SetLog {
         self.rpe = rpe
         self.durationSeconds = durationSeconds
         self.isWarmup = isWarmup
+        self.isDropset = isDropset && !isWarmup
         self.completedAt = completedAt
         self.sessionExercise = sessionExercise
     }

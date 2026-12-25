@@ -52,14 +52,10 @@ struct RepRangeChart: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Where are your working sets landing?")
                 .font(.title3.bold())
-            Text(
-                totalSets == 0
-                    ? "Logged working sets by rep range: 1–5, 6–12, and 13+."
-                    : "\(totalSets) working set\(totalSets == 1 ? "" : "s") across these sessions, counted by rep range."
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+            Text(totalSets == 0 ? "Working sets by rep range." : "\(totalSets) working sets.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if metrics.isEmpty || totalSets == 0 {
                 emptyState
@@ -74,9 +70,6 @@ struct RepRangeChart: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(accessibilitySummary)
 
-                Text(repRangeTakeaway)
-                    .font(.subheadline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -132,15 +125,8 @@ struct RepRangeChart: View {
         .frame(minHeight: 44)
     }
 
-    private var repRangeTakeaway: String {
-        guard totalSets > 0, let top = buckets.max(by: { $0.sets < $1.sets }), top.sets > 0 else {
-            return "No working sets logged yet."
-        }
-        return "Most working sets are \(top.title.lowercased()) (\(top.rangeLabel)): \(top.sets) of \(totalSets)."
-    }
-
     private var accessibilitySummary: String {
-        "Rep range. \(strengthSets) strength sets at 1 to 5 reps, \(hypertrophySets) hypertrophy at 6 to 12, \(enduranceSets) endurance at 13 plus. \(totalSets) sets total. \(repRangeTakeaway)"
+        "Rep range. \(strengthSets) strength sets, \(hypertrophySets) hypertrophy sets, \(enduranceSets) endurance sets. \(totalSets) sets total."
     }
 
     private var emptyState: some View {

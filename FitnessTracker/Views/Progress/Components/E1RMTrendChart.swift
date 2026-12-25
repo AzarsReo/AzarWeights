@@ -21,7 +21,7 @@ struct E1RMTrendChart: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Are you getting stronger?")
                 .font(.title3.bold())
-            Text("Estimated 1RM for each session of this lift. Higher means more strength. Diamonds are personal records.")
+            Text("Estimated 1RM by session.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -81,8 +81,8 @@ struct E1RMTrendChart: View {
                 .frame(height: 200)
                 .accessibilityLabel(accessibilitySummary)
 
-                if let first = points.first, let last = points.last {
-                    Text(trendCaption(first: first, last: last))
+                if let last = points.last {
+                    Text(trendCaption(last: last))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -96,7 +96,7 @@ struct E1RMTrendChart: View {
                 }
                 .accessibilityHidden(true)
 
-                Text("Scale is zoomed to this lift’s range so small changes stay visible. Units: \(unitAbbreviation).")
+                Text("Zoomed scale · \(unitAbbreviation)")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -115,17 +115,8 @@ struct E1RMTrendChart: View {
         prDates.contains(calendar.startOfDay(for: date))
     }
 
-    private func trendCaption(first: LiftChartPoint, last: LiftChartPoint) -> String {
-        let delta = last.value - first.value
-        let latest = String(format: "%.0f %@", last.value, unitAbbreviation)
-        if points.count < 2 {
-            return "Latest e1RM \(latest)."
-        }
-        if abs(delta) < 0.5 {
-            return "Latest e1RM \(latest). Flat since the first session on this chart."
-        }
-        let direction = delta > 0 ? "up" : "down"
-        return "Latest e1RM \(latest). \(direction.capitalized) \(String(format: "%.0f", abs(delta))) \(unitAbbreviation) from the first session on this chart."
+    private func trendCaption(last: LiftChartPoint) -> String {
+        "Latest \(String(format: "%.0f %@", last.value, unitAbbreviation))."
     }
 
     private func legendDot(color: Color, label: String) -> some View {
@@ -138,10 +129,10 @@ struct E1RMTrendChart: View {
     }
 
     private var accessibilitySummary: String {
-        guard let first = points.first, let last = points.last else {
+        guard let last = points.last else {
             return "Strength chart with no data"
         }
-        return trendCaption(first: first, last: last)
+        return trendCaption(last: last)
     }
 
     private var emptyState: some View {

@@ -39,10 +39,6 @@ struct MuscleVolumeBarChart: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Where is this week’s volume going?")
                 .font(.title3.bold())
-            Text("Each bar is one muscle group. Longer bars are more logged volume. Names, bars, and values sit in separate columns.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             Text(ProgressVolumeCopy.muscleGroupDisclaimer)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -60,14 +56,6 @@ struct MuscleVolumeBarChart: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(accessibilitySummary)
 
-                Text(takeaway ?? defaultTakeaway)
-                    .font(.subheadline.weight(.semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text("Bar length starts at zero. Units: \(unitAbbreviation). Tap a row for that muscle.")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,20 +171,13 @@ struct MuscleVolumeBarChart: View {
         .frame(maxWidth: .infinity, minHeight: 120)
     }
 
-    private var defaultTakeaway: String {
-        guard let top = sortedRows.first, top.volume > 0 else {
-            return "No muscle volume logged this week."
-        }
-        return "Highest this week: \(top.group.rawValue) at \(String(format: "%.0f", top.volume)) \(unitAbbreviation)."
-    }
-
     private var accessibilitySummary: String {
         let top = sortedRows.prefix(3).map {
             "\($0.group.rawValue) \(String(format: "%.0f", $0.volume)) \(unitAbbreviation)"
         }.joined(separator: ", ")
         return top.isEmpty
             ? "Muscle volume chart with no data this week"
-            : "Muscle volume this week. Top: \(top). \(takeaway ?? defaultTakeaway). \(ProgressVolumeCopy.muscleGroupDisclaimer)"
+            : "Muscle volume this week. Top: \(top). \(ProgressVolumeCopy.muscleGroupDisclaimer)"
     }
 }
 
