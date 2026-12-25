@@ -40,7 +40,7 @@ struct ProgressOverviewView: View {
                         chartCard {
                             MuscleVolumeBarChart(
                                 rows: viewModel.muscleBarRows,
-                                unitAbbreviation: weightUnit.abbreviation,
+                                unitAbbreviation: viewModel.displayUnit.abbreviation,
                                 takeaway: viewModel.muscleVolumeTakeaway
                             ) { group in
                                 path.append(ProgressRoute.muscle(group))
@@ -82,12 +82,12 @@ struct ProgressOverviewView: View {
         ThisWeekHeroCard(
             workoutCount: viewModel.weeklySummary.workoutCount,
             volumeText: viewModel.weekInsightShowsVolume
-                ? viewModel.formattedVolume(viewModel.weeklySummary.totalVolume)
+                ? viewModel.formattedVolume(viewModel.weekVolumeAmount)
                 : nil,
-            unitAbbreviation: weightUnit.abbreviation,
+            unitAbbreviation: viewModel.weekVolumeUnit,
             volumePercentChange: viewModel.weekInsightVolumePercentChange,
-            thisWeekVolume: viewModel.weeklySummary.totalVolume,
-            priorWeekVolume: viewModel.weeklySummary.priorWeekVolume,
+            thisWeekVolume: viewModel.weekVolumeAmount,
+            priorWeekVolume: viewModel.priorWeekVolumeAmount,
             prCount: viewModel.weeklySummary.prCount,
             supportingMessage: viewModel.weekInsightSupportingMessage,
             accessibilitySummary: viewModel.weekInsightAccessibilityLabel
@@ -96,26 +96,28 @@ struct ProgressOverviewView: View {
 
     /// Week vs prior week — labeled comparison bars. One question: how much volume?
     private var weekComparison: some View {
-        let s = viewModel.weeklySummary
-        let maxVolume = max(s.totalVolume, s.priorWeekVolume, 1)
+        let unitsMatch = viewModel.weekUnitsMatch
+        let maxVolume = unitsMatch
+            ? max(viewModel.weekVolumeAmount, viewModel.priorWeekVolumeAmount, 1)
+            : 1
         return VStack(alignment: .leading, spacing: 12) {
-            Text("How much volume versus last week?")
+            Text("How much volume versus last week so far?")
                 .font(.title3.bold())
-            Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
+            Text(weekComparisonDisclaimer)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             comparisonBar(
-                title: "This week",
-                valueLabel: "\(viewModel.formattedVolume(s.totalVolume)) \(weightUnit.abbreviation)",
-                fraction: s.totalVolume / maxVolume,
+                title: "This week so far",
+                valueLabel: "\(viewModel.formattedVolume(viewModel.weekVolumeAmount)) \(viewModel.weekVolumeUnit)",
+                fraction: unitsMatch ? viewModel.weekVolumeAmount / maxVolume : 0,
                 tint: GymChartPalette.primary
             )
             comparisonBar(
-                title: "Last week",
-                valueLabel: "\(viewModel.formattedVolume(s.priorWeekVolume)) \(weightUnit.abbreviation)",
-                fraction: s.priorWeekVolume / maxVolume,
+                title: "Last week so far",
+                valueLabel: "\(viewModel.formattedVolume(viewModel.priorWeekVolumeAmount)) \(viewModel.priorWeekVolumeUnit)",
+                fraction: unitsMatch ? viewModel.priorWeekVolumeAmount / maxVolume : 0,
                 tint: GymChartPalette.secondary
             )
 
@@ -128,6 +130,19 @@ struct ProgressOverviewView: View {
         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
+    private var weekComparisonDisclaimer: String {
+        if viewModel.weekShowsBodyweightReps && viewModel.priorWeekShowsBodyweightReps {
+            return "Logged reps."
+        }
+        if !viewModel.weekUnitsMatch, viewModel.weekVolumeAmount > 0, viewModel.priorWeekVolumeAmount > 0 {
+            return "This week and last week use different units."
+        }
+        if viewModel.weekShowsBodyweightReps {
+            return "Logged reps."
+        }
+        return ProgressVolumeCopy.loggedVolumeDisclaimer
+    }
+
     private func comparisonBar(
         title: String,
         valueLabel: String,
@@ -138,6 +153,7 @@ struct ProgressOverviewView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(title)
                     .font(.subheadline.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Text(valueLabel)
                     .font(.subheadline.monospacedDigit().weight(.semibold))
@@ -196,7 +212,7 @@ struct ProgressOverviewView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Open a lift")
                     .font(.headline)
-                Text("Recent e1RM.")
+                Text("Recent strength.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -244,7 +260,7 @@ struct ProgressOverviewView: View {
                         .foregroundStyle(.primary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("\(row.sessionCount) sessions · e1RM \(String(format: "%.0f", row.lastE1RM)) \(weightUnit.abbreviation)")
+                    Text("\(row.sessionCount) sessions · \(row.strengthCaption(unit: weightUnit.abbreviation))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
@@ -255,7 +271,8 @@ struct ProgressOverviewView: View {
 
                 LiftSparkline(
                     values: row.sparkline,
-                    accessibilityName: row.exercise.name
+                    accessibilityName: row.exercise.name,
+                    scoresByReps: row.scoresByReps
                 )
             }
             .padding(16)
@@ -295,7 +312,7 @@ struct ProgressOverviewView: View {
     }
 }
 
-/// Hero snapshot of this week's training. The labeled bars lower on the page still compare the two weeks in full.
+/// Hero snapshot of this week's training. The labeled bars lower on the page compare the same span last week.
 private struct ThisWeekHeroCard: View {
     var workoutCount: Int
     var volumeText: String?
@@ -374,7 +391,7 @@ private struct ThisWeekHeroCard: View {
         if let volumeText {
             let volumeMetric = metricBlock(
                 value: volumeText,
-                caption: "\(unitAbbreviation) volume",
+                caption: unitAbbreviation == "reps" ? "reps" : "\(unitAbbreviation) volume",
                 valueFont: .title.weight(.semibold)
             )
             if stacksMetrics {
@@ -422,7 +439,7 @@ private struct ThisWeekHeroCard: View {
                 Text(direction.percentLabel)
                     .font(.headline.monospacedDigit())
                     .foregroundStyle(direction.tint)
-                Text("volume vs last week")
+                Text("volume vs last week so far")
                     .font(.subheadline)
                     .foregroundStyle(Color.textSecondary)
                     .lineLimit(2)
