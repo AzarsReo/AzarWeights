@@ -3,7 +3,7 @@ import SwiftData
 
 /// Loads bundled `PresetData.json` into SwiftData on first launch.
 enum SeedDataService {
-    static let currentSeedVersion = 2
+    static let currentSeedVersion = 3
 
     /// Returns a message when presets could not be loaded. The seed version advances only after a successful save.
     @discardableResult
@@ -32,6 +32,9 @@ enum SeedDataService {
             }
 
             if hasExercises, !hasSplits {
+                if storedVersion < currentSeedVersion {
+                    try migrate(fromVersion: storedVersion, context: context)
+                }
                 try seedProgramUsingExistingExercises(context: context)
                 try context.save()
                 defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
@@ -64,8 +67,16 @@ enum SeedDataService {
     }
 
     private static func migrate(fromVersion: Int, context: ModelContext) throws {
-        guard fromVersion < 2 else { return }
         let file = try loadPresetFile()
+        if fromVersion < 2 {
+            try migrateToVersion2(file: file, context: context)
+        }
+        if fromVersion < 3 {
+            try fillPresetMuscleTargets(file: file, context: context)
+        }
+    }
+
+    private static func migrateToVersion2(file: PresetDataFile, context: ModelContext) throws {
         let existing = try context.fetch(FetchDescriptor<Exercise>())
         var byName: [String: Exercise] = [:]
         for exercise in existing {
@@ -78,14 +89,7 @@ enum SeedDataService {
         for dto in file.exercises where dto.movementPattern == MovementPattern.cardio.rawValue {
             let key = dto.name.lowercased()
             if byName[key] == nil {
-                let exercise = Exercise(
-                    name: dto.name,
-                    muscleGroup: dto.muscleGroup,
-                    equipment: dto.equipment,
-                    movementPattern: dto.movementPattern,
-                    aliases: dto.aliases ?? [],
-                    isCustom: false
-                )
+                let exercise = exercise(from: dto)
                 context.insert(exercise)
                 byName[key] = exercise
             }
@@ -97,6 +101,42 @@ enum SeedDataService {
             sledPull.movementPattern = MovementPattern.cardio.rawValue
             byName["prowler push"] = sledPull
         }
+    }
+
+    /// Copies secondary muscles and emphasis from the preset library onto matching bundled lifts.
+    /// Matches by name. Custom exercises, templates, and sessions are left unchanged.
+    static func fillPresetMuscleTargets(in context: ModelContext) throws {
+        try fillPresetMuscleTargets(file: try loadPresetFile(), context: context)
+    }
+
+    private static func fillPresetMuscleTargets(file: PresetDataFile, context: ModelContext) throws {
+        let existing = try context.fetch(FetchDescriptor<Exercise>())
+        var presetsByName: [String: Exercise] = [:]
+        for exercise in existing where !exercise.isCustom {
+            let key = exercise.name.lowercased()
+            if presetsByName[key] == nil {
+                presetsByName[key] = exercise
+            }
+        }
+
+        for dto in file.exercises {
+            guard let exercise = presetsByName[dto.name.lowercased()] else { continue }
+            exercise.secondaryMuscleGroups = dto.secondaryMuscles ?? []
+            exercise.emphasisRegion = dto.emphasisRegion ?? ""
+        }
+    }
+
+    private static func exercise(from dto: PresetExerciseDTO) -> Exercise {
+        Exercise(
+            name: dto.name,
+            muscleGroup: dto.muscleGroup,
+            equipment: dto.equipment,
+            movementPattern: dto.movementPattern,
+            aliases: dto.aliases ?? [],
+            isCustom: false,
+            secondaryMuscleGroups: dto.secondaryMuscles ?? [],
+            emphasisRegion: dto.emphasisRegion ?? ""
+        )
     }
 
     static func seed(context: ModelContext) throws {
@@ -147,14 +187,7 @@ enum SeedDataService {
             let key = dto.name.lowercased()
             guard seen.insert(key).inserted else { continue }
 
-            let exercise = Exercise(
-                name: dto.name,
-                muscleGroup: dto.muscleGroup,
-                equipment: dto.equipment,
-                movementPattern: dto.movementPattern,
-                aliases: dto.aliases ?? [],
-                isCustom: false
-            )
+            let exercise = exercise(from: dto)
             context.insert(exercise)
             map[dto.name] = exercise
         }
@@ -252,6 +285,8 @@ struct PresetExerciseDTO: Codable {
     let equipment: String
     let movementPattern: String
     let aliases: [String]?
+    let secondaryMuscles: [String]?
+    let emphasisRegion: String?
 }
 
 struct PresetSplitDTO: Codable {

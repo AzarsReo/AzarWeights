@@ -13,7 +13,7 @@ struct LiftTrendBreakdown: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Where are your lifts trending?")
                 .font(.title3.bold())
-            Text("Recent e1RM direction.")
+            Text("Recent lift status.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

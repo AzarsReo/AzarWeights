@@ -75,4 +75,32 @@ extension Color {
     static let microMagnesium = Color(red: 0.65, green: 0.45, blue: 0.95)
     static let microZinc      = Color(red: 0.35, green: 0.65, blue: 0.65)
     static let microB12       = Color(red: 0.75, green: 0.35, blue: 0.85)
+
+    // MARK: - Body heatmap
+    // Neutral mass, shade, and rim on the lift-detail figure. Pair heat with a muscle name.
+
+    /// Unlit muscle and silhouette fill on the body diagram.
+    static let bodyMuscleNeutral = Color(red: 0.30, green: 0.30, blue: 0.33)
+    /// Top-left sheen so the figure reads as rounded, not a flat cutout.
+    static let bodyMuscleHighlight = Color(red: 0.44, green: 0.44, blue: 0.48)
+    /// Underside and right-edge shade for depth.
+    static let bodyMuscleShade = Color(red: 0.13, green: 0.13, blue: 0.15)
+    /// Outer stroke. Clears 3:1 against the card and the neutral fill.
+    static let bodyOutline = Color(red: 0.55, green: 0.55, blue: 0.58)
+    /// Ground contact shadow under each figure.
+    static let bodyGroundShadow = Color.black.opacity(0.55)
+    /// Lit primary muscle. Bright cyan against the grayscale anatomy. Pair with a label.
+    /// Clears 3:1 against the charcoal body and 4.5:1 against black.
+    static let bodyHeat = Color(red: 0.15, green: 0.86, blue: 1.00)
+    /// Specular on the lit muscle.
+    static let bodyHeatHighlight = Color(red: 0.55, green: 0.96, blue: 1.00)
+    /// Shaded edge of the lit muscle so the heat still looks dimensional.
+    static let bodyHeatShade = Color(red: 0.00, green: 0.52, blue: 0.72)
+    /// Secondary muscle heat. Same cyan family as the primary, quieter so the primary still leads.
+    static let bodyHeatSecondary = Color(red: 0.12, green: 0.62, blue: 0.78)
+    /// Emphasized region. Darker than the surrounding lit muscle and darker than the gray body.
+    /// Pair with a text label; the darker fill is not the only signal.
+    static let bodyHeatEmphasis = Color(red: 0.00, green: 0.24, blue: 0.36)
+    /// Black plate behind the anatomical figures so the grayscale body reads as a lit volume.
+    static let bodyPlate = Color.black
 }

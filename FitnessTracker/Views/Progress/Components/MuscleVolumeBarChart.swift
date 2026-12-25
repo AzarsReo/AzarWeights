@@ -8,6 +8,7 @@ struct MuscleVolumeBarChart: View {
         let group: MuscleGroup
         let volume: Double
         let status: ProgressStatus
+        var unit: String = "lbs"
     }
 
     var rows: [Row] = []
@@ -20,11 +21,20 @@ struct MuscleVolumeBarChart: View {
     private var sortedRows: [Row] {
         rows
             .filter { $0.volume > 0 || $0.status != .insufficientData }
-            .sorted { $0.volume > $1.volume }
+            .sorted { lhs, rhs in
+                if lhs.unit != rhs.unit { return lhs.unit != "reps" }
+                return lhs.volume > rhs.volume
+            }
     }
 
-    private var maxVolume: Double {
-        max(sortedRows.map(\.volume).max() ?? 0, 1)
+    private var showsReps: Bool {
+        sortedRows.contains { $0.unit == "reps" && $0.volume > 0 }
+    }
+
+    private func barFraction(for row: Row) -> Double {
+        let peak = sortedRows.filter { $0.unit == row.unit }.map(\.volume).max() ?? 0
+        guard peak > 0, row.volume > 0 else { return 0 }
+        return row.volume / peak
     }
 
     private var nameColumnWidth: CGFloat {
@@ -32,13 +42,20 @@ struct MuscleVolumeBarChart: View {
     }
 
     private var valueColumnWidth: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 72 : 56
+        if showsReps { return dynamicTypeSize.isAccessibilitySize ? 88 : 72 }
+        return dynamicTypeSize.isAccessibilitySize ? 72 : 56
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Where is this week’s volume going?")
                 .font(.title3.bold())
+            if showsReps && sortedRows.contains(where: { $0.unit != "reps" && $0.volume > 0 }) {
+                Text("Reps and load are scaled separately.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(ProgressVolumeCopy.muscleGroupDisclaimer)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -67,7 +84,7 @@ struct MuscleVolumeBarChart: View {
                 .frame(width: nameColumnWidth, alignment: .leading)
             Text("Volume")
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(unitAbbreviation)
+            Text(showsReps ? "" : unitAbbreviation)
                 .frame(width: valueColumnWidth, alignment: .trailing)
         }
         .font(.caption2.weight(.semibold))
@@ -76,7 +93,7 @@ struct MuscleVolumeBarChart: View {
     }
 
     private func muscleRow(_ row: Row) -> some View {
-        let fraction = row.volume > 0 ? row.volume / maxVolume : 0
+        let fraction = barFraction(for: row)
         return Button {
             onSelect?(row.group)
         } label: {
@@ -93,7 +110,7 @@ struct MuscleVolumeBarChart: View {
         .buttonStyle(.plain)
         .disabled(onSelect == nil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.group.rawValue), \(String(format: "%.0f", row.volume)) \(unitAbbreviation), \(row.status.displayName)")
+        .accessibilityLabel("\(row.group.rawValue), \(String(format: "%.0f", row.volume)) \(row.unit), \(row.status.displayName)")
         .accessibilityAddTraits(.isButton)
     }
 
@@ -114,7 +131,7 @@ struct MuscleVolumeBarChart: View {
 
             volumeBar(row: row, fraction: fraction)
 
-            Text(row.volume > 0 ? String(format: "%.0f", row.volume) : "—")
+            Text(row.volume > 0 ? "\(String(format: "%.0f", row.volume)) \(row.unit)" : "—")
                 .font(.caption.monospacedDigit().weight(.semibold))
                 .foregroundStyle(.secondary)
                 .frame(width: valueColumnWidth, alignment: .trailing)
@@ -133,7 +150,7 @@ struct MuscleVolumeBarChart: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                Text(row.volume > 0 ? String(format: "%.0f %@", row.volume, unitAbbreviation) : "—")
+                Text(row.volume > 0 ? String(format: "%.0f %@", row.volume, row.unit) : "—")
                     .font(.subheadline.monospacedDigit().weight(.semibold))
                     .foregroundStyle(.secondary)
             }
@@ -173,7 +190,7 @@ struct MuscleVolumeBarChart: View {
 
     private var accessibilitySummary: String {
         let top = sortedRows.prefix(3).map {
-            "\($0.group.rawValue) \(String(format: "%.0f", $0.volume)) \(unitAbbreviation)"
+            "\($0.group.rawValue) \(String(format: "%.0f", $0.volume)) \($0.unit)"
         }.joined(separator: ", ")
         return top.isEmpty
             ? "Muscle volume chart with no data this week"

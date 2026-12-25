@@ -269,9 +269,34 @@ final class SessionViewModel {
         let ordered = sessionExercise.orderedSets
         let source = ordered.last { !$0.isDropset && !$0.isWarmup && $0.completedAt != nil }
             ?? ordered.last { !$0.isDropset && !$0.isWarmup }
-        guard let source, let sourceIndex = ordered.firstIndex(where: { $0.id == source.id }) else { return }
+        guard let source else { return }
+        addDropset(after: source, to: sessionExercise, weightUnit: weightUnit, context: context, requireLogged: false)
+    }
 
-        // Keep a second drop after any drop already attached to this working set.
+    /// Inserts a lighter drop immediately under `source`, after any drop already nested under that set.
+    /// The source set must already be logged. A drop can itself take another drop.
+    func addDropset(
+        after source: SetLog,
+        to sessionExercise: SessionExercise,
+        weightUnit: WeightUnit,
+        context: ModelContext
+    ) {
+        addDropset(after: source, to: sessionExercise, weightUnit: weightUnit, context: context, requireLogged: true)
+    }
+
+    private func addDropset(
+        after source: SetLog,
+        to sessionExercise: SessionExercise,
+        weightUnit: WeightUnit,
+        context: ModelContext,
+        requireLogged: Bool
+    ) {
+        guard !sessionExercise.isCardio, !source.isWarmup else { return }
+        if requireLogged, source.completedAt == nil { return }
+        let ordered = sessionExercise.orderedSets
+        guard let sourceIndex = ordered.firstIndex(where: { $0.id == source.id }) else { return }
+
+        // Keep a later drop after any drop already attached to this set.
         var insertAfter = sourceIndex
         while insertAfter + 1 < ordered.count, ordered[insertAfter + 1].isDropset {
             insertAfter += 1
@@ -281,7 +306,8 @@ final class SessionViewModel {
             item.setNumber += 1
         }
 
-        let sourceWeight = source.unit.convert(source.weight, to: weightUnit)
+        let weightSource = ordered[insertAfter]
+        let sourceWeight = weightSource.unit.convert(weightSource.weight, to: weightUnit)
         let dropped = sourceWeight > 0
             ? SetLog.suggestedDropWeight(from: sourceWeight, unit: weightUnit)
             : 0

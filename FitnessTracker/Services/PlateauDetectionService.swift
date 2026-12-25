@@ -27,9 +27,10 @@ enum PlateauDetectionService {
         guard metrics.count >= minimumSessions else { return .insufficientData }
 
         let recent = Array(metrics.suffix(minimumSessions))
-        let peaks = recent.map(\.peakLoad)
-        let volumes = recent.map(\.volumeLoad)
-        let e1rms = recent.map(\.estimatedOneRepMax)
+        let repScoring = ProgressCalculator.usesRepScoring(metrics)
+        let peaks = recent.map { repScoring ? Double($0.bestReps) : $0.peakLoad }
+        let volumes = recent.map { ProgressCalculator.progressVolume($0, repScoring: repScoring) }
+        let e1rms = recent.map { ProgressCalculator.strengthValue($0, repScoring: repScoring) }
 
         if isRegressing(values: e1rms) || isRegressing(values: peaks) {
             return .takingADip
@@ -74,7 +75,7 @@ enum PlateauDetectionService {
         case .buildingCapacity:
             return "Load is flat but volume is climbing — capacity is expanding."
         case .gettingStronger:
-            return "Keep progressing — all strength signals are trending up."
+            return "Keep progressing — recent strength is trending up."
         case .insufficientData:
             return "Log at least 4 sessions on this lift to unlock plateau detection."
         }
@@ -95,17 +96,14 @@ enum PlateauDetectionService {
             guard status == .plateauing || status == .confirmedPlateau || status == .takingADip else {
                 continue
             }
-            let flatCount = metrics.count
             let message: String
             switch status {
-            case .confirmedPlateau:
-                message = "\(exercise.name) plateauing — \(flatCount) sessions flat."
-            case .plateauing:
-                message = "\(exercise.name) early plateau — \(min(flatCount, 4)) sessions flat."
+            case .confirmedPlateau, .plateauing:
+                message = "Last 4 sessions flat."
             case .takingADip:
-                message = "\(exercise.name) is down >15% recently."
+                message = "Down >15% recently."
             default:
-                message = exercise.name
+                message = status.displayName
             }
             results.append(
                 Alert(
@@ -132,7 +130,7 @@ enum PlateauDetectionService {
                     exerciseName: group.rawValue,
                     muscleGroup: group,
                     status: .plateauing,
-                    message: "\(group.rawValue) progress stalling — \(names.joined(separator: " and ")) both flat.",
+                    message: "Progress stalling — \(names.joined(separator: " and ")) both flat.",
                     suggestion: suggestion(for: .plateauing)
                 ),
                 at: 0

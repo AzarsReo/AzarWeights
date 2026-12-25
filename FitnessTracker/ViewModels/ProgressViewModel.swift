@@ -12,8 +12,18 @@ final class ProgressViewModel {
         let status: ProgressStatus
         let lastE1RM: Double
         let sessionCount: Int
-        /// Recent e1RM samples for sparklines (oldest → newest).
+        /// Recent strength samples for sparklines (oldest → newest). e1RM, or best reps when load is 0.
         let sparkline: [Double]
+        /// True when this lift is scored by reps because every logged peak set is 0 load.
+        var scoresByReps: Bool = false
+
+        func strengthCaption(unit: String) -> String {
+            if scoresByReps {
+                let reps = Int(lastE1RM.rounded())
+                return reps == 1 ? "best 1 rep" : "best \(reps) reps"
+            }
+            return "e1RM \(String(format: "%.0f", lastE1RM)) \(unit)"
+        }
     }
 
     struct WeeklySummary: Hashable {
@@ -21,6 +31,9 @@ final class ProgressViewModel {
         var priorWeekVolume: Double = 0
         var workoutCount: Int = 0
         var priorWeekWorkoutCount: Int = 0
+        /// Reps from 0-load sets in the same span. Shown when the span has no weighted volume.
+        var bodyweightReps: Int = 0
+        var priorWeekBodyweightReps: Int = 0
         var prCount: Int = 0
         var trendingUp: Int = 0
         var trendingFlat: Int = 0
@@ -31,6 +44,7 @@ final class ProgressViewModel {
     var alerts: [PlateauDetectionService.Alert] = []
     var liftRows: [LiftRow] = []
     var muscleVolumes: [MuscleGroup: Double] = [:]
+    var muscleBodyweightReps: [MuscleGroup: Int] = [:]
     var muscleStatuses: [MuscleGroup: ProgressStatus] = [:]
     var weeklySummary = WeeklySummary()
     var calendarDays: [TrainingCalendarHeatmap.DayCell] = []
@@ -38,12 +52,61 @@ final class ProgressViewModel {
     /// True when completed history is cardio only, so Progress can say so instead of "No workouts yet".
     var hasCardioHistory = false
 
+    /// True when this week has bodyweight reps and no weighted volume, so Progress shows reps.
+    var weekShowsBodyweightReps: Bool {
+        weeklySummary.totalVolume <= 0 && weeklySummary.bodyweightReps > 0
+    }
+
+    var weekVolumeUnit: String {
+        weekShowsBodyweightReps ? "reps" : displayUnit.abbreviation
+    }
+
+    var weekVolumeAmount: Double {
+        weekShowsBodyweightReps ? Double(weeklySummary.bodyweightReps) : weeklySummary.totalVolume
+    }
+
+    /// Last week uses reps only when that span has bodyweight work and no weighted volume.
+    var priorWeekShowsBodyweightReps: Bool {
+        weeklySummary.priorWeekVolume <= 0 && weeklySummary.priorWeekBodyweightReps > 0
+    }
+
+    var priorWeekVolumeUnit: String {
+        priorWeekShowsBodyweightReps ? "reps" : displayUnit.abbreviation
+    }
+
+    var priorWeekVolumeAmount: Double {
+        priorWeekShowsBodyweightReps
+            ? Double(weeklySummary.priorWeekBodyweightReps)
+            : weeklySummary.priorWeekVolume
+    }
+
+    /// Percent comparison is valid only when both spans use the same unit.
+    var weekUnitsMatch: Bool {
+        weekVolumeUnit == priorWeekVolumeUnit
+    }
+
+    func muscleShowsReps(for group: MuscleGroup) -> Bool {
+        (muscleVolumes[group] ?? 0) <= 0 && (muscleBodyweightReps[group] ?? 0) > 0
+    }
+
+    func muscleUnit(for group: MuscleGroup) -> String {
+        muscleShowsReps(for: group) ? "reps" : displayUnit.abbreviation
+    }
+
+    func muscleDisplayVolume(for group: MuscleGroup) -> Double {
+        if muscleShowsReps(for: group) {
+            return Double(muscleBodyweightReps[group] ?? 0)
+        }
+        return muscleVolumes[group] ?? 0
+    }
+
     var muscleBarRows: [MuscleVolumeBarChart.Row] {
         MuscleGroup.allCases.map { group in
             MuscleVolumeBarChart.Row(
                 group: group,
-                volume: muscleVolumes[group] ?? 0,
-                status: muscleStatuses[group] ?? .insufficientData
+                volume: muscleDisplayVolume(for: group),
+                status: muscleStatuses[group] ?? .insufficientData,
+                unit: muscleUnit(for: group)
             )
         }
     }
@@ -53,13 +116,14 @@ final class ProgressViewModel {
         Int(volume.rounded()).formatted(.number.grouping(.automatic))
     }
 
-    var weekInsightShowsVolume: Bool { weeklySummary.totalVolume > 0 }
+    var weekInsightShowsVolume: Bool { weekVolumeAmount > 0 }
 
-    /// Percent change vs last week when both weeks have volume. Nil when a comparison is not possible.
+    /// Percent change vs the same span last week when both spans have volume. Nil when a comparison is not possible.
     var weekInsightVolumePercentChange: Double? {
-        let s = weeklySummary
-        guard s.totalVolume > 0, s.priorWeekVolume > 0 else { return nil }
-        return ((s.totalVolume - s.priorWeekVolume) / s.priorWeekVolume) * 100
+        let current = weekVolumeAmount
+        let prior = priorWeekVolumeAmount
+        guard weekUnitsMatch, current > 0, prior > 0 else { return nil }
+        return ((current - prior) / prior) * 100
     }
 
     /// Copy for empty or low-data weeks so the hero card still reads as intentional.
@@ -73,7 +137,7 @@ final class ProgressViewModel {
         if s.workoutCount == 0 {
             return "No workouts logged this week yet."
         }
-        if s.totalVolume <= 0 {
+        if s.totalVolume <= 0 && s.bodyweightReps <= 0 {
             return hasCardioHistory
                 ? "Cardio is logged. Add strength sets to see volume."
                 : "Add weighted sets to see volume."
@@ -81,26 +145,30 @@ final class ProgressViewModel {
         return nil
     }
 
-    /// One-line takeaway under the this-week vs last-week volume bars.
+    /// One-line takeaway under the this-week-so-far vs last-week-so-far volume bars.
     var volumeComparisonTakeaway: String {
-        let s = weeklySummary
-        let unit = displayUnit.abbreviation
-        if s.totalVolume <= 0 && s.priorWeekVolume <= 0 {
+        let unit = weekVolumeUnit
+        let current = weekVolumeAmount
+        let prior = priorWeekVolumeAmount
+        if current <= 0 && prior <= 0 {
             return "No volume logged."
         }
-        if s.priorWeekVolume <= 0 {
-            return "\(formattedVolume(s.totalVolume)) \(unit) this week."
+        if !weekUnitsMatch, current > 0, prior > 0 {
+            return "\(formattedVolume(current)) \(unit) this week so far. Last week so far: \(formattedVolume(prior)) \(priorWeekVolumeUnit)."
         }
-        if s.totalVolume <= 0 {
-            return "No volume this week."
+        if prior <= 0 {
+            return "\(formattedVolume(current)) \(unit) this week so far."
         }
-        let delta = ((s.totalVolume - s.priorWeekVolume) / s.priorWeekVolume) * 100
+        if current <= 0 {
+            return "No volume this week so far."
+        }
+        let delta = ((current - prior) / prior) * 100
         let rounded = Int(abs(delta).rounded())
         if rounded == 0 {
-            return "Unchanged vs last week."
+            return "Unchanged vs last week so far."
         }
         let direction = delta > 0 ? "Up" : "Down"
-        return "\(direction) \(rounded)% vs last week."
+        return "\(direction) \(rounded)% vs last week so far."
     }
 
     /// One-line takeaway under the training calendar.
@@ -112,14 +180,17 @@ final class ProgressViewModel {
 
     /// One-line takeaway under the muscle volume bars.
     var muscleVolumeTakeaway: String {
-        let unit = displayUnit.abbreviation
+        let weighted = muscleBarRows.filter { $0.unit != "reps" && $0.volume > 0 }
+        if let top = weighted.max(by: { $0.volume < $1.volume }) {
+            return "\(top.group.rawValue), \(formattedVolume(top.volume)) \(displayUnit.abbreviation)."
+        }
         guard let top = muscleBarRows
             .filter({ $0.volume > 0 })
             .max(by: { $0.volume < $1.volume })
         else {
             return "No muscle volume logged this week."
         }
-        return "\(top.group.rawValue), \(formattedVolume(top.volume)) \(unit)."
+        return "\(top.group.rawValue), \(formattedVolume(top.volume)) reps."
     }
 
     /// One-line takeaway above the lift list.
@@ -144,17 +215,21 @@ final class ProgressViewModel {
         }
 
         if weekInsightShowsVolume {
-            parts.append("\(formattedVolume(s.totalVolume)) \(displayUnit.abbreviation) volume")
+            parts.append(
+                weekVolumeUnit == "reps"
+                    ? "\(formattedVolume(weekVolumeAmount)) reps"
+                    : "\(formattedVolume(weekVolumeAmount)) \(weekVolumeUnit) volume"
+            )
         }
 
         if let delta = weekInsightVolumePercentChange {
             let rounded = Int(abs(delta).rounded())
             if rounded == 0 {
-                parts.append("Volume unchanged versus last week")
+                parts.append("Volume unchanged versus last week so far")
             } else if delta > 0 {
-                parts.append("Volume up \(rounded) percent versus last week")
+                parts.append("Volume up \(rounded) percent versus last week so far")
             } else {
-                parts.append("Volume down \(rounded) percent versus last week")
+                parts.append("Volume down \(rounded) percent versus last week so far")
             }
         }
 
@@ -198,21 +273,26 @@ final class ProgressViewModel {
             let ses = ProgressCalculator.completedSessionExercises(for: exercise, in: completed)
             let metrics = ProgressCalculator.metrics(for: ses, displayUnit: displayUnit)
             let status = PlateauDetectionService.status(from: metrics)
-            let spark = Array(metrics.suffix(8).map(\.estimatedOneRepMax))
+            let repScoring = ProgressCalculator.usesRepScoring(metrics)
+            let spark = Array(metrics.suffix(8).map { ProgressCalculator.strengthValue($0, repScoring: repScoring) })
+            let lastStrength = metrics.last.map { ProgressCalculator.strengthValue($0, repScoring: repScoring) } ?? 0
             return LiftRow(
                 id: exercise.id,
                 exercise: exercise,
                 status: status,
-                lastE1RM: metrics.last?.estimatedOneRepMax ?? 0,
+                lastE1RM: lastStrength,
                 sessionCount: metrics.count,
-                sparkline: spark
+                sparkline: spark,
+                scoresByReps: repScoring
             )
         }
         .sorted { $0.exercise.name < $1.exercise.name }
 
         let weekStart = ProgressCalculator.weekBounds().start
         var volumes: [MuscleGroup: Double] = [:]
+        var bodyweightReps: [MuscleGroup: Int] = [:]
         var statuses: [MuscleGroup: ProgressStatus] = [:]
+        let muscleWeekEnd = Date.now.addingTimeInterval(1)
         for group in MuscleGroup.allCases {
             let volume = ProgressCalculator.muscleGroupVolume(
                 group: group,
@@ -221,6 +301,13 @@ final class ProgressViewModel {
                 since: weekStart
             )
             volumes[group] = volume
+            bodyweightReps[group] = ProgressCalculator.unloadedReps(
+                sessions: completed,
+                start: weekStart,
+                end: muscleWeekEnd,
+                displayUnit: displayUnit,
+                muscleGroup: group
+            )
 
             let groupLifts = liftRows.filter { $0.exercise.muscleGroupEnum == group }
             if groupLifts.isEmpty {
@@ -238,28 +325,41 @@ final class ProgressViewModel {
             }
         }
         muscleVolumes = volumes
+        muscleBodyweightReps = bodyweightReps
         muscleStatuses = statuses
 
+        let span = ProgressCalculator.sameSpanWeekWindows()
         let bounds = ProgressCalculator.weekBounds()
-        let priorStart = Calendar.current.date(byAdding: .day, value: -7, to: bounds.start) ?? bounds.start
         let weekSessions = completed.filter {
-            $0.checkedInAt >= bounds.start && $0.checkedInAt < bounds.end
+            $0.checkedInAt >= span.start && $0.checkedInAt < span.end
         }
         let priorSessions = completed.filter {
-            $0.checkedInAt >= priorStart && $0.checkedInAt < bounds.start
+            $0.checkedInAt >= span.priorStart && $0.checkedInAt < span.priorEnd
         }
 
         var summary = WeeklySummary()
         summary.totalVolume = ProgressCalculator.volumeInRange(
             sessions: completed,
-            start: bounds.start,
-            end: bounds.end,
+            start: span.start,
+            end: span.end,
             displayUnit: displayUnit
         )
         summary.priorWeekVolume = ProgressCalculator.volumeInRange(
             sessions: completed,
-            start: priorStart,
-            end: bounds.start,
+            start: span.priorStart,
+            end: span.priorEnd,
+            displayUnit: displayUnit
+        )
+        summary.bodyweightReps = ProgressCalculator.unloadedReps(
+            sessions: completed,
+            start: span.start,
+            end: span.end,
+            displayUnit: displayUnit
+        )
+        summary.priorWeekBodyweightReps = ProgressCalculator.unloadedReps(
+            sessions: completed,
+            start: span.priorStart,
+            end: span.priorEnd,
             displayUnit: displayUnit
         )
         summary.workoutCount = weekSessions.count
@@ -272,9 +372,16 @@ final class ProgressViewModel {
             let ses = ProgressCalculator.completedSessionExercises(for: row.exercise, in: completed)
             let metrics = ProgressCalculator.metrics(for: ses, displayUnit: displayUnit)
             guard let latest = metrics.last, latest.date >= bounds.start else { continue }
-            let priorBest = metrics.dropLast().map(\.peakLoad).max() ?? 0
-            if latest.peakLoad > priorBest {
-                summary.prCount += 1
+            if ProgressCalculator.usesRepScoring(metrics) {
+                let priorBest = metrics.dropLast().map(\.bestReps).max() ?? 0
+                if latest.bestReps > priorBest {
+                    summary.prCount += 1
+                }
+            } else {
+                let priorBest = metrics.dropLast().map(\.peakLoad).max() ?? 0
+                if latest.peakLoad > priorBest {
+                    summary.prCount += 1
+                }
             }
         }
         weeklySummary = summary
