@@ -70,11 +70,6 @@ struct LiftBodyHeatmapView: View {
         site == .back || site == .both
     }
 
-    /// Default figure height. Accessibility Dynamic Type does not shrink the diagram.
-    private var figureHeight: CGFloat {
-        horizontalSizeClass == .regular ? 380 : 300
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Target muscle")
@@ -113,10 +108,10 @@ struct LiftBodyHeatmapView: View {
         VStack(spacing: 8) {
             AnatomicalBodyFigure(
                 side: side,
+                focus: muscleGroup,
                 highlighted: lit ? muscleGroup : nil
             )
             .frame(maxWidth: .infinity)
-            .frame(height: figureHeight)
             .accessibilityHidden(true)
 
             Text(side.title)
@@ -216,10 +211,68 @@ private enum BodySide {
     }
 }
 
+/// Shared crop of the 864×1152 plates. Front and back use the same window so the pair stays one scale.
+/// The horizontal window drops the empty side margins and keeps the full silhouette, including the hands.
+/// The vertical window follows the lit muscle and keeps neighboring anatomy, so front and back stay recognizable.
+private struct PlateCrop {
+    static let sourceWidth: CGFloat = 864
+    static let sourceHeight: CGFloat = 1152
+    /// Source pixels. Body content sits inside x 233...630.
+    static let originX: CGFloat = 208
+    static let width: CGFloat = 448
+
+    var originY: CGFloat
+    var height: CGFloat
+
+    var normalizedX: CGFloat { Self.originX / Self.sourceWidth }
+    var normalizedY: CGFloat { originY / Self.sourceHeight }
+    var normalizedWidth: CGFloat { Self.width / Self.sourceWidth }
+    var normalizedHeight: CGFloat { height / Self.sourceHeight }
+
+    /// Width ÷ height of the cropped window, in source pixels. The anatomy is not stretched.
+    var aspectRatio: CGFloat {
+        Self.width / height
+    }
+
+    static func framing(_ muscle: MuscleGroup?) -> PlateCrop {
+        let window: (CGFloat, CGFloat)
+        switch muscle {
+        case .neck:
+            window = (16, 430)
+        case .shoulders:
+            window = (16, 460)
+        case .chest:
+            window = (16, 500)
+        case .back:
+            window = (40, 560)
+        case .biceps, .triceps:
+            window = (40, 600)
+        case .forearms:
+            window = (140, 640)
+        case .core:
+            window = (180, 640)
+        case .glutes:
+            window = (300, 760)
+        case .quadriceps, .hamstrings:
+            window = (380, 860)
+        case .calves:
+            window = (560, 1120)
+        case .cardio, .none:
+            window = (16, 1116)
+        }
+        return PlateCrop(originY: window.0, height: window.1 - window.0)
+    }
+}
+
 /// Grayscale anatomical plate with one muscle region recolored in cyan.
+/// The plate and its mask share one crop, so the heat stays on the muscle.
 private struct AnatomicalBodyFigure: View {
     var side: BodySide
+    /// Drives the shared front/back crop, including the unlit side and the unlit cardio state.
+    var focus: MuscleGroup?
     var highlighted: MuscleGroup?
+
+    private var crop: PlateCrop { PlateCrop.framing(focus) }
 
     private var baseName: String {
         "LiftBody\(side.assetSide)"
@@ -236,17 +289,27 @@ private struct AnatomicalBodyFigure: View {
     }
 
     var body: some View {
-        ZStack {
-            Image(baseName)
-                .resizable()
-                .interpolation(.high)
-                .scaledToFit()
+        // Height follows the column width and the crop. Dynamic Type does not shrink the diagram.
+        Color.clear
+            .aspectRatio(crop.aspectRatio, contentMode: .fit)
+            .overlay {
+                GeometryReader { geo in
+                    croppedFigure(in: geo.size)
+                }
+            }
+            .clipped()
+    }
+
+    private func croppedFigure(in size: CGSize) -> some View {
+        let imageWidth = size.width / crop.normalizedWidth
+        let imageHeight = size.height / crop.normalizedHeight
+        return ZStack {
+            plateImage
+                .frame(width: imageWidth, height: imageHeight)
 
             if let maskName {
-                Image(baseName)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
+                plateImage
+                    .frame(width: imageWidth, height: imageHeight)
                     .colorMultiply(GymTheme.bodyHeat)
                     .brightness(0.10)
                     .contrast(1.08)
@@ -254,10 +317,23 @@ private struct AnatomicalBodyFigure: View {
                         Image(maskName)
                             .resizable()
                             .interpolation(.high)
-                            .scaledToFit()
+                            .frame(width: imageWidth, height: imageHeight)
                     }
             }
         }
+        .frame(width: imageWidth, height: imageHeight)
+        .offset(
+            x: -crop.normalizedX * imageWidth,
+            y: -crop.normalizedY * imageHeight
+        )
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .clipped()
+    }
+
+    private var plateImage: some View {
+        Image(baseName)
+            .resizable()
+            .interpolation(.high)
     }
 }
 
@@ -281,6 +357,42 @@ private struct AnatomicalBodyFigure: View {
 
 #Preview("Shoulders · both") {
     LiftBodyHeatmapView(muscleGroup: .shoulders)
+        .padding(16)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(16)
+        .background(GymTheme.background)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Neck · both") {
+    LiftBodyHeatmapView(muscleGroup: .neck)
+        .padding(16)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(16)
+        .background(GymTheme.background)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Glutes · back") {
+    LiftBodyHeatmapView(muscleGroup: .glutes)
+        .padding(16)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(16)
+        .background(GymTheme.background)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Calves · both") {
+    LiftBodyHeatmapView(muscleGroup: .calves)
+        .padding(16)
+        .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(16)
+        .background(GymTheme.background)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Forearms · both") {
+    LiftBodyHeatmapView(muscleGroup: .forearms)
         .padding(16)
         .background(GymTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(16)
