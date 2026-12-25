@@ -373,15 +373,10 @@ struct ActiveSessionView: View {
                                 .font(.headline)
                                 .foregroundStyle(.primary)
                                 .fixedSize(horizontal: false, vertical: true)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(sessionExercise.plannedSetsRepsLabel)
+                            if let ghost {
+                                Text(ghost)
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                if let ghost {
-                                    Text(ghost)
-                                        .font(.caption)
-                                        .foregroundStyle(.tertiary)
-                                }
+                                    .foregroundStyle(.tertiary)
                             }
                         }
                         Spacer()
