@@ -86,32 +86,28 @@ final class ProgressViewModel {
         let s = weeklySummary
         let unit = displayUnit.abbreviation
         if s.totalVolume <= 0 && s.priorWeekVolume <= 0 {
-            return "No logged volume this week or last week."
+            return "No volume logged."
         }
         if s.priorWeekVolume <= 0 {
-            return "\(formattedVolume(s.totalVolume)) \(unit) logged this week. Last week had no volume to compare."
+            return "\(formattedVolume(s.totalVolume)) \(unit) this week."
         }
         if s.totalVolume <= 0 {
-            return "No volume logged this week. Last week was \(formattedVolume(s.priorWeekVolume)) \(unit)."
+            return "No volume this week."
         }
         let delta = ((s.totalVolume - s.priorWeekVolume) / s.priorWeekVolume) * 100
         let rounded = Int(abs(delta).rounded())
-        let thisWeek = "\(formattedVolume(s.totalVolume)) \(unit)"
-        let lastWeek = "\(formattedVolume(s.priorWeekVolume)) \(unit)"
         if rounded == 0 {
-            return "Volume is unchanged versus last week at \(thisWeek)."
+            return "Unchanged vs last week."
         }
-        let direction = delta > 0 ? "up" : "down"
-        return "This week’s volume is \(direction) \(rounded)% versus last week (\(thisWeek) vs \(lastWeek))."
+        let direction = delta > 0 ? "Up" : "Down"
+        return "\(direction) \(rounded)% vs last week."
     }
 
     /// One-line takeaway under the training calendar.
     var consistencyTakeaway: String {
         let trained = calendarDays.filter { $0.workoutCount > 0 }.count
-        let s = weeklySummary
-        let workoutWord = s.workoutCount == 1 ? "workout" : "workouts"
-        let priorWord = s.priorWeekWorkoutCount == 1 ? "workout" : "workouts"
-        return "\(trained) days trained this month. \(s.workoutCount) \(workoutWord) this week vs \(s.priorWeekWorkoutCount) \(priorWord) last week."
+        let dayWord = trained == 1 ? "day" : "days"
+        return "\(trained) \(dayWord) trained."
     }
 
     /// One-line takeaway under the muscle volume bars.
@@ -123,7 +119,7 @@ final class ProgressViewModel {
         else {
             return "No muscle volume logged this week."
         }
-        return "Highest this week: \(top.group.rawValue) at \(formattedVolume(top.volume)) \(unit)."
+        return "\(top.group.rawValue), \(formattedVolume(top.volume)) \(unit)."
     }
 
     /// One-line takeaway above the lift list.
@@ -131,7 +127,7 @@ final class ProgressViewModel {
         let s = weeklySummary
         let tracked = s.trendingUp + s.trendingFlat + s.trendingDown
         guard tracked > 0 else {
-            return "Lift trends appear after a few logged sessions."
+            return "Trends appear after a few sessions."
         }
         return "\(s.trendingUp) rising, \(s.trendingFlat) flat, \(s.trendingDown) dipping."
     }

@@ -14,10 +14,6 @@ struct VolumeLoadChart: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("How much volume are you hitting?")
                 .font(.title3.bold())
-            Text("Each bar is one week of this lift. Height is total weight × reps. A short or empty bar means less logged work that week.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -58,10 +54,6 @@ struct VolumeLoadChart: View {
                 Text(volumeCaption)
                     .font(.subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
-
-                Text("Volume axis starts at zero. Units: \(unitAbbreviation).")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -69,21 +61,14 @@ struct VolumeLoadChart: View {
 
     private var volumeCaption: String {
         guard let latestWeek = weeks.last else { return "No volume logged yet." }
-        let latestText = "\(Self.compactVolume(latestWeek.volume)) \(unitAbbreviation) this week"
-        guard weeks.count >= 2 else { return latestText + "." }
+        guard weeks.count >= 2 else {
+            return "\(Self.compactVolume(latestWeek.volume)) \(unitAbbreviation) this week."
+        }
         let previous = weeks[weeks.count - 2]
         if latestWeek.sessionCount == 0 && previous.volume <= 0 {
-            return "No volume logged this week or last week."
+            return "No volume logged."
         }
-        if previous.volume <= 0 {
-            return latestText + ". Last week had no volume to compare."
-        }
-        let delta = latestWeek.volume - previous.volume
-        if abs(delta) < 1 {
-            return latestText + ". Same as last week."
-        }
-        let direction = delta > 0 ? "up" : "down"
-        return latestText + ". \(direction.capitalized) \(Self.compactVolume(abs(delta))) \(unitAbbreviation) from last week."
+        return "\(Self.compactVolume(latestWeek.volume)) \(unitAbbreviation) this week."
     }
 
     private var accessibilitySummary: String {

@@ -13,13 +13,17 @@ struct LiftTrendBreakdown: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Where are your lifts trending?")
                 .font(.title3.bold())
-            Text("Counts of tracked lifts by recent e1RM direction. Icons and words carry the status, not color alone.")
+            Text("Recent e1RM direction.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             if total > 0 {
                 compositionBar
+            } else {
+                Text(takeaway ?? defaultTakeaway)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(alignment: .leading, spacing: 0) {
@@ -43,14 +47,11 @@ struct LiftTrendBreakdown: View {
                 )
             }
 
-            Text(takeaway ?? defaultTakeaway)
-                .font(.subheadline.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Lift trends. \(rising) rising, \(flat) flat, \(dipping) dipping. \(takeaway ?? defaultTakeaway)"
+            "Lift trends. \(rising) rising, \(flat) flat, \(dipping) dipping."
         )
     }
 

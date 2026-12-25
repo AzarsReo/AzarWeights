@@ -41,7 +41,7 @@ struct MuscleGroupDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Lifts for this muscle")
                 .font(.title3.bold())
-            Text("Open a lift for strength, volume, and consistency charts.")
+            Text("Strength, volume, and consistency.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -96,11 +96,11 @@ struct MuscleGroupDetailView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(volume > 0
-                 ? "This is logged volume for \(muscleGroup.rawValue.lowercased()) this week, not a required dose."
-                 : "No volume logged for this muscle this week.")
-                .font(.subheadline.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
+            if volume <= 0 {
+                Text("No volume this week.")
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
