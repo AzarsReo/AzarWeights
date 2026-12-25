@@ -99,13 +99,13 @@ enum PlateauDetectionService {
             let message: String
             switch status {
             case .confirmedPlateau:
-                message = "\(exercise.name) plateauing — \(flatCount) sessions flat."
+                message = "\(flatCount) sessions flat."
             case .plateauing:
-                message = "\(exercise.name) early plateau — \(min(flatCount, 4)) sessions flat."
+                message = "Early plateau — \(min(flatCount, 4)) sessions flat."
             case .takingADip:
-                message = "\(exercise.name) is down >15% recently."
+                message = "Down >15% recently."
             default:
-                message = exercise.name
+                message = status.displayName
             }
             results.append(
                 Alert(
@@ -132,7 +132,7 @@ enum PlateauDetectionService {
                     exerciseName: group.rawValue,
                     muscleGroup: group,
                     status: .plateauing,
-                    message: "\(group.rawValue) progress stalling — \(names.joined(separator: " and ")) both flat.",
+                    message: "Progress stalling — \(names.joined(separator: " and ")) both flat.",
                     suggestion: suggestion(for: .plateauing)
                 ),
                 at: 0

@@ -170,6 +170,7 @@ struct ProgressOverviewView: View {
                     }
                 } label: {
                     PlateauAlertCard(
+                        title: alert.exerciseName,
                         status: alert.status,
                         message: alert.message,
                         suggestion: alert.suggestion

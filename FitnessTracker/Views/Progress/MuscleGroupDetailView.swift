@@ -22,8 +22,9 @@ struct MuscleGroupDetailView: View {
 
                     if groupPlateau {
                         PlateauAlertCard(
+                            title: muscleGroup.rawValue,
                             status: .plateauing,
-                            message: "\(muscleGroup.rawValue) progress stalling — multiple lifts are flat.",
+                            message: "Progress stalling — multiple lifts are flat.",
                             suggestion: PlateauDetectionService.suggestion(for: .plateauing)
                         )
                     }
