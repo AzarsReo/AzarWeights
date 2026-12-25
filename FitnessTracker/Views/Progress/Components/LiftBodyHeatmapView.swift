@@ -70,7 +70,7 @@ extension MuscleGroup {
         case .triceps: return (283, 431)
         case .quadriceps: return (524, 756)
         case .hamstrings: return (614, 779)
-        case .glutes: return (494, 623)
+        case .glutes: return (494, 624)
         case .calves: return (786, 1013)
         case .core: return (332, 524)
         case .forearms: return (419, 569)
