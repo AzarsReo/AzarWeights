@@ -170,6 +170,9 @@ enum SetLogFormat {
             weightUnit.abbreviation,
             set.reps
         )
+        if set.isDropset {
+            line += " · Drop"
+        }
         if let rpe = set.rpe, (1...10).contains(rpe) {
             line += " · RPE \(rpe)"
         }

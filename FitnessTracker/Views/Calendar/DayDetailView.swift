@@ -301,6 +301,11 @@ struct DayDetailView: View {
                         Text(SetLogFormat.line(for: set, weightUnit: weightUnit))
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .accessibilityLabel(
+                                SetLogFormat.line(for: set, weightUnit: weightUnit)
+                                    + (set.isWarmup ? ", warm-up" : "")
+                                    + (set.isDropset ? ", dropset" : "")
+                            )
                     }
                 }
                 .padding(.top, 8)

@@ -211,7 +211,8 @@ final class SessionViewModel {
                 repsMin = 0
                 repsMax = 0
             } else {
-                targetSets = max(se.orderedSets.count, se.plannedSets, 1)
+                let straightSetCount = se.orderedSets.filter { !$0.isDropset }.count
+                targetSets = max(straightSetCount, se.plannedSets, 1)
                 repsMin = se.plannedRepsMin
                 repsMax = se.plannedRepsMax
             }
@@ -239,21 +240,66 @@ final class SessionViewModel {
     func addSet(to sessionExercise: SessionExercise, weightUnit: WeightUnit, context: ModelContext) {
         guard !sessionExercise.isCardio else { return }
         let nextNumber = (sessionExercise.orderedSets.last?.setNumber ?? 0) + 1
-        let last = sessionExercise.orderedSets.last
-        // Carry weight forward for convenience; leave reps empty so the user types what they did.
+        // Carry the last straight-set weight. A dropset is lighter on purpose and should not seed the next working set.
+        let lastStraight = sessionExercise.orderedSets.last { !$0.isDropset && !$0.isWarmup }
         let set = SetLog(
             setNumber: nextNumber,
-            weight: last?.weight ?? 0,
-            weightUnit: last?.weightUnit ?? weightUnit.rawValue,
+            weight: lastStraight.map { $0.unit.convert($0.weight, to: weightUnit) } ?? 0,
+            weightUnit: weightUnit.rawValue,
             reps: 0,
             rpe: nil,
             isWarmup: false,
+            isDropset: false,
             completedAt: nil,
             sessionExercise: sessionExercise
         )
         context.insert(set)
         guard ModelSave.persist(context) else {
             context.delete(set)
+            saveError = ModelSave.failureMessage
+            return
+        }
+        saveError = nil
+    }
+
+    /// Inserts a dropset after the last logged straight set, or the last straight set if none are logged.
+    /// Prefills a lower weight from that source set when it has one.
+    func addDropset(to sessionExercise: SessionExercise, weightUnit: WeightUnit, context: ModelContext) {
+        guard !sessionExercise.isCardio else { return }
+        let ordered = sessionExercise.orderedSets
+        let source = ordered.last { !$0.isDropset && !$0.isWarmup && $0.completedAt != nil }
+            ?? ordered.last { !$0.isDropset && !$0.isWarmup }
+        guard let source, let sourceIndex = ordered.firstIndex(where: { $0.id == source.id }) else { return }
+
+        // Keep a second drop after any drop already attached to this working set.
+        var insertAfter = sourceIndex
+        while insertAfter + 1 < ordered.count, ordered[insertAfter + 1].isDropset {
+            insertAfter += 1
+        }
+        let insertNumber = ordered[insertAfter].setNumber + 1
+        for item in ordered where item.setNumber >= insertNumber {
+            item.setNumber += 1
+        }
+
+        let sourceWeight = source.unit.convert(source.weight, to: weightUnit)
+        let dropped = sourceWeight > 0
+            ? SetLog.suggestedDropWeight(from: sourceWeight, unit: weightUnit)
+            : 0
+        let set = SetLog(
+            setNumber: insertNumber,
+            weight: dropped,
+            weightUnit: weightUnit.rawValue,
+            reps: 0,
+            rpe: nil,
+            isWarmup: false,
+            isDropset: true,
+            completedAt: nil,
+            sessionExercise: sessionExercise
+        )
+        set.applyDropset(true)
+        context.insert(set)
+        guard ModelSave.persist(context) else {
+            context.rollback()
             saveError = ModelSave.failureMessage
             return
         }
@@ -400,6 +446,7 @@ final class SessionViewModel {
                     reps: 0,
                     durationSeconds: nil,
                     isWarmup: false,
+                    isDropset: false,
                     completedAt: nil,
                     sessionExercise: sessionExercise
                 )
@@ -411,6 +458,7 @@ final class SessionViewModel {
                     // Leave reps blank — the user logs what they did; do not prefill a hard target.
                     reps: 0,
                     isWarmup: false,
+                    isDropset: false,
                     completedAt: nil,
                     sessionExercise: sessionExercise
                 )
@@ -427,6 +475,11 @@ final class SessionViewModel {
         now: Date = .now
     ) -> Bool {
         guard set.isValidToLog(isCardio: sessionExercise.isCardio) else { return false }
+        if set.isDropset {
+            set.applyDropset(true)
+        } else if set.isWarmup {
+            set.applyWarmup(true)
+        }
         set.completedAt = now
         guard ModelSave.persist(context) else {
             set.completedAt = nil
@@ -451,7 +504,7 @@ final class SessionViewModel {
         guard let sessions = try? context.fetch(descriptor) else { return [] }
         for session in sessions {
             if let match = session.orderedExercises.first(where: { $0.exercise?.id == exerciseID }) {
-                let logged = match.loggedWorkingSets
+                let logged = match.loggedPeakSets
                 if !logged.isEmpty { return logged }
             }
         }
@@ -478,7 +531,7 @@ final class SessionViewModel {
         var count = 0
         for se in session.orderedExercises {
             guard let exercise = se.exercise, !exercise.isCardio else { continue }
-            guard !se.loggedWorkingSets.isEmpty else { continue }
+            guard !se.loggedPeakSets.isEmpty else { continue }
             let history = ProgressCalculator.completedSessionExercises(for: exercise, in: fetchCompleted(context: context))
                 .filter { $0.session?.id != session.id }
             let priorMetrics = ProgressCalculator.metrics(for: history, displayUnit: displayUnit)
