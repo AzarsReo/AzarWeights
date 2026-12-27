@@ -391,6 +391,133 @@ final class FitnessTrackerTests: XCTestCase {
         XCTAssertTrue(set.isValidToLog(isCardio: true))
     }
 
+    @MainActor
+    func testClaimAttachesUnownedPhoneDataOnceAndHidesItAfterSignOut() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let exercise = Exercise(
+            name: "Bench Press",
+            muscleGroup: MuscleGroup.chest.rawValue,
+            equipment: EquipmentType.barbell.rawValue,
+            movementPattern: MovementPattern.push.rawValue
+        )
+        context.insert(exercise)
+        try context.save()
+        XCTAssertEqual(exercise.ownerUID, "")
+
+        AccountScope.setUID("account-a")
+        defer { AccountScope.setUID(nil) }
+        try AccountScope.claimUnownedRecords(uid: "account-a", context: context)
+        XCTAssertEqual(exercise.ownerUID, "account-a")
+        XCTAssertTrue(AccountScope.shows(exercise.ownerUID))
+
+        let later = Exercise(
+            name: "Row",
+            muscleGroup: MuscleGroup.back.rawValue,
+            equipment: EquipmentType.barbell.rawValue,
+            movementPattern: MovementPattern.pull.rawValue
+        )
+        XCTAssertEqual(later.ownerUID, "account-a")
+
+        AccountScope.setUID("account-b")
+        try AccountScope.claimUnownedRecords(uid: "account-b", context: context)
+        XCTAssertEqual(exercise.ownerUID, "account-a")
+        XCTAssertFalse(AccountScope.shows(exercise.ownerUID))
+
+        AccountScope.setUID(nil)
+        XCTAssertFalse(AccountScope.shows(exercise.ownerUID))
+    }
+
+    @MainActor
+    func testStartTrainingMarksTheSignedInAccountOnboarded() {
+        let account = AccountSession.shared
+        let uid = "onboarding-account"
+        let key = AccountScope.onboardingKey(for: uid)
+        let previous = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let previous {
+                UserDefaults.standard.set(previous, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+            AccountScope.setUID(nil)
+            account.refreshOnboarding()
+        }
+
+        AccountScope.setUID(uid)
+        UserDefaults.standard.removeObject(forKey: key)
+        account.refreshOnboarding()
+        XCTAssertFalse(account.onboardingComplete)
+
+        account.completeOnboarding()
+        XCTAssertTrue(account.onboardingComplete)
+        XCTAssertTrue(UserDefaults.standard.bool(forKey: key))
+    }
+
+    @MainActor
+    func testDuplicateLibraryIDsDoNotTrapSyncLookup() throws {
+        let shared = UUID()
+        let first = Exercise(id: shared, name: "Bench Press", muscleGroup: "Chest", equipment: "Barbell", movementPattern: "push")
+        let second = Exercise(id: shared, name: "Bench Press", muscleGroup: "Chest", equipment: "Barbell", movementPattern: "push")
+        let keyed = AccountSyncService.keyedByID([first, second], id: \.id)
+        XCTAssertEqual(keyed.count, 1)
+        XCTAssertTrue(keyed[shared] === first)
+    }
+
+    @MainActor
+    func testCollapseKeepsLoggedSessionsAndOnePresetSplit() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let uid = "repair-account"
+        AccountScope.setUID(uid)
+        defer { AccountScope.setUID(nil) }
+
+        let keptExercise = Exercise(name: "Bench Press", muscleGroup: "Chest", equipment: "Barbell", movementPattern: "push")
+        let extraExercise = Exercise(name: "Bench Press", muscleGroup: "Chest", equipment: "Barbell", movementPattern: "push")
+        keptExercise.ownerUID = uid
+        extraExercise.ownerUID = uid
+        context.insert(keptExercise)
+        context.insert(extraExercise)
+
+        let keptSplit = WorkoutSplit(name: "Arnold Split", splitDescription: "Six day", daysPerWeek: 6, isPreset: true, isActive: true)
+        let extraSplit = WorkoutSplit(name: "Arnold Split", splitDescription: "Six day", daysPerWeek: 6, isPreset: true, isActive: false)
+        keptSplit.ownerUID = uid
+        extraSplit.ownerUID = uid
+        context.insert(keptSplit)
+        context.insert(extraSplit)
+
+        let keptDay = WorkoutTemplate(name: "Chest/Back A", isCustom: false, isPreset: true, dayIndex: 0, split: keptSplit)
+        let extraDay = WorkoutTemplate(name: "Chest/Back A", isCustom: false, isPreset: true, dayIndex: 0, split: extraSplit)
+        keptDay.ownerUID = uid
+        extraDay.ownerUID = uid
+        context.insert(keptDay)
+        context.insert(extraDay)
+
+        let session = WorkoutSession(checkedOutAt: .now, status: .completed, templateName: "Chest/Back A", template: keptDay)
+        session.ownerUID = uid
+        context.insert(session)
+        let logged = SessionExercise(order: 0, plannedSets: 3, plannedRepsMin: 8, plannedRepsMax: 12, session: session, exercise: keptExercise)
+        logged.ownerUID = uid
+        context.insert(logged)
+        try context.save()
+
+        let changed = try LibraryRepair.collapseDuplicates(uid: uid, context: context)
+        XCTAssertTrue(changed)
+
+        let splits = try context.fetch(FetchDescriptor<WorkoutSplit>())
+        XCTAssertEqual(splits.count, 1)
+        XCTAssertEqual(splits.first?.name, "Arnold Split")
+        XCTAssertEqual(splits.first?.isActive, true)
+
+        let exercises = try context.fetch(FetchDescriptor<Exercise>())
+        XCTAssertEqual(exercises.count, 1)
+
+        let sessions = try context.fetch(FetchDescriptor<WorkoutSession>())
+        XCTAssertEqual(sessions.count, 1)
+        XCTAssertEqual(sessions.first?.template?.name, "Chest/Back A")
+        XCTAssertEqual(sessions.first?.exercises.first?.exercise?.name, "Bench Press")
+    }
+
     private func makeInMemoryContainer() throws -> ModelContainer {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         return try ModelContainer(

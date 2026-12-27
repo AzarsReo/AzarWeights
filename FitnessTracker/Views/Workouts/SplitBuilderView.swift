@@ -8,7 +8,8 @@ struct SplitBuilderView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    @Query(sort: \Exercise.name) private var allExercises: [Exercise]
+    @Query(sort: \Exercise.name) private var queriedExercises: [Exercise]
+    private var allExercises: [Exercise] { queriedExercises.filter { AccountScope.shows($0.ownerUID) } }
 
     @State private var name = ""
     @State private var splitDescription = ""

@@ -22,6 +22,7 @@ final class SetLog {
     /// Dropset continuation after a working set. Default keeps older stores open after this property was added.
     var isDropset: Bool = false
     var completedAt: Date?
+    var ownerUID: String = ""
 
     var sessionExercise: SessionExercise?
 
@@ -150,6 +151,7 @@ final class SetLog {
         self.isWarmup = isWarmup
         self.isDropset = isDropset && !isWarmup
         self.completedAt = completedAt
+        self.ownerUID = AccountScope.currentUID
         self.sessionExercise = sessionExercise
     }
 }

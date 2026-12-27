@@ -10,6 +10,7 @@ final class SessionExercise {
     var plannedSets: Int
     var plannedRepsMin: Int
     var plannedRepsMax: Int
+    var ownerUID: String = ""
 
     var session: WorkoutSession?
     var exercise: Exercise?
@@ -70,6 +71,7 @@ final class SessionExercise {
         self.plannedSets = plannedSets
         self.plannedRepsMin = plannedRepsMin
         self.plannedRepsMax = plannedRepsMax
+        self.ownerUID = AccountScope.currentUID
         self.session = session
         self.exercise = exercise
         self.sets = []

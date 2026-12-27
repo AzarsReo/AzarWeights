@@ -24,6 +24,8 @@ final class Exercise {
     /// `true` when the user created this lift; bundled library rows are `false`.
     var isCustom: Bool
     var createdAt: Date
+    /// Firebase account that owns this row. Empty until the phone data is claimed.
+    var ownerUID: String = ""
 
     @Relationship(deleteRule: .nullify, inverse: \TemplateExercise.exercise)
     var templateUsages: [TemplateExercise]
@@ -79,6 +81,7 @@ final class Exercise {
         self.createdAt = createdAt
         self.secondaryMuscleGroups = secondaryMuscleGroups
         self.emphasisRegion = emphasisRegion
+        self.ownerUID = AccountScope.currentUID
         self.templateUsages = []
         self.sessionUsages = []
     }

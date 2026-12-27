@@ -7,7 +7,8 @@ struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ScaledMetric(relativeTo: .largeTitle) private var welcomeIconSize: CGFloat = 56
-    @Query(sort: \WorkoutSplit.name) private var splits: [WorkoutSplit]
+    @Query(sort: \WorkoutSplit.name) private var queriedSplits: [WorkoutSplit]
+    private var splits: [WorkoutSplit] { queriedSplits.filter { AccountScope.shows($0.ownerUID) } }
     @AppStorage(SettingsKeys.hasCompletedOnboarding) private var hasCompletedOnboarding = false
 
     @State private var step = 0
@@ -276,6 +277,7 @@ struct OnboardingView: View {
             return
         }
         hasCompletedOnboarding = true
+        AccountSession.shared.completeOnboarding()
     }
 }
 

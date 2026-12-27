@@ -7,11 +7,14 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(filter: #Predicate<WorkoutSplit> { $0.isActive == true })
-    private var activeSplits: [WorkoutSplit]
+    private var queriedActiveSplits: [WorkoutSplit]
     @Query(sort: \WorkoutSession.checkedInAt, order: .reverse)
-    private var sessions: [WorkoutSession]
+    private var queriedSessions: [WorkoutSession]
     @Query(filter: #Predicate<WorkoutTemplate> { $0.isCustom == true }, sort: \WorkoutTemplate.name)
-    private var customTemplates: [WorkoutTemplate]
+    private var queriedCustomTemplates: [WorkoutTemplate]
+    private var activeSplits: [WorkoutSplit] { queriedActiveSplits.filter { AccountScope.shows($0.ownerUID) } }
+    private var sessions: [WorkoutSession] { queriedSessions.filter { AccountScope.shows($0.ownerUID) } }
+    private var customTemplates: [WorkoutTemplate] { queriedCustomTemplates.filter { AccountScope.shows($0.ownerUID) } }
 
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
     @State private var showingSettings = false

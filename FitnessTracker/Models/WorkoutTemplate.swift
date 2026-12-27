@@ -21,6 +21,7 @@ final class WorkoutTemplate {
     var assignedWeekdays: [Int]
     var notes: String
     var createdAt: Date
+    var ownerUID: String = ""
 
     var split: WorkoutSplit?
 
@@ -55,6 +56,7 @@ final class WorkoutTemplate {
         self.assignedWeekdays = assignedWeekdays
         self.notes = notes
         self.createdAt = createdAt
+        self.ownerUID = AccountScope.currentUID
         self.split = split
         self.exercises = []
         self.sessions = []

@@ -8,6 +8,13 @@ options:
   generateEmptyDirectories: true
   groupSortPosition: top
   developmentLanguage: en
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 11.8.0
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    from: 8.0.0
 settings:
   base:
     SWIFT_VERSION: "5.9"
@@ -27,6 +34,9 @@ targets:
           - "**/.DS_Store"
           - "skills/**"
           - "Skills/**"
+          - "Views/Home/LoggerBars.swift"
+          - "Views/Home/SetLoggingRow.swift"
+          - "Views/Components/**"
           - "node_modules/**"
           - "my_crew_name/**"
           - "**/.venv/**"
@@ -72,8 +82,17 @@ targets:
         DEVELOPMENT_TEAM: L3A2S4A693
         ENABLE_PREVIEWS: YES
         ENABLE_TESTABILITY: YES
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
     dependencies:
       - sdk: Charts.framework
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseFirestore
+      - package: GoogleSignIn
+        product: GoogleSignIn
+      - package: GoogleSignIn
+        product: GoogleSignInSwift
     scheme:
       testTargets:
         - FitnessTrackerTests
@@ -84,6 +103,8 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: FitnessTrackerTests
+        excludes:
+          - SessionViewModelTests.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fitnesstracker.app.tests

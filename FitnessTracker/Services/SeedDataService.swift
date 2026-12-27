@@ -10,23 +10,23 @@ enum SeedDataService {
     static func seedIfNeeded(in container: ModelContainer) -> String? {
         let defaults = UserDefaults.standard
         let context = ModelContext(container)
-        let storedVersion = defaults.integer(forKey: SettingsKeys.seedVersion)
+        let seededKey = scopedKey(SettingsKeys.hasSeededPresetData)
+        let versionKey = scopedKey(SettingsKeys.seedVersion)
+        let storedVersion = defaults.integer(forKey: versionKey)
 
         do {
-            var exerciseProbe = FetchDescriptor<Exercise>()
-            exerciseProbe.fetchLimit = 1
-            var splitProbe = FetchDescriptor<WorkoutSplit>()
-            splitProbe.fetchLimit = 1
-            let hasExercises = !(try context.fetch(exerciseProbe)).isEmpty
-            let hasSplits = !(try context.fetch(splitProbe)).isEmpty
+            let exercises = try context.fetch(FetchDescriptor<Exercise>()).filter { AccountScope.shows($0.ownerUID) }
+            let splits = try context.fetch(FetchDescriptor<WorkoutSplit>()).filter { AccountScope.shows($0.ownerUID) }
+            let hasExercises = !exercises.isEmpty
+            let hasSplits = !splits.isEmpty
 
             // UserDefaults can say "already seeded" after a store reset or failed migration.
             // If the library is empty, load presets again so Workouts → Active Split has choices.
-            if defaults.bool(forKey: SettingsKeys.hasSeededPresetData), hasExercises, hasSplits {
+            if defaults.bool(forKey: seededKey), hasExercises, hasSplits {
                 if storedVersion < currentSeedVersion {
                     try migrate(fromVersion: storedVersion, context: context)
                     try context.save()
-                    defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
+                    defaults.set(currentSeedVersion, forKey: versionKey)
                 }
                 return nil
             }
@@ -37,8 +37,8 @@ enum SeedDataService {
                 }
                 try seedProgramUsingExistingExercises(context: context)
                 try context.save()
-                defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
-                defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
+                defaults.set(true, forKey: seededKey)
+                defaults.set(currentSeedVersion, forKey: versionKey)
                 return nil
             }
 
@@ -47,23 +47,29 @@ enum SeedDataService {
                     try migrate(fromVersion: storedVersion, context: context)
                     try context.save()
                 }
-                defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
-                defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
+                defaults.set(true, forKey: seededKey)
+                defaults.set(currentSeedVersion, forKey: versionKey)
                 return nil
             }
 
             // Empty store (often after a migration reset) — ignore the old seed flag and load presets.
             try seed(context: context)
             try context.save()
-            defaults.set(true, forKey: SettingsKeys.hasSeededPresetData)
-            defaults.set(currentSeedVersion, forKey: SettingsKeys.seedVersion)
+            defaults.set(true, forKey: seededKey)
+            defaults.set(currentSeedVersion, forKey: versionKey)
         } catch {
-            if defaults.bool(forKey: SettingsKeys.hasSeededPresetData) {
+            if defaults.bool(forKey: seededKey) {
                 return "The exercise library couldn't be updated. Workouts already on this phone were left as they are."
             }
             return "The exercise library couldn't be loaded. Try opening the app again."
         }
         return nil
+    }
+
+    /// Signed-in accounts keep their own seed flags so a second account still gets the preset library.
+    private static func scopedKey(_ base: String) -> String {
+        let uid = AccountScope.currentUID
+        return uid.isEmpty ? base : base + "." + uid
     }
 
     private static func migrate(fromVersion: Int, context: ModelContext) throws {
@@ -77,7 +83,7 @@ enum SeedDataService {
     }
 
     private static func migrateToVersion2(file: PresetDataFile, context: ModelContext) throws {
-        let existing = try context.fetch(FetchDescriptor<Exercise>())
+        let existing = try context.fetch(FetchDescriptor<Exercise>()).filter { AccountScope.shows($0.ownerUID) }
         var byName: [String: Exercise] = [:]
         for exercise in existing {
             let key = exercise.name.lowercased()
@@ -110,7 +116,7 @@ enum SeedDataService {
     }
 
     private static func fillPresetMuscleTargets(file: PresetDataFile, context: ModelContext) throws {
-        let existing = try context.fetch(FetchDescriptor<Exercise>())
+        let existing = try context.fetch(FetchDescriptor<Exercise>()).filter { AccountScope.shows($0.ownerUID) }
         var presetsByName: [String: Exercise] = [:]
         for exercise in existing where !exercise.isCustom {
             let key = exercise.name.lowercased()
@@ -142,27 +148,26 @@ enum SeedDataService {
     static func seed(context: ModelContext) throws {
         let file = try loadPresetFile()
         let exercisesByName = insertExercises(file.exercises, context: context)
-        insertSplits(file.splits, exercisesByName: exercisesByName, context: context)
-        insertStarterTemplates(file.starterTemplates, exercisesByName: exercisesByName, context: context)
+        try insertSplits(file.splits, exercisesByName: exercisesByName, context: context)
+        try insertStarterTemplates(file.starterTemplates, exercisesByName: exercisesByName, context: context)
     }
 
     /// Rebuilds preset splits/starters when exercises still exist but the program library was wiped.
     private static func seedProgramUsingExistingExercises(context: ModelContext) throws {
         let file = try loadPresetFile()
-        let existing = try context.fetch(FetchDescriptor<Exercise>())
+        let existing = try context.fetch(FetchDescriptor<Exercise>()).filter { AccountScope.shows($0.ownerUID) }
         var exercisesByName: [String: Exercise] = [:]
         for exercise in existing {
             if exercisesByName[exercise.name] == nil {
                 exercisesByName[exercise.name] = exercise
             }
         }
-        insertSplits(file.splits, exercisesByName: exercisesByName, context: context)
-        var starterProbe = FetchDescriptor<WorkoutTemplate>(
-            predicate: #Predicate { $0.isStarterTemplate == true }
-        )
-        starterProbe.fetchLimit = 1
-        if try context.fetch(starterProbe).isEmpty {
-            insertStarterTemplates(file.starterTemplates, exercisesByName: exercisesByName, context: context)
+        try insertSplits(file.splits, exercisesByName: exercisesByName, context: context)
+        let starters = try context.fetch(FetchDescriptor<WorkoutTemplate>()).filter {
+            $0.isStarterTemplate && AccountScope.shows($0.ownerUID)
+        }
+        if starters.isEmpty {
+            try insertStarterTemplates(file.starterTemplates, exercisesByName: exercisesByName, context: context)
         }
     }
 
@@ -198,8 +203,14 @@ enum SeedDataService {
         _ dtos: [PresetSplitDTO],
         exercisesByName: [String: Exercise],
         context: ModelContext
-    ) {
+    ) throws {
+        let existingNames = Set(
+            try context.fetch(FetchDescriptor<WorkoutSplit>())
+                .filter { AccountScope.shows($0.ownerUID) || $0.ownerUID.isEmpty }
+                .map { $0.name.lowercased() }
+        )
         for dto in dtos {
+            guard !existingNames.contains(dto.name.lowercased()) else { continue }
             let split = WorkoutSplit(
                 name: dto.name,
                 splitDescription: dto.description,
@@ -229,8 +240,14 @@ enum SeedDataService {
         _ dtos: [PresetTemplateDTO],
         exercisesByName: [String: Exercise],
         context: ModelContext
-    ) {
+    ) throws {
+        let existingNames = Set(
+            try context.fetch(FetchDescriptor<WorkoutTemplate>())
+                .filter { $0.isStarterTemplate && (AccountScope.shows($0.ownerUID) || $0.ownerUID.isEmpty) }
+                .map { $0.name.lowercased() }
+        )
         for (index, dto) in dtos.enumerated() {
+            guard !existingNames.contains(dto.name.lowercased()) else { continue }
             let template = WorkoutTemplate(
                 name: dto.name,
                 isCustom: false,

@@ -14,6 +14,8 @@ enum SettingsKeys {
     static let plateauNotificationsEnabled = "settings.plateauNotificationsEnabled"
     /// Display name for the user's custom victory character (Photos import). Empty = default Arc.
     static let victoryCharacterName = "settings.victoryCharacterName"
+    /// Email saved while a sign-in link is outstanding, so the same phone can finish sign-in.
+    static let pendingSignInEmail = "account.pendingSignInEmail"
 }
 
 /// Stored and displayed weight unit. Logged `SetLog.weight` values are in this unit at log time

@@ -109,7 +109,7 @@ final class SessionViewModel {
         let descriptor = FetchDescriptor<WorkoutSession>(
             predicate: #Predicate { $0.statusRaw == "inProgress" }
         )
-        guard let open = try? context.fetch(descriptor) else { return }
+        guard let open = try? context.fetch(descriptor).filter({ AccountScope.shows($0.ownerUID) }) else { return }
         var changed = false
         for item in open where now.timeIntervalSince(item.checkedInAt) > Self.maximumDuration {
             if item.hasLoggedWork {
@@ -119,6 +119,7 @@ final class SessionViewModel {
                 if session?.id == item.id {
                     session = nil
                 }
+                AccountSyncService.noteDeleted(session: item)
                 context.delete(item)
             }
             changed = true
@@ -372,6 +373,10 @@ final class SessionViewModel {
             saveError = "Keep at least one exercise in this workout."
             return false
         }
+        AccountSyncService.noteDeleted("sessionExercises", id: sessionExercise.id)
+        for set in sessionExercise.sets {
+            AccountSyncService.noteDeleted("sets", id: set.id)
+        }
         context.delete(sessionExercise)
         for (index, item) in session.orderedExercises.enumerated() {
             item.order = index
@@ -389,6 +394,7 @@ final class SessionViewModel {
     func removeSet(_ set: SetLog, from sessionExercise: SessionExercise, context: ModelContext) {
         guard sessionExercise.sets.count > 1 else { return }
         let removedID = set.id
+        AccountSyncService.noteDeleted("sets", id: removedID)
         context.delete(set)
         let remaining = sessionExercise.orderedSets.filter { $0.id != removedID }
         for (index, item) in remaining.enumerated() {
@@ -406,6 +412,7 @@ final class SessionViewModel {
     @discardableResult
     func deleteSession(context: ModelContext) -> Bool {
         guard let session else { return false }
+        AccountSyncService.noteDeleted(session: session)
         context.delete(session)
         guard ModelSave.persist(context) else {
             saveError = ModelSave.failureMessage
@@ -428,6 +435,7 @@ final class SessionViewModel {
         guard sessionExercise.exercise?.id != newExercise.id else { return }
 
         for set in Array(sessionExercise.sets) {
+            AccountSyncService.noteDeleted("sets", id: set.id)
             context.delete(set)
         }
         sessionExercise.exercise = newExercise
@@ -527,7 +535,7 @@ final class SessionViewModel {
             predicate: #Predicate { $0.statusRaw == "completed" },
             sortBy: [SortDescriptor(\.checkedInAt, order: .reverse)]
         )
-        guard let sessions = try? context.fetch(descriptor) else { return [] }
+        guard let sessions = try? context.fetch(descriptor).filter({ AccountScope.shows($0.ownerUID) }) else { return [] }
         for session in sessions {
             if let match = session.orderedExercises.first(where: { $0.exercise?.id == exerciseID }) {
                 let logged = match.loggedPeakSets
@@ -577,14 +585,13 @@ final class SessionViewModel {
             predicate: #Predicate { $0.statusRaw == "inProgress" },
             sortBy: [SortDescriptor(\.checkedInAt, order: .reverse)]
         )
-        descriptor.fetchLimit = 1
-        return try? context.fetch(descriptor).first
+        return try? context.fetch(descriptor).first { AccountScope.shows($0.ownerUID) }
     }
 
     private func fetchCompleted(context: ModelContext) -> [WorkoutSession] {
         let descriptor = FetchDescriptor<WorkoutSession>(
             predicate: #Predicate { $0.statusRaw == "completed" }
         )
-        return (try? context.fetch(descriptor)) ?? []
+        return ((try? context.fetch(descriptor)) ?? []).filter { AccountScope.shows($0.ownerUID) }
     }
 }

@@ -5,7 +5,8 @@ import SwiftData
 struct SplitPickerView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \WorkoutSplit.name) private var splits: [WorkoutSplit]
+    @Query(sort: \WorkoutSplit.name) private var queriedSplits: [WorkoutSplit]
+    private var splits: [WorkoutSplit] { queriedSplits.filter { AccountScope.shows($0.ownerUID) } }
 
     @State private var selected: WorkoutSplit?
     @State private var weekdayAssignments: [UUID: Int] = [:]

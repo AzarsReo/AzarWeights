@@ -12,6 +12,7 @@ final class TemplateExercise {
     var targetRepsMax: Int
     /// Suggested rest between sets, in seconds. Default 90.
     var restSeconds: Int
+    var ownerUID: String = ""
 
     var template: WorkoutTemplate?
     var exercise: Exercise?
@@ -39,6 +40,7 @@ final class TemplateExercise {
         self.targetRepsMin = targetRepsMin
         self.targetRepsMax = targetRepsMax
         self.restSeconds = restSeconds
+        self.ownerUID = AccountScope.currentUID
         self.template = template
         self.exercise = exercise
     }
