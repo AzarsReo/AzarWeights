@@ -13,13 +13,17 @@ struct CalendarView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(sort: \WorkoutSession.checkedInAt, order: .reverse)
-    private var sessions: [WorkoutSession]
+    private var queriedSessions: [WorkoutSession]
     @Query(filter: #Predicate<WorkoutTemplate> { $0.isCustom == true }, sort: \WorkoutTemplate.name)
-    private var customTemplates: [WorkoutTemplate]
+    private var queriedCustomTemplates: [WorkoutTemplate]
     @Query(filter: #Predicate<WorkoutSplit> { $0.isActive == true })
-    private var activeSplits: [WorkoutSplit]
+    private var queriedActiveSplits: [WorkoutSplit]
     @Query(sort: \ProgressPhoto.capturedOn, order: .reverse)
-    private var progressPhotos: [ProgressPhoto]
+    private var queriedProgressPhotos: [ProgressPhoto]
+    private var sessions: [WorkoutSession] { queriedSessions.filter { AccountScope.shows($0.ownerUID) } }
+    private var customTemplates: [WorkoutTemplate] { queriedCustomTemplates.filter { AccountScope.shows($0.ownerUID) } }
+    private var activeSplits: [WorkoutSplit] { queriedActiveSplits.filter { AccountScope.shows($0.ownerUID) } }
+    private var progressPhotos: [ProgressPhoto] { queriedProgressPhotos.filter { AccountScope.shows($0.ownerUID) } }
 
     @State private var visibleMonth: Date = .now
     /// Drives the day sheet. `sheet(item:)` guarantees content exists on first presentation —

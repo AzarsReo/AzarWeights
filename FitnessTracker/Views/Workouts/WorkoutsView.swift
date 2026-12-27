@@ -6,11 +6,14 @@ struct WorkoutsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(filter: #Predicate<WorkoutSplit> { $0.isActive == true })
-    private var activeSplits: [WorkoutSplit]
+    private var queriedActiveSplits: [WorkoutSplit]
     @Query(filter: #Predicate<WorkoutTemplate> { $0.isCustom == true }, sort: \WorkoutTemplate.createdAt, order: .reverse)
-    private var customTemplates: [WorkoutTemplate]
+    private var queriedCustomTemplates: [WorkoutTemplate]
     @Query(filter: #Predicate<WorkoutTemplate> { $0.isStarterTemplate == true }, sort: \WorkoutTemplate.name)
-    private var starterTemplates: [WorkoutTemplate]
+    private var queriedStarterTemplates: [WorkoutTemplate]
+    private var activeSplits: [WorkoutSplit] { queriedActiveSplits.filter { AccountScope.shows($0.ownerUID) } }
+    private var customTemplates: [WorkoutTemplate] { queriedCustomTemplates.filter { AccountScope.shows($0.ownerUID) } }
+    private var starterTemplates: [WorkoutTemplate] { queriedStarterTemplates.filter { AccountScope.shows($0.ownerUID) } }
 
     @State private var showSplitPicker = false
     @State private var showSplitBuilder = false
@@ -277,9 +280,13 @@ struct WorkoutsView: View {
         let templateID = template.id
         templatePendingDelete = nil
         if let sessions = try? modelContext.fetch(FetchDescriptor<WorkoutSession>()) {
-            for session in sessions where session.template?.id == templateID && session.templateName.isEmpty {
+            for session in sessions where AccountScope.shows(session.ownerUID) && session.template?.id == templateID && session.templateName.isEmpty {
                 session.templateName = name
             }
+        }
+        AccountSyncService.noteDeleted("templates", id: template.id)
+        for row in template.exercises {
+            AccountSyncService.noteDeleted("templateExercises", id: row.id)
         }
         modelContext.delete(template)
         if !ModelSave.persist(modelContext) {

@@ -10,6 +10,7 @@ final class SessionExercise {
     var plannedSets: Int
     var plannedRepsMin: Int
     var plannedRepsMax: Int
+    var ownerUID: String = ""
 
     var session: WorkoutSession?
     var exercise: Exercise?
@@ -56,18 +57,6 @@ final class SessionExercise {
 
     var isCardio: Bool { exercise?.isCardio == true }
 
-    /// Compact plan label for the active logger (e.g. `3×10` or `3×8–12`).
-    var plannedSetsRepsLabel: String {
-        if isCardio { return "Enter duration when you log" }
-        if plannedRepsMin <= 0, plannedRepsMax <= 0 {
-            return "\(plannedSets) sets"
-        }
-        if plannedRepsMin == plannedRepsMax {
-            return "\(plannedSets)×\(plannedRepsMin)"
-        }
-        return "\(plannedSets)×\(plannedRepsMin)–\(plannedRepsMax)"
-    }
-
     init(
         id: UUID = UUID(),
         order: Int,
@@ -82,6 +71,7 @@ final class SessionExercise {
         self.plannedSets = plannedSets
         self.plannedRepsMin = plannedRepsMin
         self.plannedRepsMax = plannedRepsMax
+        self.ownerUID = AccountScope.currentUID
         self.session = session
         self.exercise = exercise
         self.sets = []

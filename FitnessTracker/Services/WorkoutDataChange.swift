@@ -19,6 +19,7 @@ enum ModelSave {
     static func persist(_ context: ModelContext) -> Bool {
         do {
             try context.save()
+            AccountSyncService.schedule(context: context)
             return true
         } catch {
             return false

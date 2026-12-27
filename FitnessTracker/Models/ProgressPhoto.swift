@@ -21,6 +21,7 @@ final class ProgressPhoto {
     var kindRaw: String = ProgressMediaKind.photo.rawValue
     /// Filename under Documents/ProgressVideos when `kind` is video.
     var videoFileName: String?
+    var ownerUID: String = ""
 
     var kind: ProgressMediaKind {
         ProgressMediaKind(rawValue: kindRaw) ?? .photo
@@ -42,6 +43,7 @@ final class ProgressPhoto {
         self.imageData = imageData
         self.kindRaw = kind.rawValue
         self.videoFileName = videoFileName
+        self.ownerUID = AccountScope.currentUID
     }
 }
 
@@ -77,10 +79,16 @@ struct ImportedProgressVideo: Transferable {
 }
 
 enum ProgressPhotoImage {
+    /// Upright bitmap. Camera files often store pixels sideways with an orientation tag.
+    static func decodedImage(from data: Data) -> UIImage? {
+        guard let image = UIImage(data: data) else { return nil }
+        return normalized(image)
+    }
+
     /// Re-encodes to a bounded JPEG so a camera original is not stored at full size.
     /// Drawing the image also drops location metadata from the source file.
     static func jpegData(from data: Data, maxDimension: CGFloat = 1600) -> Data? {
-        guard let image = UIImage(data: data) else { return nil }
+        guard let image = decodedImage(from: data) else { return nil }
         let pixelSize = CGSize(
             width: image.size.width * image.scale,
             height: image.size.height * image.scale
@@ -99,5 +107,15 @@ enum ProgressPhotoImage {
             image.draw(in: CGRect(origin: .zero, size: target))
         }
         return rendered.jpegData(compressionQuality: 0.82)
+    }
+
+    private static func normalized(_ image: UIImage) -> UIImage {
+        guard image.imageOrientation != .up else { return image }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: image.size))
+        }
     }
 }

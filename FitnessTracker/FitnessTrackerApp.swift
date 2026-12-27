@@ -50,14 +50,21 @@ struct FitnessTrackerApp: App {
 private struct RootView: View {
     var storeFailed: Bool
     var container: ModelContainer
-    @AppStorage(SettingsKeys.hasCompletedOnboarding) private var hasCompletedOnboarding = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showStoreFailure = false
     @State private var seedFailure: String?
 
+    @State private var account = AccountSession.shared
+    @State private var accountReady = false
+
     var body: some View {
         Group {
-            if hasCompletedOnboarding {
+            if !accountReady {
+                GymTheme.background.ignoresSafeArea()
+            } else if !account.isSignedIn {
+                SignInView(account: account)
+                    .transition(.opacity)
+            } else if account.onboardingComplete {
                 MainTabView()
                     .transition(.opacity)
             } else {
@@ -65,10 +72,19 @@ private struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .animation(reduceMotion ? nil : GymMotion.entrance, value: hasCompletedOnboarding)
-        .onAppear { showStoreFailure = storeFailed }
-        .task {
-            // Always try to load presets, including recovery (in-memory) so Active Split is not empty.
+        .animation(reduceMotion ? nil : GymMotion.entrance, value: account.isSignedIn)
+        .animation(reduceMotion ? nil : GymMotion.entrance, value: account.onboardingComplete)
+        .onAppear {
+            account.start()
+            accountReady = true
+            showStoreFailure = storeFailed
+        }
+        .onOpenURL { url in
+            account.handleIncomingURL(url)
+        }
+        .task(id: account.uid) {
+            guard account.isSignedIn else { return }
+            await account.prepareSignedInStore(context: container.mainContext, container: container)
             if let message = SeedDataService.seedIfNeeded(in: container) {
                 seedFailure = message
             }

@@ -11,12 +11,22 @@ struct ExerciseEditorSheet: View {
 
     @State private var name = ""
     @State private var muscleGroup: MuscleGroup = .chest
+    @State private var secondaryMuscles: Set<MuscleGroup> = []
+    @State private var emphasisRegion: MuscleEmphasis?
     @State private var equipment: EquipmentType = .barbell
     @State private var movementPattern: MovementPattern = .push
     @State private var saveError: String?
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var secondaryChoices: [MuscleGroup] {
+        MuscleGroup.allCases.filter { $0 != muscleGroup && $0 != .cardio }
+    }
+
+    private var emphasisChoices: [MuscleEmphasis] {
+        MuscleEmphasis.regions(for: muscleGroup)
     }
 
     var body: some View {
@@ -58,6 +68,40 @@ struct ExerciseEditorSheet: View {
                         .font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
+                if muscleGroup != .cardio {
+                    Section {
+                        ForEach(secondaryChoices) { group in
+                            Toggle(group.rawValue, isOn: secondaryBinding(for: group))
+                                .frame(minHeight: 44)
+                        }
+                    } header: {
+                        Text("Secondary muscles")
+                    } footer: {
+                        Text("Optional. Pick every other muscle this lift meaningfully trains.")
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if !emphasisChoices.isEmpty {
+                        Section {
+                            Picker("Emphasis", selection: $emphasisRegion) {
+                                Text("None").tag(Optional<MuscleEmphasis>.none)
+                                ForEach(emphasisChoices) { region in
+                                    Text(region.rawValue).tag(Optional(region))
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .frame(minHeight: 44)
+                        } header: {
+                            Text("Emphasized region")
+                        } footer: {
+                            Text("Optional. Use this when the lift biases part of the primary muscle, such as upper chest.")
+                                .font(.footnote)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
             }
             .gymVerticalScroll()
             .navigationTitle("New Exercise")
@@ -75,7 +119,26 @@ struct ExerciseEditorSheet: View {
             }
             .azarArcWatermark()
             .saveFailureAlert($saveError)
+            .onChange(of: muscleGroup) { _, newGroup in
+                secondaryMuscles.remove(newGroup)
+                if emphasisRegion?.muscleGroup != newGroup {
+                    emphasisRegion = nil
+                }
+            }
         }
+    }
+
+    private func secondaryBinding(for group: MuscleGroup) -> Binding<Bool> {
+        Binding(
+            get: { secondaryMuscles.contains(group) },
+            set: { isOn in
+                if isOn {
+                    secondaryMuscles.insert(group)
+                } else {
+                    secondaryMuscles.remove(group)
+                }
+            }
+        )
     }
 
     private func save() {
@@ -84,7 +147,9 @@ struct ExerciseEditorSheet: View {
             muscleGroup: muscleGroup.rawValue,
             equipment: equipment.rawValue,
             movementPattern: movementPattern.rawValue,
-            isCustom: true
+            isCustom: true,
+            secondaryMuscleGroups: secondaryMuscles.map(\.rawValue).sorted(),
+            emphasisRegion: emphasisRegion?.rawValue ?? ""
         )
         modelContext.insert(exercise)
         guard ModelSave.persist(modelContext) else {
@@ -95,4 +160,15 @@ struct ExerciseEditorSheet: View {
         onCreate?(exercise)
         dismiss()
     }
+}
+
+#Preview("New exercise") {
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(
+        for: Schema(FitnessTrackerSchema.allTypes),
+        configurations: configuration
+    )
+    return ExerciseEditorSheet()
+        .modelContainer(container)
+        .preferredColorScheme(.dark)
 }

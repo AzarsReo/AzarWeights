@@ -6,6 +6,14 @@ struct VolumeLoadChart: View {
     var metrics: [ProgressCalculator.SessionMetrics] = []
     var unitAbbreviation: String = "lbs"
 
+    private var repScoring: Bool {
+        ProgressCalculator.usesRepScoring(metrics)
+    }
+
+    private var displayUnit: String {
+        repScoring ? "reps" : unitAbbreviation
+    }
+
     private var weeks: [LiftVolumeWeek] {
         LiftVolumeWeek.lastWeeks(8, metrics: metrics)
     }
@@ -14,7 +22,7 @@ struct VolumeLoadChart: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("How much volume are you hitting?")
                 .font(.title3.bold())
-            Text(ProgressVolumeCopy.loggedVolumeDisclaimer)
+            Text(repScoring ? "Logged reps." : ProgressVolumeCopy.loggedVolumeDisclaimer)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -60,15 +68,28 @@ struct VolumeLoadChart: View {
     }
 
     private var volumeCaption: String {
-        guard let latestWeek = weeks.last else { return "No volume logged yet." }
-        guard weeks.count >= 2 else {
-            return "\(Self.compactVolume(latestWeek.volume)) \(unitAbbreviation) this week."
-        }
-        let previous = weeks[weeks.count - 2]
-        if latestWeek.sessionCount == 0 && previous.volume <= 0 {
+        guard weeks.last != nil else { return "No volume logged yet." }
+        let span = ProgressCalculator.sameSpanWeekWindows()
+        let current = spanVolume(start: span.start, end: span.end)
+        let prior = spanVolume(start: span.priorStart, end: span.priorEnd)
+        let amount = "\(Self.compactVolume(current)) \(displayUnit) this week so far."
+        if current <= 0 && prior <= 0 {
             return "No volume logged."
         }
-        return "\(Self.compactVolume(latestWeek.volume)) \(unitAbbreviation) this week."
+        if prior <= 0 {
+            return amount
+        }
+        if abs(current - prior) < 0.5 {
+            return "\(amount) Flat versus last week so far."
+        }
+        let direction = current > prior ? "Up" : "Down"
+        return "\(amount) \(direction) versus last week so far."
+    }
+
+    private func spanVolume(start: Date, end: Date) -> Double {
+        metrics
+            .filter { $0.date >= start && $0.date < end }
+            .reduce(0) { $0 + ProgressCalculator.progressVolume($1, repScoring: repScoring) }
     }
 
     private var accessibilitySummary: String {
@@ -118,7 +139,7 @@ struct LiftVolumeWeek: Identifiable {
             let inWeek = metrics.filter { $0.date >= start && $0.date < end }
             return LiftVolumeWeek(
                 weekStart: start,
-                volume: inWeek.reduce(0) { $0 + $1.volumeLoad },
+                volume: inWeek.reduce(0) { $0 + ProgressCalculator.progressVolume($1, repScoring: ProgressCalculator.usesRepScoring(metrics)) },
                 sessionCount: inWeek.count
             )
         }

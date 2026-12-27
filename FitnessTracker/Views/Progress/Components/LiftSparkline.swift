@@ -5,6 +5,7 @@ import Charts
 struct LiftSparkline: View {
     var values: [Double] = []
     var accessibilityName: String = "Lift"
+    var scoresByReps: Bool = false
 
     var body: some View {
         Group {
@@ -36,11 +37,12 @@ struct LiftSparkline: View {
             return "\(accessibilityName): not enough sessions for a trend"
         }
         let delta = last - first
+        let measure = scoresByReps ? "best reps" : "e1RM"
         if abs(delta) < 0.5 {
-            return "\(accessibilityName): e1RM flat across \(values.count) sessions"
+            return "\(accessibilityName): \(measure) flat across \(values.count) sessions"
         }
         let direction = delta > 0 ? "up" : "down"
-        return "\(accessibilityName): e1RM \(direction) \(String(format: "%.0f", abs(delta))) across \(values.count) sessions"
+        return "\(accessibilityName): \(measure) \(direction) \(String(format: "%.0f", abs(delta))) across \(values.count) sessions"
     }
 }
 

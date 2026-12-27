@@ -14,6 +14,7 @@ final class WorkoutSplit {
     /// At most one split should be active — the one driving Home / calendar scheduling.
     var isActive: Bool
     var createdAt: Date
+    var ownerUID: String = ""
 
     @Relationship(deleteRule: .cascade, inverse: \WorkoutTemplate.split)
     var templates: [WorkoutTemplate]
@@ -39,6 +40,7 @@ final class WorkoutSplit {
         self.isPreset = isPreset
         self.isActive = isActive
         self.createdAt = createdAt
+        self.ownerUID = AccountScope.currentUID
         self.templates = []
     }
 }

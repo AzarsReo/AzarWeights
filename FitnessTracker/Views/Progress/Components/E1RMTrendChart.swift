@@ -9,6 +9,18 @@ struct E1RMTrendChart: View {
 
     private var calendar: Calendar { .current }
 
+    private var repScoring: Bool {
+        ProgressCalculator.usesRepScoring(metrics)
+    }
+
+    private var displayUnit: String {
+        repScoring ? "reps" : unitAbbreviation
+    }
+
+    private var seriesName: String {
+        repScoring ? "Reps" : "e1RM"
+    }
+
     private var points: [LiftChartPoint] {
         LiftChartPoint.strengthPoints(from: metrics)
     }
@@ -21,7 +33,7 @@ struct E1RMTrendChart: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Are you getting stronger?")
                 .font(.title3.bold())
-            Text("Estimated 1RM by session.")
+            Text(repScoring ? "Best reps by session." : "Estimated 1RM by session.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -35,14 +47,14 @@ struct E1RMTrendChart: View {
                         y: .value("e1RM", point.value)
                     )
                     .interpolationMethod(.linear)
-                    .foregroundStyle(by: .value("Series", "e1RM"))
+                    .foregroundStyle(by: .value("Series", seriesName))
                     .lineStyle(StrokeStyle(lineWidth: 2.5))
 
                     PointMark(
                         x: .value("Session", point.index),
                         y: .value("e1RM", point.value)
                     )
-                    .foregroundStyle(by: .value("Series", "e1RM"))
+                    .foregroundStyle(by: .value("Series", seriesName))
                     .symbolSize(point.isLatest ? 64 : 28)
                     .symbol {
                         if isPR(point.date) {
@@ -57,7 +69,7 @@ struct E1RMTrendChart: View {
                     }
                 }
                 .chartForegroundStyleScale([
-                    "e1RM": GymChartPalette.primary
+                    seriesName: GymChartPalette.primary
                 ])
                 .chartLegend(.hidden)
                 .chartYScale(domain: yDomain ?? 0...1)
@@ -89,14 +101,14 @@ struct E1RMTrendChart: View {
                 }
 
                 HStack(spacing: 14) {
-                    legendDot(color: GymChartPalette.primary, label: "e1RM")
+                    legendDot(color: GymChartPalette.primary, label: seriesName)
                     Label("PR", systemImage: "diamond.fill")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(GymChartPalette.emphasis)
                 }
                 .accessibilityHidden(true)
 
-                Text("Zoomed scale · \(unitAbbreviation)")
+                Text("Zoomed scale · \(displayUnit)")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -116,7 +128,15 @@ struct E1RMTrendChart: View {
     }
 
     private func trendCaption(last: LiftChartPoint) -> String {
-        "Latest \(String(format: "%.0f %@", last.value, unitAbbreviation))."
+        let latest = "Latest \(String(format: "%.0f %@", last.value, displayUnit))."
+        guard points.count >= 2 else { return latest }
+        let previous = points[points.count - 2]
+        let delta = last.value - previous.value
+        if abs(delta) < 0.5 {
+            return "\(latest) Flat versus the session before."
+        }
+        let direction = delta > 0 ? "Up" : "Down"
+        return "\(latest) \(direction) versus the session before."
     }
 
     private func legendDot(color: Color, label: String) -> some View {
@@ -167,7 +187,10 @@ struct LiftChartPoint: Identifiable {
                 id: metric.id,
                 index: index,
                 date: metric.date,
-                value: metric.estimatedOneRepMax,
+                value: ProgressCalculator.strengthValue(
+                    metric,
+                    repScoring: ProgressCalculator.usesRepScoring(metrics)
+                ),
                 isLatest: index == ordered.count - 1
             )
         }

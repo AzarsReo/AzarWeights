@@ -14,7 +14,8 @@ private struct ExerciseSnapshot: Identifiable {
 struct ExercisePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
 
-    @Query(sort: \Exercise.name) private var allExercises: [Exercise]
+    @Query(sort: \Exercise.name) private var queriedExercises: [Exercise]
+    private var allExercises: [Exercise] { queriedExercises.filter { AccountScope.shows($0.ownerUID) } }
     @State private var showingNewExercise = false
     /// Eagerly snapshotted on the main thread so filtering never touches live SwiftData models.
     @State private var snapshots: [ExerciseSnapshot] = []
@@ -83,7 +84,7 @@ struct ExercisePickerSheet: View {
             }
             rebuildSnapshots()
         }
-        .onChange(of: allExercises) {
+        .onChange(of: queriedExercises.map(\.id)) {
             rebuildSnapshots()
         }
     }

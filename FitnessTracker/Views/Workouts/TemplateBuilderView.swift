@@ -9,7 +9,8 @@ struct TemplateBuilderView: View {
 
     var sourceTemplate: WorkoutTemplate?
 
-    @Query(sort: \Exercise.name) private var allExercises: [Exercise]
+    @Query(sort: \Exercise.name) private var queriedExercises: [Exercise]
+    private var allExercises: [Exercise] { queriedExercises.filter { AccountScope.shows($0.ownerUID) } }
 
     @State private var name: String = ""
     @State private var draftExercises: [DraftExercise] = []
@@ -163,6 +164,7 @@ struct TemplateBuilderView: View {
             template = existing
             template.name = trimmed
             for old in Array(template.exercises) {
+                AccountSyncService.noteDeleted("templateExercises", id: old.id)
                 modelContext.delete(old)
             }
         } else {

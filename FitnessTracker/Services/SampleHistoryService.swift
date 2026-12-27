@@ -27,7 +27,7 @@ enum SampleHistoryService {
             predicate: #Predicate { $0.isActive == true }
         )
         activeDescriptor.fetchLimit = 1
-        guard let split = (try? context.fetch(activeDescriptor))?.first else {
+        guard let split = (try? context.fetch(activeDescriptor))?.first(where: { AccountScope.shows($0.ownerUID) }) else {
             return Result(created: 0, message: "Choose an active split first (Home or Workouts → Active Split).")
         }
 

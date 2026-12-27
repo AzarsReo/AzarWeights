@@ -22,8 +22,9 @@ struct MuscleGroupDetailView: View {
 
                     if groupPlateau {
                         PlateauAlertCard(
+                            title: muscleGroup.rawValue,
                             status: .plateauing,
-                            message: "\(muscleGroup.rawValue) progress stalling — multiple lifts are flat.",
+                            message: "Progress stalling — multiple lifts are flat.",
                             suggestion: PlateauDetectionService.suggestion(for: .plateauing)
                         )
                     }
@@ -63,7 +64,7 @@ struct MuscleGroupDetailView: View {
                                     .font(.headline)
                                     .foregroundStyle(.primary)
                                     .multilineTextAlignment(.leading)
-                                Text("\(row.sessionCount) sessions · e1RM \(String(format: "%.0f %@", row.lastE1RM, weightUnit.abbreviation))")
+                                Text("\(row.sessionCount) sessions · \(row.strengthCaption(unit: weightUnit.abbreviation))")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -81,18 +82,19 @@ struct MuscleGroupDetailView: View {
     }
 
     private var summaryHeader: some View {
-        let volume = viewModel.muscleVolumes[muscleGroup] ?? 0
+        let volume = viewModel.muscleDisplayVolume(for: muscleGroup)
+        let unit = viewModel.muscleUnit(for: muscleGroup)
         let status = viewModel.muscleStatuses[muscleGroup] ?? .insufficientData
         return VStack(alignment: .leading, spacing: 12) {
-            Text("How much volume is this muscle hitting?")
+            Text(unit == "reps" ? "How many reps is this muscle hitting?" : "How much volume is this muscle hitting?")
                 .font(.title3.bold())
             ProgressStatusBadge(status: status)
-            Text(String(format: "%.0f %@ logged this week", volume, weightUnit.abbreviation))
+            Text("\(viewModel.formattedVolume(volume)) \(unit) logged this week")
                 .font(.title2.monospacedDigit().weight(.semibold))
             Text("\(lifts.count) tracked lift\(lifts.count == 1 ? "" : "s")")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text(ProgressVolumeCopy.muscleGroupDisclaimer)
+            Text(unit == "reps" ? "Logged reps." : ProgressVolumeCopy.muscleGroupDisclaimer)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -14,6 +14,7 @@ final class WorkoutSession {
     /// Default keeps older on-disk stores open after this property was added.
     var templateName: String = ""
     var createdAt: Date
+    var ownerUID: String = ""
 
     var template: WorkoutTemplate?
 
@@ -74,6 +75,7 @@ final class WorkoutSession {
         self.notes = notes
         self.templateName = templateName
         self.createdAt = createdAt
+        self.ownerUID = AccountScope.currentUID
         self.template = template
         self.exercises = []
     }

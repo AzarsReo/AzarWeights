@@ -11,11 +11,14 @@
 		0879E3FF29F9E0D211C9E11D /* gojo.png in Resources */ = {isa = PBXBuildFile; fileRef = AE83A922EB1ECEC15ECDEEC6 /* gojo.png */; };
 		0A06D3654A3494E7D0633DBC /* LiftSparkline.swift in Sources */ = {isa = PBXBuildFile; fileRef = F82E5AD63ABC2A85F0BBA711 /* LiftSparkline.swift */; };
 		0A5CD513FA2C38963BDB450E /* SplitPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52BA06AC44D81F53A18BA471 /* SplitPickerView.swift */; };
+		0CBCE14BBA84EDB4FE05CFB4 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = FB3C373171BD39EAFC2F6DD4 /* FirebaseFirestore */; };
 		12A7AFEFA3EF940B87ED150B /* WorkoutVictoryCharacter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D770F066B65F78EA7C6735C7 /* WorkoutVictoryCharacter.swift */; };
 		1F588ACCF4E81C9105AB009E /* ProgressPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD79DEAADA34BDD319AEF96E /* ProgressPhoto.swift */; };
+		1FC357065BFD899A2EAAD354 /* LiftMuscleTargetsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1547A2561A52CBAD8DD438DD /* LiftMuscleTargetsTests.swift */; };
 		201BF3BDC461FBA374D0CB67 /* Exercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F7B098BDE2110D121D24D9A /* Exercise.swift */; };
 		24089ABF05BB159E98331B8F /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A3392968E57CF7A77787DF /* MainTabView.swift */; };
 		290923E5AEC0DA0B0EB6D97B /* TemplateExercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02E379414A037674DBF471C8 /* TemplateExercise.swift */; };
+		2A70C1A79B50B5AA06D6B9B7 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D62C0C6289D0FA3E53D4A58 /* SignInView.swift */; };
 		304E82819AE24BE4EA2E31F5 /* SessionExercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40A059845CD94F48620BC50 /* SessionExercise.swift */; };
 		3B7AE15B436AB748412186D6 /* SampleHistoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5B2339A7708660AA9980CC6 /* SampleHistoryService.swift */; };
 		41D0C70724DBEC7ABB13BA5B /* SessionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED207A2D5A6EC0C373073C1F /* SessionViewModel.swift */; };
@@ -23,16 +26,21 @@
 		4425AB9710CEEBAD8B309A17 /* ExerciseEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C3CED4C0B8C49EFDE6A664 /* ExerciseEditorSheet.swift */; };
 		4C24865DA4DBA216B207EB0E /* WorkoutTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F662F562E7CD211454BAEBD /* WorkoutTemplate.swift */; };
 		4C37FE933557B6A819C7BFF3 /* MuscleGroupDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8AC947BB84EE8B0279A880E /* MuscleGroupDetailView.swift */; };
+		4E3E78A6A8718F6CA4C12F41 /* AccountSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB2C6BAEDB5386757340DC77 /* AccountSession.swift */; };
 		50A877D6BAC659B62308EA00 /* goku-vegeta.jpeg in Resources */ = {isa = PBXBuildFile; fileRef = BF5208004BD9EC1DE5E0EB60 /* goku-vegeta.jpeg */; };
 		514B1348090F4D73D9529954 /* FitnessTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 764D5875D448532B5218C3A2 /* FitnessTrackerTests.swift */; };
 		51CBB4EF4D006BCE1BBF1EBD /* ProgressVideoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58C49BBF7E24A3CF2DB3B067 /* ProgressVideoStore.swift */; };
 		53B6D9C8B73381ABD4B96F13 /* TrainingCalendarHeatmap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39B6E123A55492FEAD0413C2 /* TrainingCalendarHeatmap.swift */; };
+		55A637F5704CD8889AB6C789 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 280D188719EE4660DC7E6B8A /* GoogleSignInSwift */; };
+		5D36D152AFE2B173871DBD99 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 005C5ED86551FF2F53A1B84E /* GoogleSignIn */; };
 		68AE6668B25C6ED8CD9E0698 /* PlateauAlertCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1884523E7ECB690C1B3B1D /* PlateauAlertCard.swift */; };
 		6D0168846B131B10BD58ACA3 /* SplitBuilderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E46124EB2B81E91AB1634B1D /* SplitBuilderView.swift */; };
 		6E1663B6460A9ED9900B71C1 /* PresetData.json in Resources */ = {isa = PBXBuildFile; fileRef = 56EFF181161B72CD782F4EAA /* PresetData.json */; };
 		715C9204E83170BA3C504CD8 /* FitnessTrackerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD3452DC341DA1EA42DC3B2D /* FitnessTrackerApp.swift */; };
+		7A451CF1891C07DFE1D9E12B /* LiftBodyHeatmapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 106C6D1FF7EE71169B6F3325 /* LiftBodyHeatmapView.swift */; };
 		7E852F25FB76ED4415FAC3DC /* E1RMTrendChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A05164E86A4832C735D047E /* E1RMTrendChart.swift */; };
 		800E8B97149F4C5EEE45E28A /* MuscleHeatmapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D12E16DD9057AF81871DF44 /* MuscleHeatmapView.swift */; };
+		836CBA7F31F8CD5E93BCB51F /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = E8B7C9756C3ADA570F624660 /* GoogleService-Info.plist */; };
 		87044DC45BA98DA840482767 /* RepRangeChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9144025437036B111E3B8D15 /* RepRangeChart.swift */; };
 		8DCE1A18F9F540C76CF72D79 /* File.txt in Resources */ = {isa = PBXBuildFile; fileRef = EFDA0C6355DE0B8ABC225363 /* File.txt */; };
 		97E71FB5DBFC463DB193D88C /* PlateauDetectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BACFA6BB811B382532A5037B /* PlateauDetectionService.swift */; };
@@ -43,6 +51,7 @@
 		A2E1025F7354AFF8FF93A5A6 /* Charts.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0C0733B05D79FBAC89466402 /* Charts.framework */; };
 		A515EA2EAD16E59DD9A9BA0E /* DomainEnums.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47E1208020F8573174599AF6 /* DomainEnums.swift */; };
 		AB5E16D89BD5A0870AD50188 /* ActiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58548AB1C2EEBF473BD2109 /* ActiveSessionView.swift */; };
+		ADB7ADCB5E9CD8D21D0BBFD8 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 654559F8CECB17E50F5E6CB5 /* FirebaseAuth */; };
 		ADCD7BF9DA38E71CB5B1D91D /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD99D461F3D1921282B3FC32 /* CalendarView.swift */; };
 		AF64A8FD0A8E430991E58B68 /* ProgressViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32FCEC87FF896D07B5F71829 /* ProgressViewModel.swift */; };
 		B1A1387A7074DFC618A7332E /* VictoryCharacterStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A83DEF70AB3BFFCB995248F1 /* VictoryCharacterStore.swift */; };
@@ -55,6 +64,7 @@
 		C3222D28E89E07050498D6C6 /* WorkoutDataChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = C51CD1E535ED33AAE026C78C /* WorkoutDataChange.swift */; };
 		C51E396FCC4A58B9412FECDC /* WorkoutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4912503469444E21ADA64348 /* WorkoutsView.swift */; };
 		C598E6991C42C515DC99EF0C /* StarterTemplatesDrawer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC38F3A66956C364D79C7CB8 /* StarterTemplatesDrawer.swift */; };
+		DF1F7B91BA34E361A197337E /* AccountScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94353A1E645C6794E9663D3E /* AccountScope.swift */; };
 		E0AE56EAC22C21FFE9BD7605 /* WorkoutSplit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828C64ECD63030D49695BE7C /* WorkoutSplit.swift */; };
 		E90CC043684AF21F0CCE4890 /* LiftDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F366A02B7FC5B6FE7DF947D /* LiftDetailView.swift */; };
 		E9CC74A3F3D03DD85DF9DB59 /* ProgressOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ABA78143727FC737EC6853F /* ProgressOverviewView.swift */; };
@@ -64,6 +74,7 @@
 		EB656377A49E6E0151318DD3 /* WorkoutSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C728B307812AB22F52348F3 /* WorkoutSession.swift */; };
 		F04FF73ADFA10500EB2A30F8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A306641DAD4F55913C1AF4DF /* Assets.xcassets */; };
 		F312128D31ECCABC3E76FA99 /* ExercisePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4905DD3B3CC9FB40214E6B62 /* ExercisePickerSheet.swift */; };
+		F3C4334D46A54372F1E50D1B /* AccountSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 959936F6F0EB0349D9E0C469 /* AccountSyncService.swift */; };
 		F78F050F36FC0BCCF189168A /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DBF58850111FC6BFA7E7705 /* Theme.swift */; };
 		FAC41131921698B8D60AAB03 /* ProgressStatusBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDBA99C101BE44E96F0E421C /* ProgressStatusBadge.swift */; };
 /* End PBXBuildFile section */
@@ -82,6 +93,8 @@
 		02E379414A037674DBF471C8 /* TemplateExercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateExercise.swift; sourceTree = "<group>"; };
 		0C0733B05D79FBAC89466402 /* Charts.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Charts.framework; path = System/Library/Frameworks/Charts.framework; sourceTree = SDKROOT; };
 		0C728B307812AB22F52348F3 /* WorkoutSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSession.swift; sourceTree = "<group>"; };
+		106C6D1FF7EE71169B6F3325 /* LiftBodyHeatmapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftBodyHeatmapView.swift; sourceTree = "<group>"; };
+		1547A2561A52CBAD8DD438DD /* LiftMuscleTargetsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftMuscleTargetsTests.swift; sourceTree = "<group>"; };
 		186B5CA71D5E86953199375F /* LiftTrendBreakdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftTrendBreakdown.swift; sourceTree = "<group>"; };
 		243BCED4F17B65FB0FF0332D /* SetLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetLog.swift; sourceTree = "<group>"; };
 		267483E1E52E14DFA91784CC /* FitnessTrackerSchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessTrackerSchema.swift; sourceTree = "<group>"; };
@@ -102,17 +115,25 @@
 		57D4E5A5E2AA14E06A9B8A14 /* TemplateBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateBuilderView.swift; sourceTree = "<group>"; };
 		58C49BBF7E24A3CF2DB3B067 /* ProgressVideoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressVideoStore.swift; sourceTree = "<group>"; };
 		5A05164E86A4832C735D047E /* E1RMTrendChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = E1RMTrendChart.swift; sourceTree = "<group>"; };
+		5D62C0C6289D0FA3E53D4A58 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
 		5F7B098BDE2110D121D24D9A /* Exercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exercise.swift; sourceTree = "<group>"; };
 		66C3CED4C0B8C49EFDE6A664 /* ExerciseEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseEditorSheet.swift; sourceTree = "<group>"; };
 		68E32AC86BD9EA002468F222 /* GymTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymTheme.swift; sourceTree = "<group>"; };
 		6D12E16DD9057AF81871DF44 /* MuscleHeatmapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscleHeatmapView.swift; sourceTree = "<group>"; };
+		722401F130DEE22100CD99C1 /* ui-progress.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "ui-progress.md"; sourceTree = "<group>"; };
 		764D5875D448532B5218C3A2 /* FitnessTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessTrackerTests.swift; sourceTree = "<group>"; };
 		828C64ECD63030D49695BE7C /* WorkoutSplit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSplit.swift; sourceTree = "<group>"; };
 		8ABA78143727FC737EC6853F /* ProgressOverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressOverviewView.swift; sourceTree = "<group>"; };
 		9144025437036B111E3B8D15 /* RepRangeChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepRangeChart.swift; sourceTree = "<group>"; };
+		94353A1E645C6794E9663D3E /* AccountScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountScope.swift; sourceTree = "<group>"; };
+		959936F6F0EB0349D9E0C469 /* AccountSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSyncService.swift; sourceTree = "<group>"; };
 		A306641DAD4F55913C1AF4DF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A83DEF70AB3BFFCB995248F1 /* VictoryCharacterStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VictoryCharacterStore.swift; sourceTree = "<group>"; };
 		A8D1F5D15691CD01369F9211 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A6E17C0A4B8D91F203C5E702 /* ui-designer.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "ui-designer.md"; sourceTree = "<group>"; };
+		A6E17C0A4B8D91F203C5E703 /* ui-reviewer.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "ui-reviewer.md"; sourceTree = "<group>"; };
+		A6E17C0A4B8D91F203C5E704 /* pyproject.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = pyproject.toml; sourceTree = "<group>"; };
+		A6E17C0A4B8D91F203C5E705 /* uv.lock */ = {isa = PBXFileReference; lastKnownFileType = text; path = uv.lock; sourceTree = "<group>"; };
 		A9A3392968E57CF7A77787DF /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		AC38F3A66956C364D79C7CB8 /* StarterTemplatesDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarterTemplatesDrawer.swift; sourceTree = "<group>"; };
 		AD79DEAADA34BDD319AEF96E /* ProgressPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressPhoto.swift; sourceTree = "<group>"; };
@@ -131,9 +152,11 @@
 		D2B628F1D23A4E823D5E963A /* FitnessTracker.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = FitnessTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D5B2339A7708660AA9980CC6 /* SampleHistoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHistoryService.swift; sourceTree = "<group>"; };
 		D770F066B65F78EA7C6735C7 /* WorkoutVictoryCharacter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutVictoryCharacter.swift; sourceTree = "<group>"; };
+		DB2C6BAEDB5386757340DC77 /* AccountSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSession.swift; sourceTree = "<group>"; };
 		DF703007A6711953096662A0 /* SeedDataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedDataService.swift; sourceTree = "<group>"; };
 		E46124EB2B81E91AB1634B1D /* SplitBuilderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitBuilderView.swift; sourceTree = "<group>"; };
 		E8AC947BB84EE8B0279A880E /* MuscleGroupDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscleGroupDetailView.swift; sourceTree = "<group>"; };
+		E8B7C9756C3ADA570F624660 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		ED207A2D5A6EC0C373073C1F /* SessionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionViewModel.swift; sourceTree = "<group>"; };
 		EFDA0C6355DE0B8ABC225363 /* File.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = File.txt; sourceTree = "<group>"; };
 		F04B3AA20EC14AEBBF9A0E9E /* zoro.jpeg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = zoro.jpeg; sourceTree = "<group>"; };
@@ -148,6 +171,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				A2E1025F7354AFF8FF93A5A6 /* Charts.framework in Frameworks */,
+				ADB7ADCB5E9CD8D21D0BBFD8 /* FirebaseAuth in Frameworks */,
+				0CBCE14BBA84EDB4FE05CFB4 /* FirebaseFirestore in Frameworks */,
+				5D36D152AFE2B173871DBD99 /* GoogleSignIn in Frameworks */,
+				55A637F5704CD8889AB6C789 /* GoogleSignInSwift in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -197,6 +224,7 @@
 		260808584C2FA076B36C3708 = {
 			isa = PBXGroup;
 			children = (
+				A6E17C0A4B8D91F203C5E701 /* Agents */,
 				A750529E75CFC12A676E4719 /* FitnessTracker */,
 				3062E713675926966643C042 /* FitnessTrackerTests */,
 				16238ED4769D31F9016F8B23 /* Frameworks */,
@@ -208,6 +236,7 @@
 			isa = PBXGroup;
 			children = (
 				764D5875D448532B5218C3A2 /* FitnessTrackerTests.swift */,
+				1547A2561A52CBAD8DD438DD /* LiftMuscleTargetsTests.swift */,
 			);
 			path = FitnessTrackerTests;
 			sourceTree = "<group>";
@@ -226,6 +255,7 @@
 			isa = PBXGroup;
 			children = (
 				5A05164E86A4832C735D047E /* E1RMTrendChart.swift */,
+				106C6D1FF7EE71169B6F3325 /* LiftBodyHeatmapView.swift */,
 				F82E5AD63ABC2A85F0BBA711 /* LiftSparkline.swift */,
 				186B5CA71D5E86953199375F /* LiftTrendBreakdown.swift */,
 				6D12E16DD9057AF81871DF44 /* MuscleHeatmapView.swift */,
@@ -296,6 +326,18 @@
 			path = Settings;
 			sourceTree = "<group>";
 		};
+		A6E17C0A4B8D91F203C5E701 /* Agents */ = {
+			isa = PBXGroup;
+			children = (
+				722401F130DEE22100CD99C1 /* ui-progress.md */,
+				A6E17C0A4B8D91F203C5E702 /* ui-designer.md */,
+				A6E17C0A4B8D91F203C5E703 /* ui-reviewer.md */,
+				A6E17C0A4B8D91F203C5E704 /* pyproject.toml */,
+				A6E17C0A4B8D91F203C5E705 /* uv.lock */,
+			);
+			path = Agents;
+			sourceTree = "<group>";
+		};
 		A750529E75CFC12A676E4719 /* FitnessTracker */ = {
 			isa = PBXGroup;
 			children = (
@@ -305,6 +347,7 @@
 				18533B6C6BF08D6D0209D73B /* ViewModels */,
 				F381FFE7465A93D100567E5D /* Views */,
 				FD3452DC341DA1EA42DC3B2D /* FitnessTrackerApp.swift */,
+				E8B7C9756C3ADA570F624660 /* GoogleService-Info.plist */,
 			);
 			path = FitnessTracker;
 			sourceTree = "<group>";
@@ -312,6 +355,9 @@
 		CA36D46C27F551474DC71F2F /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				94353A1E645C6794E9663D3E /* AccountScope.swift */,
+				DB2C6BAEDB5386757340DC77 /* AccountSession.swift */,
+				959936F6F0EB0349D9E0C469 /* AccountSyncService.swift */,
 				BACFA6BB811B382532A5037B /* PlateauDetectionService.swift */,
 				B735AE85578B919A151CC2F6 /* ProgressCalculator.swift */,
 				58C49BBF7E24A3CF2DB3B067 /* ProgressVideoStore.swift */,
@@ -353,6 +399,7 @@
 			isa = PBXGroup;
 			children = (
 				3C8081A88EAEEC8AB89A1087 /* OnboardingView.swift */,
+				5D62C0C6289D0FA3E53D4A58 /* SignInView.swift */,
 			);
 			path = Onboarding;
 			sourceTree = "<group>";
@@ -374,6 +421,10 @@
 			);
 			name = FitnessTracker;
 			packageProductDependencies = (
+				654559F8CECB17E50F5E6CB5 /* FirebaseAuth */,
+				FB3C373171BD39EAFC2F6DD4 /* FirebaseFirestore */,
+				005C5ED86551FF2F53A1B84E /* GoogleSignIn */,
+				280D188719EE4660DC7E6B8A /* GoogleSignInSwift */,
 			);
 			productName = FitnessTracker;
 			productReference = D2B628F1D23A4E823D5E963A /* FitnessTracker.app */;
@@ -421,6 +472,10 @@
 			);
 			mainGroup = 260808584C2FA076B36C3708;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				29014378B9ABDCE24EAE140E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				EAF2CE3600649F641B51926E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 07E3EACDD9A460F004BD566E /* Products */;
 			projectDirPath = "";
@@ -439,6 +494,7 @@
 			files = (
 				F04FF73ADFA10500EB2A30F8 /* Assets.xcassets in Resources */,
 				8DCE1A18F9F540C76CF72D79 /* File.txt in Resources */,
+				836CBA7F31F8CD5E93BCB51F /* GoogleService-Info.plist in Resources */,
 				6E1663B6460A9ED9900B71C1 /* PresetData.json in Resources */,
 				0879E3FF29F9E0D211C9E11D /* gojo.png in Resources */,
 				50A877D6BAC659B62308EA00 /* goku-vegeta.jpeg in Resources */,
@@ -453,6 +509,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DF1F7B91BA34E361A197337E /* AccountScope.swift in Sources */,
+				4E3E78A6A8718F6CA4C12F41 /* AccountSession.swift in Sources */,
+				F3C4334D46A54372F1E50D1B /* AccountSyncService.swift in Sources */,
 				AB5E16D89BD5A0870AD50188 /* ActiveSessionView.swift in Sources */,
 				ADCD7BF9DA38E71CB5B1D91D /* CalendarView.swift in Sources */,
 				B3CD16E28852A341C1DE6B49 /* DayDetailView.swift in Sources */,
@@ -465,6 +524,7 @@
 				990F2315032F42EEB266DCED /* FitnessTrackerSchema.swift in Sources */,
 				BE4079FBCD742063BB03D0AB /* GymTheme.swift in Sources */,
 				B47394FE6342F8D65BB4E2C5 /* HomeView.swift in Sources */,
+				7A451CF1891C07DFE1D9E12B /* LiftBodyHeatmapView.swift in Sources */,
 				E90CC043684AF21F0CCE4890 /* LiftDetailView.swift in Sources */,
 				0A06D3654A3494E7D0633DBC /* LiftSparkline.swift in Sources */,
 				427184E78AD42774F6C4626A /* LiftTrendBreakdown.swift in Sources */,
@@ -489,6 +549,7 @@
 				41D0C70724DBEC7ABB13BA5B /* SessionViewModel.swift in Sources */,
 				9A527A1616501D96F5431301 /* SetLog.swift in Sources */,
 				9F7B6EB7775DD00021648E66 /* SettingsView.swift in Sources */,
+				2A70C1A79B50B5AA06D6B9B7 /* SignInView.swift in Sources */,
 				6D0168846B131B10BD58ACA3 /* SplitBuilderView.swift in Sources */,
 				0A5CD513FA2C38963BDB450E /* SplitPickerView.swift in Sources */,
 				C598E6991C42C515DC99EF0C /* StarterTemplatesDrawer.swift in Sources */,
@@ -512,6 +573,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				514B1348090F4D73D9529954 /* FitnessTrackerTests.swift in Sources */,
+				1FC357065BFD899A2EAAD354 /* LiftMuscleTargetsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -568,6 +630,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.Azarfitnesstracker.app;
 				PRODUCT_NAME = FitnessTracker;
 				SDKROOT = iphoneos;
@@ -660,6 +723,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = "$(inherited) -ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.Azarfitnesstracker.app;
 				PRODUCT_NAME = FitnessTracker;
 				SDKROOT = iphoneos;
@@ -784,6 +848,48 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		29014378B9ABDCE24EAE140E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.8.0;
+			};
+		};
+		EAF2CE3600649F641B51926E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 8.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		005C5ED86551FF2F53A1B84E /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EAF2CE3600649F641B51926E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+		280D188719EE4660DC7E6B8A /* GoogleSignInSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EAF2CE3600649F641B51926E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignInSwift;
+		};
+		654559F8CECB17E50F5E6CB5 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 29014378B9ABDCE24EAE140E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		FB3C373171BD39EAFC2F6DD4 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 29014378B9ABDCE24EAE140E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 5819BD7BDB8216DDB0414D4F /* Project object */;
 }

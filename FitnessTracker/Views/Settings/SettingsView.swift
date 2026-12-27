@@ -109,6 +109,19 @@ struct SettingsView: View {
             }
 
             Section {
+                if let email = AccountSession.shared.email, !email.isEmpty {
+                    Text(email)
+                }
+                Button("Sign Out", role: .destructive) {
+                    AccountSession.shared.signOut()
+                }
+            } header: {
+                Text("Account")
+            } footer: {
+                Text("Signing out hides this account’s workouts on this phone. They come back when you sign in again.")
+            }
+
+            Section {
                 Button("Generate 100 Sample Workouts") {
                     confirmSample = true
                 }
@@ -118,7 +131,7 @@ struct SettingsView: View {
             } header: {
                 Text("On this phone")
             } footer: {
-                Text("Sample workouts use your active split (for example Upper / Lower) and fill Progress with fake history. Erase removes every logged workout and progress photo or video; splits and custom workouts stay. Nothing is synced.")
+                Text("Sample workouts use your active split (for example Upper / Lower) and fill Progress with fake history. Erase removes this account’s logged workouts and progress photos or videos; splits and custom workouts stay. Signed-in changes sync to your account.")
             }
         }
         .gymVerticalScroll()
@@ -229,16 +242,17 @@ struct SettingsView: View {
 
     private func eraseHistory() {
         do {
-            let sessions = try modelContext.fetch(FetchDescriptor<WorkoutSession>())
-            let photos = try modelContext.fetch(FetchDescriptor<ProgressPhoto>())
+            let sessions = try modelContext.fetch(FetchDescriptor<WorkoutSession>()).filter { AccountScope.shows($0.ownerUID) }
+            let photos = try modelContext.fetch(FetchDescriptor<ProgressPhoto>()).filter { AccountScope.shows($0.ownerUID) }
             for session in sessions {
+                AccountSyncService.noteDeleted(session: session)
                 modelContext.delete(session)
             }
             for photo in photos {
+                AccountSyncService.noteDeleted("photos", id: photo.id)
                 ProgressVideoStore.delete(fileName: photo.videoFileName)
                 modelContext.delete(photo)
             }
-            ProgressVideoStore.deleteAll()
             guard ModelSave.persist(modelContext) else {
                 modelContext.rollback()
                 saveError = ModelSave.failureMessage

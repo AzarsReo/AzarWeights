@@ -1,7 +1,6 @@
 import SwiftUI
 import SwiftData
 import PhotosUI
-import LocalAuthentication
 import AVKit
 
 private enum ProgressLibraryPicker {
@@ -16,9 +15,11 @@ struct DayDetailView: View {
     @AppStorage(SettingsKeys.weightUnit) private var weightUnitRaw = WeightUnit.lbs.rawValue
 
     @Query(sort: \WorkoutSession.checkedInAt, order: .reverse)
-    private var allSessions: [WorkoutSession]
+    private var queriedSessions: [WorkoutSession]
     @Query(sort: \ProgressPhoto.createdAt, order: .forward)
-    private var allPhotos: [ProgressPhoto]
+    private var queriedPhotos: [ProgressPhoto]
+    private var allSessions: [WorkoutSession] { queriedSessions.filter { AccountScope.shows($0.ownerUID) } }
+    private var allPhotos: [ProgressPhoto] { queriedPhotos.filter { AccountScope.shows($0.ownerUID) } }
 
     var date: Date = .now
     var customTemplates: [WorkoutTemplate] = []
@@ -37,7 +38,10 @@ struct DayDetailView: View {
     @State private var viewingPhoto: ProgressPhoto?
     @State private var photoPendingDelete: ProgressPhoto?
     @State private var photoQueuedForDelete: ProgressPhoto?
-    @State private var photosUnlocked = false
+    /// Decoded thumbnails, keyed by photo id, so the day sheet does not re-decode on every redraw.
+    @State private var thumbnailCache: [UUID: UIImage] = [:]
+    /// Shown as soon as a photo is chosen, before the saved JPEG is written.
+    @State private var pendingPreviews: [UIImage] = []
     @State private var sessionVM = SessionViewModel()
     @State private var navigateToSession = false
     @State private var saveError: String?
@@ -92,6 +96,7 @@ struct DayDetailView: View {
                         sessionVM.session = nil
                         navigateToSession = false
                     }
+                    AccountSyncService.noteDeleted(session: sessionToDelete)
                     modelContext.delete(sessionToDelete)
                     if ModelSave.persist(modelContext) {
                         WorkoutDataChange.notify()
@@ -335,19 +340,7 @@ struct DayDetailView: View {
             Text(progressMediaTitle)
                 .font(.title3.bold())
 
-            if !dayPhotos.isEmpty && !photosUnlocked {
-                Button {
-                    unlockPhotos()
-                } label: {
-                    Label("Show progress media", systemImage: "lock.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                }
-                .buttonStyle(.bordered)
-                .tint(GymTheme.accent)
-                .privacySensitive()
-            } else if dayPhotos.isEmpty {
+            if dayPhotos.isEmpty && pendingPreviews.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: isDropTargeted ? "photo.badge.plus.fill" : "photo.on.rectangle.angled")
                         .font(.title2)
@@ -356,7 +349,7 @@ struct DayDetailView: View {
                     Text("Add a photo or video for this day")
                         .font(.headline)
                         .multilineTextAlignment(.center)
-                    Text("Pick from your library, or drop a photo. Media stays on this phone and is left out of backups.")
+                    Text("Pick from your library, or drop a photo. Signed-in media stays with this account.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -380,7 +373,6 @@ struct DayDetailView: View {
                             } label: {
                                 photoThumbnail(photo)
                             }
-                            .privacySensitive()
                             .buttonStyle(.plain)
                             .contextMenu {
                                 Button(photo.isVideo ? "Delete Video" : "Delete Photo", role: .destructive) {
@@ -389,6 +381,10 @@ struct DayDetailView: View {
                             }
                             .accessibilityLabel(photo.isVideo ? "Progress video" : "Progress photo")
                             .accessibilityHint(photo.isVideo ? "Plays the video" : "Shows the photo")
+                        }
+                        ForEach(Array(pendingPreviews.enumerated()), id: \.offset) { _, image in
+                            thumbnailImage(image, isVideo: false)
+                                .accessibilityLabel("Saving progress photo")
                         }
                     }
                 }
@@ -403,9 +399,15 @@ struct DayDetailView: View {
             }
         }
         .dropDestination(for: ImportedProgressPhoto.self) { items, _ in
-            storeProgressPhotos(items.map(\.data))
+            let payloads = items.map(\.data)
+            Task { await saveImportedPhotos(payloads) }
+            return !payloads.isEmpty
         } isTargeted: { targeted in
             isDropTargeted = targeted
+        }
+        .onAppear { loadThumbnails() }
+        .onChange(of: dayPhotos.map(\.id)) { _, _ in
+            loadThumbnails()
         }
     }
 
@@ -450,20 +452,24 @@ struct DayDetailView: View {
     }
 
     private func photoThumbnail(_ photo: ProgressPhoto) -> some View {
+        thumbnailImage(thumbnailCache[photo.id], isVideo: photo.isVideo)
+    }
+
+    private func thumbnailImage(_ image: UIImage?, isVideo: Bool) -> some View {
         ZStack(alignment: .bottomTrailing) {
-            Group {
-                if let image = UIImage(data: photo.imageData) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Image(systemName: photo.isVideo ? "video" : "photo")
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(GymTheme.cardElevated)
-                }
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 88, height: 88)
+                    .clipped()
+            } else {
+                Image(systemName: isVideo ? "video" : "photo")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 88, height: 88)
+                    .background(GymTheme.cardElevated)
             }
-            if photo.isVideo {
+            if isVideo {
                 Image(systemName: "play.circle.fill")
                     .font(.title3)
                     .symbolRenderingMode(.palette)
@@ -477,43 +483,53 @@ struct DayDetailView: View {
         .contentShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private func storeProgressPhotos(_ payloads: [Data]) -> Bool {
-        let start = calendar.startOfDay(for: date)
-        var stored = 0
-        for payload in payloads {
-            guard let jpeg = ProgressPhotoImage.jpegData(from: payload) else { continue }
-            modelContext.insert(ProgressPhoto(capturedOn: start, imageData: jpeg))
-            stored += 1
-        }
-        guard stored > 0 else {
-            photoError = "That file isn’t a photo this phone can save."
-            return false
-        }
-        photoError = nil
-        guard ModelSave.persist(modelContext) else {
-            photoError = ModelSave.failureMessage
-            return false
-        }
-        StoreProtection.protectCurrentStore()
-        photosUnlocked = false
-        return true
-    }
-
-    private func unlockPhotos() {
-        let context = LAContext()
-        var error: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
-            photosUnlocked = true
-            return
-        }
-        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Show your progress photos and videos") { success, _ in
-            Task { @MainActor in
-                if success {
-                    photosUnlocked = true
-                } else {
-                    photoError = "Unlock this phone to view progress media."
+    private func loadThumbnails() {
+        let photos = dayPhotos
+        let missing = photos.filter { thumbnailCache[$0.id] == nil }
+        guard !missing.isEmpty else { return }
+        Task {
+            for photo in missing {
+                let id = photo.id
+                let data = photo.imageData
+                let image = await Task.detached(priority: .userInitiated) {
+                    ProgressPhotoImage.decodedImage(from: data)
+                }.value
+                if let image {
+                    thumbnailCache[id] = image
                 }
             }
+        }
+    }
+
+    private func saveImportedPhotos(_ payloads: [Data]) async {
+        for payload in payloads {
+            if let preview = await Task.detached(priority: .userInitiated, operation: {
+                ProgressPhotoImage.decodedImage(from: payload)
+            }).value {
+                pendingPreviews.append(preview)
+            }
+            let jpeg = await Task.detached(priority: .userInitiated) {
+                ProgressPhotoImage.jpegData(from: payload)
+            }.value
+            if !pendingPreviews.isEmpty {
+                pendingPreviews.removeFirst()
+            }
+            guard let jpeg else {
+                photoError = "That file isn’t a photo this phone can save."
+                continue
+            }
+            let start = calendar.startOfDay(for: date)
+            let photo = ProgressPhoto(capturedOn: start, imageData: jpeg)
+            modelContext.insert(photo)
+            if let image = ProgressPhotoImage.decodedImage(from: jpeg) {
+                thumbnailCache[photo.id] = image
+            }
+            guard ModelSave.persist(modelContext) else {
+                photoError = ModelSave.failureMessage
+                return
+            }
+            photoError = nil
+            StoreProtection.protectCurrentStore()
         }
     }
 
@@ -527,13 +543,11 @@ struct DayDetailView: View {
 
     private func importPickerItem(_ item: PhotosPickerItem) async {
         let imported = try? await item.loadTransferable(type: ImportedProgressPhoto.self)
-        await MainActor.run {
-            photoPickerItem = nil
-            if let imported {
-                _ = storeProgressPhotos([imported.data])
-            } else {
-                photoError = "That file isn’t a photo this phone can save."
-            }
+        await MainActor.run { photoPickerItem = nil }
+        if let imported {
+            await saveImportedPhotos([imported.data])
+        } else {
+            photoError = "That file isn’t a photo this phone can save."
         }
     }
 
@@ -568,7 +582,6 @@ struct DayDetailView: View {
                     return
                 }
                 StoreProtection.protectCurrentStore()
-                photosUnlocked = false
                 photoError = nil
             case .failure(let error):
                 photoError = error.message
@@ -578,6 +591,7 @@ struct DayDetailView: View {
 
     private func deleteProgressMedia(_ photo: ProgressPhoto) {
         ProgressVideoStore.delete(fileName: photo.videoFileName)
+        AccountSyncService.noteDeleted("photos", id: photo.id)
         modelContext.delete(photo)
         if !ModelSave.persist(modelContext) {
             modelContext.rollback()
@@ -633,6 +647,8 @@ private struct ProgressPhotoViewer: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDelete = false
     @State private var player: AVPlayer?
+    @State private var image: UIImage?
+    @State private var didDecodeImage = false
 
     var body: some View {
         NavigationStack {
@@ -666,17 +682,26 @@ private struct ProgressPhotoViewer: View {
                 Text("This removes it from this day on this phone.")
             }
             .onAppear {
-                guard photo.isVideo, let name = photo.videoFileName else { return }
-                let url = ProgressVideoStore.fileURL(named: name)
-                guard FileManager.default.fileExists(atPath: url.path) else { return }
-                player = AVPlayer(url: url)
+                if photo.isVideo, let name = photo.videoFileName {
+                    let url = ProgressVideoStore.fileURL(named: name)
+                    if FileManager.default.fileExists(atPath: url.path) {
+                        player = AVPlayer(url: url)
+                    }
+                } else if !photo.isVideo {
+                    let data = photo.imageData
+                    Task {
+                        image = await Task.detached(priority: .userInitiated) {
+                            ProgressPhotoImage.decodedImage(from: data)
+                        }.value
+                        didDecodeImage = true
+                    }
+                }
             }
             .onDisappear {
                 player?.pause()
                 player = nil
             }
         }
-        .privacySensitive()
         .presentationDetents([.large])
         .gymScrollingSheet()
         .preferredColorScheme(.dark)
@@ -684,13 +709,17 @@ private struct ProgressPhotoViewer: View {
 
     private var photoBody: some View {
         ScrollView {
-            if let image = UIImage(data: photo.imageData) {
+            if let image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: .infinity)
                     .padding(16)
                     .accessibilityLabel("Progress photo")
+            } else if !didDecodeImage {
+                ProgressView()
+                    .padding(32)
+                    .accessibilityLabel("Loading progress photo")
             } else {
                 ContentUnavailableView(
                     "Photo unavailable",
