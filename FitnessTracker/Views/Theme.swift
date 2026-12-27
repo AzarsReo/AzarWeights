@@ -30,6 +30,20 @@ extension Color {
     // Raised cards and sheets, one step above surface.
     static let surfaceElevated = Color(red: 0.18, green: 0.18, blue: 0.21)
 
+    // MARK: - Progress media viewer
+    // Opened photos and videos sit on a lifted mat. The well is darker so the media is the figure.
+
+    /// Mat around an opened progress photo or video. One step above the sheet ground.
+    static let mediaFrameFill = surfaceElevated
+    /// Recessed well behind the media. Darker than the mat so the image reads as figure.
+    static let mediaWell = Color.black
+    /// Hairline around the mat. Clears 3:1 on appBackground.
+    static let mediaFrameBorder = border
+    /// Captured date under the media. 4.5:1 on the mat.
+    static let mediaCaption = textSecondary
+    /// Photo vs Video label on the mat.
+    static let mediaKindLabel = textPrimary
+
     // Borders and inactive chrome. Clears 3:1 on appBackground and on surface.
     static let border = Color(red: 0.43, green: 0.43, blue: 0.46)
     static let midGrey = border // Alias of border.

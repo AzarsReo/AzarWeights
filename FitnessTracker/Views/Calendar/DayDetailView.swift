@@ -641,94 +641,141 @@ struct DayDetailView: View {
     }
 }
 
+/// Framed keepsake for a progress photo or video opened from the calendar day sheet.
 private struct ProgressPhotoViewer: View {
     let photo: ProgressPhoto
     var onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var confirmDelete = false
     @State private var player: AVPlayer?
     @State private var image: UIImage?
     @State private var didDecodeImage = false
 
+    private var pageInset: CGFloat {
+        horizontalSizeClass == .regular
+            ? GymLayout.MediaViewer.pageInsetRegular
+            : GymLayout.MediaViewer.pageInsetCompact
+    }
+
+    private var kindLabel: String { photo.isVideo ? "Video" : "Photo" }
+
     var body: some View {
         NavigationStack {
-            Group {
-                if photo.isVideo {
-                    videoBody
-                } else {
-                    photoBody
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(GymTheme.background.ignoresSafeArea())
-            .navigationTitle(photo.isVideo ? "Progress Video" : "Progress Photo")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
-                ToolbarItem(placement: .destructiveAction) {
-                    Button("Delete", role: .destructive) { confirmDelete = true }
-                }
-            }
-            .confirmationDialog(
-                photo.isVideo ? "Delete this progress video?" : "Delete this progress photo?",
-                isPresented: $confirmDelete,
-                titleVisibility: .visible
-            ) {
-                Button(photo.isVideo ? "Delete Video" : "Delete Photo", role: .destructive) { onDelete() }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("This removes it from this day on this phone.")
-            }
-            .onAppear {
-                if photo.isVideo, let name = photo.videoFileName {
-                    let url = ProgressVideoStore.fileURL(named: name)
-                    if FileManager.default.fileExists(atPath: url.path) {
-                        player = AVPlayer(url: url)
+            framedStage
+                .padding(.horizontal, pageInset)
+                .padding(.vertical, GymLayout.MediaViewer.stagePadding)
+                .frame(maxWidth: GymLayout.MediaViewer.maxContentWidth)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(GymTheme.background.ignoresSafeArea())
+                .navigationTitle(photo.isVideo ? "Progress Video" : "Progress Photo")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") { dismiss() }
+                            .frame(
+                                minWidth: GymLayout.MediaViewer.controlMinSize,
+                                minHeight: GymLayout.MediaViewer.controlMinSize
+                            )
                     }
-                } else if !photo.isVideo {
-                    let data = photo.imageData
-                    Task {
-                        image = await Task.detached(priority: .userInitiated) {
-                            ProgressPhotoImage.decodedImage(from: data)
-                        }.value
-                        didDecodeImage = true
+                    ToolbarItem(placement: .destructiveAction) {
+                        Button("Delete", role: .destructive) { confirmDelete = true }
+                            .frame(
+                                minWidth: GymLayout.MediaViewer.controlMinSize,
+                                minHeight: GymLayout.MediaViewer.controlMinSize
+                            )
                     }
                 }
-            }
-            .onDisappear {
-                player?.pause()
-                player = nil
-            }
+                .confirmationDialog(
+                    photo.isVideo ? "Delete this progress video?" : "Delete this progress photo?",
+                    isPresented: $confirmDelete,
+                    titleVisibility: .visible
+                ) {
+                    Button(photo.isVideo ? "Delete Video" : "Delete Photo", role: .destructive) { onDelete() }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("This removes it from this day on this phone.")
+                }
+                .onAppear {
+                    if photo.isVideo, let name = photo.videoFileName {
+                        let url = ProgressVideoStore.fileURL(named: name)
+                        if FileManager.default.fileExists(atPath: url.path) {
+                            player = AVPlayer(url: url)
+                        }
+                    } else if !photo.isVideo {
+                        let data = photo.imageData
+                        Task {
+                            image = await Task.detached(priority: .userInitiated) {
+                                ProgressPhotoImage.decodedImage(from: data)
+                            }.value
+                            didDecodeImage = true
+                        }
+                    }
+                }
+                .onDisappear {
+                    player?.pause()
+                    player = nil
+                }
         }
         .presentationDetents([.large])
         .gymScrollingSheet()
         .preferredColorScheme(.dark)
     }
 
-    private var photoBody: some View {
-        ScrollView {
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .padding(16)
-                    .accessibilityLabel("Progress photo")
-            } else if !didDecodeImage {
-                ProgressView()
-                    .padding(32)
-                    .accessibilityLabel("Loading progress photo")
-            } else {
-                ContentUnavailableView(
-                    "Photo unavailable",
-                    systemImage: "photo",
-                    description: Text("This photo could not be opened on this phone.")
-                )
-            }
+    /// Dark ground recedes; the elevated mat holds the media and its caption as one region.
+    private var framedStage: some View {
+        VStack(alignment: .leading, spacing: GymLayout.MediaViewer.captionSpacing) {
+            mediaWell
+            caption
         }
-        .gymVerticalScroll()
+        .padding(.horizontal, GymLayout.MediaViewer.framePadding)
+        .padding(.top, GymLayout.MediaViewer.framePadding)
+        .padding(.bottom, GymLayout.MediaViewer.captionBottom)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            GymTheme.mediaFrameFill,
+            in: RoundedRectangle(cornerRadius: GymLayout.MediaViewer.frameCornerRadius, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: GymLayout.MediaViewer.frameCornerRadius, style: .continuous)
+                .strokeBorder(GymTheme.mediaFrameBorder, lineWidth: GymLayout.MediaViewer.borderWidth)
+        }
+        .emphasizeOnAppear()
+    }
+
+    private var mediaWell: some View {
+        ZStack {
+            GymTheme.mediaWell
+            mediaContent
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: GymLayout.MediaViewer.wellCornerRadius, style: .continuous))
+    }
+
+    @ViewBuilder
+    private var mediaContent: some View {
+        if photo.isVideo {
+            videoBody
+        } else {
+            photoBody
+        }
+    }
+
+    @ViewBuilder
+    private var photoBody: some View {
+        if let image {
+            ZoomableProgressPhoto(image: image)
+        } else if !didDecodeImage {
+            ProgressView()
+                .tint(GymTheme.mediaKindLabel)
+                .accessibilityLabel("Loading progress photo")
+        } else {
+            ContentUnavailableView(
+                "Photo unavailable",
+                systemImage: "photo",
+                description: Text("This photo could not be opened on this phone.")
+            )
+        }
     }
 
     @ViewBuilder
@@ -736,7 +783,6 @@ private struct ProgressPhotoViewer: View {
         if let player {
             VideoPlayer(player: player)
                 .accessibilityLabel("Progress video")
-                .padding(16)
         } else {
             ContentUnavailableView(
                 "Video unavailable",
@@ -745,11 +791,147 @@ private struct ProgressPhotoViewer: View {
             )
         }
     }
+
+    private var caption: some View {
+        VStack(alignment: .leading, spacing: GymLayout.MediaViewer.captionSpacing) {
+            Text(kindLabel)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(GymTheme.mediaKindLabel)
+            Text(photo.capturedOn.formatted(date: .abbreviated, time: .omitted))
+                .font(.caption)
+                .foregroundStyle(GymTheme.mediaCaption)
+        }
+        .padding(.horizontal, GymLayout.MediaViewer.captionInset)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(kindLabel), \(photo.capturedOn.formatted(date: .long, time: .omitted))")
+    }
 }
 
-#Preview {
+/// Pinch, pan, and double-tap zoom for an opened progress photo. Close and Delete stay in the toolbar.
+private struct ZoomableProgressPhoto: View {
+    let image: UIImage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var scale: CGFloat = GymLayout.MediaViewer.zoomMin
+    @State private var offset: CGSize = .zero
+    @GestureState private var pinchDelta: CGFloat = 1
+    @GestureState private var dragDelta: CGSize = .zero
+
+    private var displayedScale: CGFloat {
+        clampedScale(scale * pinchDelta)
+    }
+
+    private var displayedOffset: CGSize {
+        CGSize(width: offset.width + dragDelta.width, height: offset.height + dragDelta.height)
+    }
+
+    var body: some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFit()
+            .scaleEffect(displayedScale)
+            .offset(displayedOffset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .contentShape(Rectangle())
+            .gesture(pinch)
+            .simultaneousGesture(pan)
+            .onTapGesture(count: 2, perform: toggleZoom)
+            .accessibilityLabel("Progress photo")
+            .accessibilityHint("Pinch or double tap to zoom. Close and Delete stay at the top.")
+            .accessibilityValue(scale > GymLayout.MediaViewer.zoomMin ? "Zoomed in" : "Full photo")
+            .accessibilityAdjustableAction(adjustZoom)
+    }
+
+    private var pinch: some Gesture {
+        MagnificationGesture()
+            .updating($pinchDelta) { value, state, _ in
+                state = value
+            }
+            .onEnded { value in
+                scale = clampedScale(scale * value)
+                if scale <= GymLayout.MediaViewer.zoomMin {
+                    resetZoom(animated: !reduceMotion)
+                }
+            }
+    }
+
+    private var pan: some Gesture {
+        DragGesture()
+            .updating($dragDelta) { value, state, _ in
+                guard scale > GymLayout.MediaViewer.zoomMin else { return }
+                state = value.translation
+            }
+            .onEnded { value in
+                guard scale > GymLayout.MediaViewer.zoomMin else { return }
+                offset = CGSize(
+                    width: offset.width + value.translation.width,
+                    height: offset.height + value.translation.height
+                )
+            }
+    }
+
+    private func toggleZoom() {
+        if scale > GymLayout.MediaViewer.zoomMin {
+            resetZoom(animated: !reduceMotion)
+        } else {
+            applyZoom(GymLayout.MediaViewer.zoomDoubleTap, animated: !reduceMotion)
+        }
+    }
+
+    private func adjustZoom(_ direction: AccessibilityAdjustmentDirection) {
+        switch direction {
+        case .increment:
+            applyZoom(scale + GymLayout.MediaViewer.zoomStep, animated: !reduceMotion)
+        case .decrement:
+            let next = scale - GymLayout.MediaViewer.zoomStep
+            if next <= GymLayout.MediaViewer.zoomMin {
+                resetZoom(animated: !reduceMotion)
+            } else {
+                applyZoom(next, animated: !reduceMotion)
+            }
+        @unknown default:
+            break
+        }
+    }
+
+    private func applyZoom(_ next: CGFloat, animated: Bool) {
+        let clamped = clampedScale(next)
+        if animated {
+            withAnimation(GymMotion.entrance) { scale = clamped }
+        } else {
+            scale = clamped
+        }
+    }
+
+    private func resetZoom(animated: Bool) {
+        if animated {
+            withAnimation(GymMotion.entrance) {
+                scale = GymLayout.MediaViewer.zoomMin
+                offset = .zero
+            }
+        } else {
+            scale = GymLayout.MediaViewer.zoomMin
+            offset = .zero
+        }
+    }
+
+    private func clampedScale(_ value: CGFloat) -> CGFloat {
+        min(GymLayout.MediaViewer.zoomMax, max(GymLayout.MediaViewer.zoomMin, value))
+    }
+}
+
+#Preview("Day sheet") {
     NavigationStack {
         DayDetailView()
     }
     .preferredColorScheme(.dark)
+}
+
+#Preview("Day sheet · iPad") {
+    NavigationStack {
+        DayDetailView()
+    }
+    .preferredColorScheme(.dark)
+    .environment(\.horizontalSizeClass, .regular)
 }
