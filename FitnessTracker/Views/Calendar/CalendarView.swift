@@ -202,6 +202,13 @@ struct CalendarView: View {
                     .accessibilityHidden(true)
                 Text("Photo")
             }
+            HStack(spacing: 4) {
+                Image(systemName: "video.fill")
+                    .font(.caption2)
+                    .foregroundStyle(GymTheme.accent)
+                    .accessibilityHidden(true)
+                Text("Video")
+            }
             Spacer(minLength: 0)
         }
         .font(.caption)

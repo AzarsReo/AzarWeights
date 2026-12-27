@@ -7,6 +7,11 @@ enum GymTheme {
     static let background    = Color.appBackground
     static let card          = Color.cardDarkGrey
     static let cardElevated  = Color.surfaceElevated
+    static let mediaFrameFill = Color.mediaFrameFill
+    static let mediaWell     = Color.mediaWell
+    static let mediaFrameBorder = Color.mediaFrameBorder
+    static let mediaCaption  = Color.mediaCaption
+    static let mediaKindLabel = Color.mediaKindLabel
     static let accent        = Color.brandAccent      // fill behind white labels
     static let warning       = Color.statusGold
     static let danger        = Color.statusRed
@@ -128,6 +133,50 @@ enum GymLayout {
     /// Page inset. 16 on the phone, 32 when the size class is regular.
     static func margin(horizontalSizeClass: UserInterfaceSizeClass?) -> CGFloat {
         horizontalSizeClass == .regular ? 32 : 16
+    }
+
+    /// Opened progress photo or video. 8pt scale, same 16pt card radius as the rest of the gym UI.
+    enum MediaViewer {
+        /// Outer mat. Matches dashboard cards.
+        static let frameCornerRadius: CGFloat = 16
+        /// Inner well. Tighter than the mat so the frame reads as a border, not a second card.
+        static let wellCornerRadius: CGFloat = 8
+        /// Mat around the well.
+        static let framePadding: CGFloat = 8
+        /// Sheet inset on a compact width.
+        static let pageInsetCompact: CGFloat = 16
+        /// Sheet inset on a regular width.
+        static let pageInsetRegular: CGFloat = 24
+        /// Gap between the well and the caption plate.
+        static let captionSpacing: CGFloat = 8
+        /// Caption plate horizontal inset.
+        static let captionInset: CGFloat = 8
+        /// Caption plate bottom inset.
+        static let captionBottom: CGFloat = 8
+        /// Vertical padding around the framed keepsake.
+        static let stagePadding: CGFloat = 16
+        /// Hairline on the mat.
+        static let borderWidth: CGFloat = 1
+        /// Phone and iPad keep the keepsake from stretching edge to edge.
+        static let maxContentWidth: CGFloat = readableMaxWidth
+        static let zoomMin: CGFloat = 1
+        static let zoomMax: CGFloat = 4
+        static let zoomDoubleTap: CGFloat = 2
+        /// VoiceOver zoom step.
+        static let zoomStep: CGFloat = 0.5
+        /// Close and Delete stay at the 44pt minimum.
+        static let controlMinSize: CGFloat = 44
+        /// VoiceOver pan nudge while zoomed, in points.
+        static let panStep: CGFloat = 48
+    }
+
+    /// Day-sheet strip of progress photos and videos. 88pt tiles stay above the 44pt tap floor.
+    enum MediaStrip {
+        static let thumbnailSize: CGFloat = 88
+        static let thumbnailCorner: CGFloat = 16
+        static let thumbnailSpacing: CGFloat = 8
+        static let playBadgeInset: CGFloat = 8
+        static let savingOverlayOpacity: Double = 0.45
     }
 
     /// Dense set-logging chrome on `ActiveSessionView`. Sharper than dashboard cards so rows read as tools, not soft panels.

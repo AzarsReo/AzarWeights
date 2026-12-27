@@ -78,6 +78,28 @@ struct ImportedProgressVideo: Transferable {
     }
 }
 
+/// One drop payload for a calendar day: a still or a movie.
+enum ImportedProgressDrop: Transferable {
+    case photo(Data)
+    case video(URL)
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(importedContentType: .image) { data in
+            .photo(data)
+        }
+        FileRepresentation(importedContentType: .movie) { received in
+            let copy = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension(received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension)
+            if FileManager.default.fileExists(atPath: copy.path) {
+                try FileManager.default.removeItem(at: copy)
+            }
+            try FileManager.default.copyItem(at: received.file, to: copy)
+            return .video(copy)
+        }
+    }
+}
+
 enum ProgressPhotoImage {
     /// Upright bitmap. Camera files often store pixels sideways with an orientation tag.
     static func decodedImage(from data: Data) -> UIImage? {
