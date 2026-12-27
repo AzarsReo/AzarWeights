@@ -166,6 +166,17 @@ enum GymLayout {
         static let zoomStep: CGFloat = 0.5
         /// Close and Delete stay at the 44pt minimum.
         static let controlMinSize: CGFloat = 44
+        /// VoiceOver pan nudge while zoomed, in points.
+        static let panStep: CGFloat = 48
+    }
+
+    /// Day-sheet strip of progress photos and videos. 88pt tiles stay above the 44pt tap floor.
+    enum MediaStrip {
+        static let thumbnailSize: CGFloat = 88
+        static let thumbnailCorner: CGFloat = 16
+        static let thumbnailSpacing: CGFloat = 8
+        static let playBadgeInset: CGFloat = 8
+        static let savingOverlayOpacity: Double = 0.45
     }
 
     /// Dense set-logging chrome on `ActiveSessionView`. Sharper than dashboard cards so rows read as tools, not soft panels.
